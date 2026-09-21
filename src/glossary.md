@@ -12,6 +12,9 @@ the general, single-project pattern for a software factory's human stakeholders 
 #### Agentic RAG
 a retrieval architecture where the LLM acts as an agent that loops over retrieval calls itself (search, inspect results, rewrite the query, search again) instead of retrieval happening once before generation. See [RAGs § Context management](./rags.md#context-management).
 
+#### Agentic SOC
+a security-operations center where named AI agents (detection building, triage, threat hunting, guided response) handle discrete SOC tasks, with autonomy typically bounded by an approval gate on actions outside a pre-defined permitted set — an industry-wide term (Splunk, CrowdStrike, Palo Alto Networks all use it) that mirrors the bounded-delegation autonomy models this book describes for coding agents. See [Splunk § Agentic SOC](./special-use-cases/splunk.md#agentic-soc-autonomy-levels-applied-to-security-operations) and [Security § Agentic SOC: governing agents with agents](./security.md#agentic-soc-governing-agents-with-agents).
+
 #### Agentic Software Factory
 an organizational architecture in which AI agents autonomously execute the actual SDLC work (planning, coding, testing, reviewing) rather than a pipeline merely automating steps humans still perform by hand; per Addy Osmani, "not a bigger agent; it is an org chart made of loops." See [SW Factories § Agentic SW Factories](./sw-factories.md#agentic-sw-factories).
 
@@ -536,6 +539,9 @@ the difficulty of deciding what a test's correct expected output should be. It s
 
 #### Three-Tier Multi-Agent Software Factory
 a multi-tenant software factory architecture that runs many customers' projects in parallel via isolated LangGraph threads, extending the single-project Agentic Business Workflows pattern with per-tenant state isolation and per-thread cost tracking. See [SW Factories § Three-Tier Multi-Agent Software Factory](./sw-factories.md#three-tier-multi-agent-software-factory).
+
+#### Tokenomics
+Splunk's term for real-time LLM token-spend attribution (by team, employee, and agent) and forecasting across both internal and external AI tools — the same underlying problem as per-tenant cost tracking with LiteLLM/Langfuse, at enterprise-observability-dashboard scope. See [Splunk § Agent Observability and "Tokenomics"](./special-use-cases/splunk.md#agent-observability-and-tokenomics).
 
 #### Tool poisoning
 an [indirect prompt injection](#indirect-prompt-injection) carried in the *description* of a tool an agent loads (most often an MCP tool), so attacker instructions reach the model before the tool is ever called. Related: *rug-pull*, where a tool's definition changes after the user approved it. See [Security § Zero-Trust for AI Agents](./security.md#zero-trust-for-ai-agents).

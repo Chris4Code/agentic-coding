@@ -17,5 +17,6 @@
 * [Special Use Cases](./special-use-cases/README.md)
   * [AI driven codebase rewrites](./special-use-cases/ai-driven-codebase-rewrites.md)
   * [Public DLT leveraged SW Factories](./special-use-cases/dlt-sw-factories.md)
+  * [Splunk](./special-use-cases/splunk.md)
 
 * [Glossary](./glossary.md)

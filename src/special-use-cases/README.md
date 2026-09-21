@@ -8,3 +8,5 @@ The following special use cases are discussed
   Using agents to assess and transform existing codebases.
 * [Public DLT leveraged SW Factories](dlt-sw-factories.md)<br>
   Software factories whose agents transact, authenticate, and record work via a public, permissionless distributed ledger instead of conventional Web2 infrastructure.
+* [Splunk](splunk.md)<br>
+  Cisco's September 2026 Splunk AI announcements — self-hosted AI infrastructure, MCP-based coding-agent access, agent cost/behavior observability, and an "agentic SOC" — compared against this book's existing MCP, agent-identity, and autonomy-level concepts.

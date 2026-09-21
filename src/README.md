@@ -17,6 +17,8 @@ This book is a collection of study notes on **agentic coding** which means using
   * [AI driven codebase rewrites](./special-use-cases/ai-driven-codebase-rewrites.md)<br>
   Using agents to assess and transform existing codebases.
   * [Public DLT leveraged SW Factories](./special-use-cases/dlt-sw-factories.md)<br> Software factories whose agents transact, authenticate, and record work via a public, permissionless distributed ledger instead of conventional Web2 infrastructure.
+  * [Splunk](./special-use-cases/splunk.md)<br>
+  Cisco's self-hosted AI infrastructure, MCP-based coding-agent access, agent cost/behavior observability, and an "agentic SOC" — compared against this book's existing MCP, agent-identity, and autonomy-level concepts.
 
 A [Glossary](./glossary.md) at the end collects every term introduced across chapters, each with a short definition and a link back to where it's explained in detail.
 
