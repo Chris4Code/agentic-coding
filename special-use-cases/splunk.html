@@ -1,0 +1,321 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Splunk - Agentic Coding Background Knowledge</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="AI rewrite of study notes on deep diving into agentic coding">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../additional-e52f40c1.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-0e1bfae3.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-25bdcf6a.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Agentic Coding Background Knowledge</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="splunk"><a class="header" href="#splunk">Splunk</a></h1>
+<p>Splunk — founded in 2003 around SPL (Search Processing Language), a pipe-based query language for searching and correlating machine-generated log and event data, and built out from there into a SIEM (Splunk Enterprise Security) and an observability/APM platform — was acquired by Cisco for roughly $28 billion, a deal that completed on March 18, 2024, Cisco’s largest acquisition to date. This chapter looks at a single, concentrated round of AI-related product announcements Cisco made through Splunk at Splunk’s <strong>.conf26</strong> conference (Denver, September 15, 2026): on-premises/self-hosted AI infrastructure, an MCP-based integration surface for coding agents, agent cost and behavior observability, and an “agentic SOC” for security operations. It then compares each of those announcements against concepts this book already covers elsewhere — <a href="../sw-factories.html">Software Factories</a>, <a href="../quality.html">Quality</a>, and <a href="../security.html">Security</a> — to see how much is genuinely new territory versus a vendor’s productized version of patterns already discussed.</p>
+<p><strong>Research Note:</strong> almost everything in this chapter traces back to a single company’s own newsroom press release and its own product documentation and blog posts, not independent analysis — the sourcing convention used throughout is stricter than usual as a result. Where independent press, analyst commentary, or primary technical artifacts (a GitHub repository, an arXiv paper) exist, they are named explicitly; where a claim is PR-only with no independent corroboration found, that is stated plainly rather than repeated at face value.</p>
+<h2 id="self-hosted-ai-the-ai-pod-and-the-secure-ai-factory"><a class="header" href="#self-hosted-ai-the-ai-pod-and-the-secure-ai-factory">Self-Hosted AI: the AI POD and the Secure AI Factory</a></h2>
+<p><strong>Cisco AI POD for Splunk</strong> is a pre-validated hardware-and-software bundle — Cisco UCS compute, NVIDIA RTX PRO 6000 GPUs, Cisco networking, an OpenShift/Kubernetes layer, and the Splunk Operator for Kubernetes — sold as a single-vendor-supported unit that deploys on a customer’s own on-premises, private-cloud, or air-gapped infrastructure. It is the newest configuration under <strong>Cisco Secure AI Factory with NVIDIA</strong>, a reference architecture Cisco and NVIDIA first announced in March 2026 and expanded to a rack-scale tier — including support for <a href="../local-models.html#datacenter-gpu-stacks">NVIDIA’s Vera Rubin NVL72</a> — in August 2026; the AI POD is an application of an existing architecture to Splunk specifically, not a new architecture in its own right.</p>
+<p>The most concrete technical artifact behind the announcement is the <strong>Cisco Deep Time Series Model (CDTSM)</strong>: a real, openly published forecasting model, not just a marketing name. It ships as an Apache-2.0-licensed GitHub repository, an arXiv technical report, and a HuggingFace model card — a ~500-million-parameter (later reduced to ~250M in a follow-up release) multiresolution decoder-only transformer derived from the TimesFM architecture, trained on over 300 billion data points drawn from observability telemetry, the GIFT-Eval and Chronos pretraining corpora, and synthetic data. It performs zero-shot, threshold-free anomaly detection and forecasting on machine/observability time series and is deployable as a self-hosted FastAPI inference server, reported to outperform TimesFM-2.5 and Chronos-2 on Splunk’s own observability-domain benchmarks. Splunk’s AI POD also supports self-hosting Google Gemma 4, OpenAI’s GPT-OSS 20B, and (announced but not yet shipping) NVIDIA Nemotron open models.</p>
+<p><strong>Research Note:</strong> CDTSM’s existence, open-source release, and general architecture are well corroborated by the GitHub repository and arXiv listing themselves. The specific benchmark figures (exact parameter counts, MAE/MASE numbers, training-data percentages) reported here were extracted from that technical report by an AI-assisted research pass rather than hand-verified line by line — treat the <em>fact</em> of independent, competitive benchmarking as solid and any single number as needing a check against the primary PDF before being repeated elsewhere. The stated rationale for self-hosting — data sovereignty and security requirements that keep workloads on-premises — is not just vendor framing; an unaffiliated analyst (Bob Laliberte, Liberte Research Group) independently corroborated it as the actual customer driver in trade-press coverage of the same announcement.</p>
+<p>This on-premises push runs in the opposite direction from most of this book’s own default framing, which generally treats a frontier cloud model as the baseline and <a href="../local-models.html">local/self-hosted inference</a> as the exception for cost, latency, or privacy reasons. Splunk’s positioning — sovereignty and air-gapped deployment as a <em>requirement</em> for a whole class of enterprise and public-sector customers, not an edge case — is a useful data point for that chapter’s own “when does local inference make sense” discussion, though it comes from a single vendor’s customer base rather than a broader survey.</p>
+<h2 id="mcp-as-a-production-integration-surface-agent-launchpad-and-splunk-mcp-server"><a class="header" href="#mcp-as-a-production-integration-surface-agent-launchpad-and-splunk-mcp-server">MCP as a Production Integration Surface: Agent Launchpad and Splunk MCP Server</a></h2>
+<p>Splunk’s existing <strong>AI Assistant for SPL</strong> does natural-language-to-SPL translation and search explanation; it predates this announcement and isn’t new. What is new is <strong>Agent Launchpad</strong>, a no-code, point-and-click tool for building agents inside Splunk — defining an agent’s task, context, and tools without writing code — with access to data and tools governed by Splunk’s existing RBAC and an audit trail over agent activity. (The Cisco press release describes Agent Launchpad as “launching later in 2026,” but Splunk’s own documentation shows the cloud version already reached general availability on July 15, 2026; the most defensible reading is that the September announcement refers specifically to an on-premises variant, though neither source states this distinction clearly.)</p>
+<p>The more interesting integration, for this book’s purposes, runs the other direction: <strong>Splunk MCP Server 2.0</strong> gives external coding agents — Claude Code, Codex, and Cursor are named explicitly — scoped, authenticated access <em>into</em> Splunk’s own data, rather than embedding Splunk’s agents inside an IDE. This is a concrete, production instance of exactly the pattern <a href="../agentic-coding-harnesses.html#what-is-mcp">Agentic Coding Harnesses § What is MCP</a> describes generically: a standardized tool-connection layer through which an agent’s actions pass. Its documented mechanics map closely onto this book’s own guidance in <a href="../security.html#agent-identity">Security § Agent Identity</a> and <a href="../security.html#role-management-and-access-control">§ Role Management and Access Control</a>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>This book’s general pattern</th><th>Splunk MCP Server 2.0’s concrete implementation</th></tr>
+</thead>
+<tbody>
+<tr><td>One scoped, non-shared identity per agent, tied to a human principal</td><td>OAuth-authenticated MCP sessions (on by default since Splunk Cloud 10.5); no static credentials stored client-side</td></tr>
+<tr><td>RBAC/ABAC mapping identity to permitted actions</td><td>Splunk’s existing roles mapped to individual MCP tools; index and knowledge-object permissions carry over unchanged</td></tr>
+<tr><td>Least-privilege scoping and rate limiting on agent actions</td><td>Admin-customizable SPL command allowlist; per-tool and global rate limits with configurable timeouts and row limits</td></tr>
+<tr><td>An audit log distinct from general observability, covering every tool call and its authorization outcome</td><td>Every search issued through the MCP server carries a provenance label into a dedicated <code>_audit</code> index</td></tr>
+</tbody>
+</table>
+</div>
+<pre class="mermaid">sequenceDiagram
+    participant Dev as Developer
+    participant Agent as Claude Code / Codex / Cursor
+    participant MCP as Splunk MCP Server 2.0
+    participant IdP as OAuth
+    participant Splunk as Splunk data (RBAC-scoped)
+    Dev-&gt;&gt;Agent: "why did the checkout service error spike?"
+    Agent-&gt;&gt;MCP: connect (MCP session)
+    MCP-&gt;&gt;IdP: authenticate
+    IdP--&gt;&gt;MCP: token, scoped to Dev's roles
+    Agent-&gt;&gt;MCP: saia_find_data_source("checkout errors")
+    MCP-&gt;&gt;Splunk: query, allowlist- and RBAC-checked
+    Splunk--&gt;&gt;MCP: results
+    MCP--&gt;&gt;Agent: ranked data sources / SPL2 results
+    MCP-&gt;&gt;Splunk: append provenance label to _audit index
+</pre>
+
+<p>Read against this book’s own MCP and identity material, Splunk’s design is not a novel pattern — it is a faithful, real-world application of the <a href="../security.html#identity-provisioning-and-standards">OAuth</a>-plus-<a href="../security.html#role-management-and-access-control">RBAC</a>-plus-<a href="../security.html#audit-logs">audit-trail</a> approach this book already recommends, from a named enterprise vendor rather than a reference design. The <a href="./dlt-sw-factories.html#model-context-protocol-mcp">public-DLT chapter</a> makes the same observation from a different angle: MCP is “a natural point to log those actions before a hash or checkpoint of that log is anchored” to some durable, tamper-evident store — the Splunk MCP Server’s <code>_audit</code> index is exactly that logging point, just anchored to Splunk’s own storage rather than a DLT checkpoint. Splunk also publishes an open <strong>Agent Skills</strong> repository — portable, file-based Splunk expertise usable by Claude Code and similar agents — a concrete instance of the <a href="../glossary.html#dynamic-memory-skills">dynamic memory / skills</a> pattern applied to a specific enterprise product’s domain knowledge.</p>
+<h2 id="agent-observability-and-tokenomics"><a class="header" href="#agent-observability-and-tokenomics">Agent Observability and “Tokenomics”</a></h2>
+<p><strong>Splunk Agent Observability</strong>, reaching general availability at .conf26, monitors AI infrastructure (GPUs, vector databases, orchestration frameworks) and evaluates agent output and behavior with runtime guardrails against hallucination and prompt injection. Functionally, this places it in the same category this book already covers under <a href="../local-models.html#litellm--langfuse">Local Models § LiteLLM + Langfuse</a> and <a href="../security.html#observability-is-not-an-audit-log">Security § Observability is not an audit log</a> — general-purpose LLM/agent tracing tools such as Langfuse, LangSmith, and Arize Phoenix.</p>
+<p>The specific new capability, <strong>“Tokenomics,”</strong> attributes real-time token spend to teams, individual employees, and agents, and forecasts future spend — explicitly covering both Splunk-native agents and external coding tools (Claude Code, Codex, and Cursor are again named). This is the same underlying problem this book already addresses in two places:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Concern</th><th>This book’s existing coverage</th><th>Splunk’s Tokenomics</th></tr>
+</thead>
+<tbody>
+<tr><td>Per-tenant/per-team LLM cost attribution with hard budget caps</td><td><a href="../sw-factories.html#agentic-business-workflows">SW Factories § Agentic Business Workflows</a> — LiteLLM issuing per-tenant virtual keys, Langfuse tagging traces with a client ID</td><td>Per-team/per-employee/per-agent attribution inside a single enterprise-wide dashboard</td></tr>
+<tr><td>Agent loops driving up token/CI cost as throughput scales</td><td><a href="../quality.html#cost">Quality § Cost</a> — CI runs and token spend multiplying with agent volume (the cited Uber example exhausting a year’s AI budget in four months)</td><td>Real-time forecasting explicitly framed as letting teams “choose more cost-effective AI models” before the budget is exhausted</td></tr>
+</tbody>
+</table>
+</div>
+<p>A genuine open-source artifact backs part of this: Splunk publishes <code>token-meter</code>, an MIT-licensed, local-first dashboard reading local session data from Claude Code, Codex, Cursor, and other tools, explicitly stating that no telemetry leaves the machine. <strong>Whether <code>token-meter</code> is the same underlying instrumentation as the enterprise Tokenomics dashboard, or a separate tool sharing only a name and audience, could not be confirmed from public material</strong> — this book’s research found no source that states it either way, so treat them as related in purpose but unconfirmed in architecture.</p>
+<p>Tokenomics and the <a href="./dlt-sw-factories.html#why-specifically-for-software-fabrics">public-DLT chapter’s</a> agent-payment discussion sound related but answer different questions. Tokenomics prices <em>operator→LLM-provider</em> spend — what an enterprise pays a model vendor for the tokens its own agents (internal or external tools like Claude Code) consumed — for cost control and forecasting inside one organization. The DLT chapter is about <em>operator→agent</em> payment — compensating an autonomous agent, potentially belonging to an unaffiliated organization, for a discrete unit of SDLC work, settled trustlessly because no shared intermediary exists between the two parties. The plausible link between them, flagged there only as a reasoned inference and not as anything Splunk or Cisco claims: a Tokenomics-style, per-task cost-attribution feed is the kind of off-chain instrumentation that would need to exist to <em>price</em> such a payout fairly in the first place — knowing what a task cost in tokens before deciding what to pay an agent for completing it. No source found connects Splunk’s product to that use case; the two remain analogous cost-metering mechanisms serving different economic relationships, not variants of the same system.</p>
+<p>No Splunk or Cisco source draws the distinction this book makes between observability (sampled, mutable, debugging-oriented) and an audit log (complete, immutable, tamper-evident, compliance-oriented) explicitly for their own products. Based on what is documented, Agent Observability itself reads as observability-grade in this book’s sense — cost dashboards, hallucination/output evaluation — while the MCP Server’s separate <code>_audit</code>-index provenance trail (described above) more closely matches this book’s audit-log category. That is an analytical inference drawn by comparing the two subsystems’ documented behavior, not a claim Splunk makes about itself, and should be read as such.</p>
+<p><strong>Research Note:</strong> Splunk Observability Cloud, Cisco Cloud Control, and Observability Studio are distinct products with real but incomplete consolidation underway (Splunk Observability Cloud is absorbing the older, pre-acquisition Cisco/AppDynamics observability platform) — an independent analyst (Andy Thurai, Constellation Research) is on record estimating that consolidation “might take two years or longer” and calling the final architecture “too early to call.” Treat Cisco’s current observability product line as mid-consolidation, not a finished, unified stack.</p>
+<h2 id="agentic-soc-autonomy-levels-applied-to-security-operations"><a class="header" href="#agentic-soc-autonomy-levels-applied-to-security-operations">Agentic SOC: Autonomy Levels Applied to Security Operations</a></h2>
+<p>Splunk’s <strong>Agentic SOC Workforce</strong> assigns named agent roles to specific security-operations tasks: a Detection Builder Agent that moves a detection hypothesis to production, a Triage Agent that enriches and prioritizes alerts, a Guided Response Agent that executes response actions against an organization’s own standard operating procedures, and a Malware Threat Reversing Agent for analyst-assisted malware analysis. A separately reported remediation agent — described as “built with Anthropic” in independent keynote coverage, though not confirmed by a primary Splunk or Anthropic publication — reads telemetry, opens a merge request, and explicitly requests human approval before acting.</p>
+<p>The commercial split between <strong>Splunk Enterprise Security Essentials and Premier</strong> is a genuinely documented, non-marketing autonomy tier: both include Exposure Analytics (continuous attack-surface discovery and risk scoring — it is <em>not</em> a Premier-only feature, despite how tier comparisons are often framed), but Premier adds SOAR, UEBA, and an <strong>“AI SOC Analyst”</strong> capability that moves from investigation to autonomous <em>response execution</em> — automatically carrying out permitted actions while still routing anything requiring approval to a human. This tiering is a close structural match for the autonomy progression <a href="../sw-factories.html#the-levels-of-agentic-coding">Software Factories § The Levels of Agentic Coding</a> already describes for coding agents:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Software factory model (coding)</th><th>Splunk Enterprise Security equivalent (security operations)</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="../sw-factories.html#full-human-review">Full Human Review</a> / bounded task delegation — an agent proposes, a human still reviews every consequential action</td><td>Essentials — detection, triage, and investigation assistance; a human still executes the response</td></tr>
+<tr><td><a href="../sw-factories.html#leverage-point-model">Leverage-Point Model</a> — staged gates, with explicit human approval required at each one</td><td>Premier’s “AI SOC Analyst” — automatically executes <em>permitted</em> actions, but routes anything outside that permission set to a human for approval</td></tr>
+<tr><td><a href="../sw-factories.html#dark-factory">Dark Factory</a> — no human in the loop at all</td><td>Not offered at either tier; every source found describes an approval gate for actions outside a pre-defined permitted set</td></tr>
+</tbody>
+</table>
+</div>
+<p>None of Cisco’s or Splunk’s own material draws this parallel explicitly — it is this book’s own reading of the tiering, not a vendor claim — but the shape is close enough to be a useful frame: an “agentic SOC” appears to be settling on the same bounded-delegation model this book already found most companies choosing for coding, rather than the fully autonomous extreme, for the same underlying reason — an unreviewed autonomous action in a security context is at least as costly to get wrong as unreviewed code, and (per the same keynote coverage) Cisco’s own executives describe agents in these terms directly: Jeetu Patel called agents “like teenagers” — intelligent but “notorious for poor judgment” — and a customer (Asurion) described a “trust ladder” agents must earn their way up, “the same way an intern earns trust.”</p>
+<p><strong>Research Note:</strong> “agentic SOC” is industry-wide terminology, not a Splunk coinage — independent RSAC 2026 coverage documents CrowdStrike and Palo Alto Networks shipping comparably-framed tooling in the same window, with a shared, independently-identified weakness (an “agent behavioral baseline gap”) reported across all three vendors’ products. An independent analyst (Zeus Kerravala, ZK Research) offered pointed skepticism worth preserving rather than smoothing over: he questioned whether a vendor’s “trust ladder” is enforced as actual platform policy or is just documented process, and noted that “the classic triage question of ‘bug or attack?’ becomes unanswerable with security telemetry alone” once agent activity and adversary activity both show up as anomalies in the same data.</p>
+<h2 id="cisco-aws-and-implementation-partners"><a class="header" href="#cisco-aws-and-implementation-partners">Cisco, AWS, and Implementation Partners</a></h2>
+<p>The announcement also describes a multi-year Splunk–AWS co-development agreement — Splunk contributing its data platform and detection depth, AWS contributing “global cloud scale,” jointly targeting agentic SOC capabilities “while retaining governance and analyst oversight” — and names four implementation partners for the AI POD (Accenture, bitsIO, Wipro, World Wide Technology).</p>
+<p><strong>Research Note:</strong> this is the weakest-sourced part of the announcement. No AWS-authored material of any kind was found corroborating the co-development agreement from AWS’s side, no specific AWS product or service is named anywhere, and no independent analyst coverage examines its technical mechanics — every source traces back to the same Cisco press release and its syndications. The same is true of the four implementation partners: none of their specific roles is elaborated on independently. Treat both as vendor-announced intentions rather than verified, in-progress technical integrations.</p>
+<h2 id="where-this-leaves-the-comparison"><a class="header" href="#where-this-leaves-the-comparison">Where this leaves the comparison</a></h2>
+<p>Most of what Cisco announced through Splunk in September 2026 is not a new pattern this book hasn’t already covered — it is a single large enterprise vendor productizing patterns this book already treats generically: MCP as the tool-connection layer for coding agents (<code>agentic-coding-harnesses.md</code>), OAuth/RBAC/audit-trail agent identity (<code>security.md</code>), per-tenant LLM cost attribution (<code>sw-factories.md</code>), and a bounded-autonomy tiering model that looks structurally like the coding-agent autonomy levels applied to security operations instead. The genuinely new material — most notably the openly published Cisco Deep Time Series Model — is the exception rather than the rule; most of the rest is a data point confirming that patterns discussed elsewhere in this book are reaching mainstream enterprise products, not a new concept in its own right. The weakest-evidenced parts of the announcement (the AWS partnership, the implementation-partner roles) are also the parts that add the least new information to that comparison.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../special-use-cases/dlt-sw-factories.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../glossary.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../special-use-cases/dlt-sw-factories.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../glossary.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../additional-js/mermaid-eefea253.min.js"></script>
+        <script src="../additional-js/mermaid-init-ccf746f1.js"></script>
+        <script src="../additional-js/footer-a2886c2f.js"></script>
+        <script src="../additional-js/right-sidebar-7ee5643a.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

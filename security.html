@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-55210dba.js";
+            window.path_to_searchindex_js = "searchindex-0e1bfae3.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-6c7cfb32.js"></script>
+        <script src="toc-25bdcf6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -357,6 +357,9 @@
 </ul>
 <p>This is also where <strong>MCP</strong> needs care. The MCP authorization spec (2025 revisions) makes the server an OAuth 2.1 resource server, requires PKCE, and uses <strong>Resource Indicators (<a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a>)</strong> to bind a token to one audience so it cannot be replayed elsewhere. The MCP-specific attacks the runtime must assume: <strong>tool poisoning</strong> (a hidden instruction inside a tool’s description), <strong>rug-pull</strong> (a tool’s definition changes after the user approved it), <strong>confused-deputy</strong> proxy flows, and hidden-text concealment in tool metadata the approval UI does not render. NSA and CISA published MCP-security guidance in 2026.</p>
 <p>Research Note: government guidance for agentic AI is still early. CISA and its Five Eyes partners published agentic-AI security guidance in May 2026, and NIST launched an AI-agent standards initiative in February 2026 — but the latter is an initiative announcement, not a finished framework, and both were read here through secondary summaries rather than the primary documents.</p>
+<h3 id="agentic-soc-governing-agents-with-agents"><a class="header" href="#agentic-soc-governing-agents-with-agents">Agentic SOC: governing agents with agents</a></h3>
+<p>Everything above frames governance as a runtime feature — a policy engine deciding per call, a human approving the irreversible step. A parallel, still-forming development pushes into the <em>outer</em> loop instead: using autonomous agents to monitor for and respond to the very failures this section describes — a compromised credential, a poisoned MCP tool, an agent that quietly exercised poor judgment under an injected instruction — the way a security-operations team already triages any other class of incident. The industry term for this, used by multiple security vendors, is <strong>Agentic SOC</strong>; <a href="./special-use-cases/splunk.html#agentic-soc-autonomy-levels-applied-to-security-operations">Special Use Cases § Splunk</a> covers one vendor’s version in depth. It is a direct answer to a problem no single agent’s own runtime can resolve from the inside: Cisco’s own president named the exact ambiguity at Splunk’s .conf26 keynote — “It is actually very hard to distinguish between whether there’s a breach, or some agent was poisoned because of an external prompt, or the agent just exercised poor judgment.”</p>
+<p>The autonomy split vendors ship there mirrors, rather than replaces, the zero-trust pattern above: a detection/triage/investigation tier where an agent enriches and explains an alert but a human still decides, and a response tier — gated the same way as <a href="#zero-trust-for-ai-agents">the irreversible-action rule above</a> — where an agent may execute a <em>pre-approved</em> remediation autonomously and must otherwise hand off to a human. The load-bearing point for this chapter is that a governing agent is not exempt from the rest of it: it needs its own scoped <a href="#agent-identity">Agent Identity</a>, is subject to the same <a href="#role-management-and-access-control">Role Management and Access Control</a>, and its own actions belong in the <a href="#audit-logs">Audit Logs</a> below — enforcement is a job an agent can do, not a reason to relax the guardrails that apply to every other agent in this chapter.</p>
 <h2 id="audit-logs"><a class="header" href="#audit-logs">Audit Logs</a></h2>
 <p>An agent audit log is the forensic and compliance record of what an agent was told, what it decided, and what it did. It is distinct from the tracing dashboards a team runs for debugging and cost — a distinction worth stating first, because teams often assume the second covers the first.</p>
 <h3 id="observability-is-not-an-audit-log"><a class="header" href="#observability-is-not-an-audit-log">Observability is not an audit log</a></h3>
