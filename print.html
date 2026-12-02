@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0e1bfae3.js";
+            window.path_to_searchindex_js = "searchindex-48b65989.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-25bdcf6a.js"></script>
@@ -950,14 +950,14 @@ The <code>--help</code> output, type casting, required-parameter validation, and
 <h2 id="hardware"><a class="header" href="#hardware">Hardware</a></h2>
 <p>Every hardware choice below comes back to the bandwidth-bound rule from the chapter intro. The ladder from a desktop’s system RAM to a datacenter GPU’s HBM spans more than an order of magnitude, and a model’s token throughput tracks position on that ladder:</p>
 <pre class="mermaid">flowchart LR
-    A["Dual-channel DDR5 desktop&lt;br/&gt;~50–90 GB/s"] --&gt; B["Unified memory&lt;br/&gt;(DGX Spark ~273, Strix Halo ~256,&lt;br/&gt;Apple M4 Max ~410–546,&lt;br/&gt;M3 Ultra ~800+ GB/s)"]
+    A["Dual-channel DDR5 desktop&lt;br/&gt;~50–90 GB/s"] --&gt; B["Unified memory&lt;br/&gt;(DGX Spark ~273, Strix Halo ~256,&lt;br/&gt;Apple M5 Max ~614, M3 Ultra ~819,&lt;br/&gt;M5 Ultra ~1,200 GB/s)"]
     B --&gt; C["Consumer GPU VRAM&lt;br/&gt;(RTX 4090 ~1.0 TB/s,&lt;br/&gt;RTX 5090 ~1.8 TB/s)"]
     C --&gt; D["Datacenter HBM&lt;br/&gt;(H100 3.35, H200 4.8,&lt;br/&gt;B200 ~8 TB/s;&lt;br/&gt;MI300X 5.3 TB/s)"]
 </pre>
 
-<p>Capacity sets the ceiling on <em>which</em> model runs at full speed; bandwidth sets <em>how fast</em> it generates. Spilling a model out of the fastest available memory tier drops throughput toward the next tier down.</p>
+<p>Capacity sets the ceiling on <em>which</em> model runs at full speed; bandwidth sets <em>how fast</em> it generates. Spilling a model out of the fastest available memory tier drops throughput toward the next tier down. The tiers now overlap at the top: Apple’s M5 Ultra (~1.2 TB/s) has more bandwidth than an RTX 4090, though still only about two-thirds of an RTX 5090.</p>
 <p>Research Note: the memory-bandwidth-bound analysis and the vendor bandwidth figures above are well established. The tokens-per-second figures throughout this chapter are drawn from independent community benchmarks that converge on similar ranges, not from primary vendor benchmarks, and vary with CPU, RAM speed, quantization and context length — treat them as order-of-magnitude, not precise.</p>
-<p>Research Note: hardware prices in this chapter are snapshots from mid-2026, when an industry-wide DRAM, GDDR7 and HBM supply shortage — driven by AI datacenter demand — had inflated nearly every price well above its original MSRP (the NVIDIA RTX PRO 6000 Blackwell’s list price roughly doubled; the RTX 5090 traded at about twice its $1,999 MSRP; NVIDIA raised the DGX Spark’s price by $700 mid-generation). Read every figure as a volatile range, not a stable MSRP.</p>
+<p>Research Note: hardware prices in this chapter are snapshots from mid-to-late 2026, when an industry-wide DRAM, GDDR7 and HBM supply shortage — driven by AI datacenter demand — had inflated nearly every price well above its original MSRP (the NVIDIA RTX PRO 6000 Blackwell’s list price roughly doubled; the RTX 5090 traded at about twice its $1,999 MSRP; NVIDIA raised the DGX Spark’s price by $700 mid-generation). Read every figure as a volatile range, not a stable MSRP.</p>
 <h3 id="pcs"><a class="header" href="#pcs">PCs</a></h3>
 <p>The cheapest way to run a local model is on a PC you already own, with no GPU: the model runs on the CPU out of system RAM. It is the most available hardware and, RAM prices aside, the lowest cost — but it is slow, because a mainstream desktop’s memory bandwidth is roughly 10–30× below a discrete GPU’s.</p>
 <ul>
@@ -1049,23 +1049,103 @@ The <code>--help</code> output, type casting, required-parameter validation, and
 <p>Versus the vendor stacks: Vulkan is slower than CUDA on NVIDIA (CUDA has the hand-tuned kernels; use it there). Against ROCm and SYCL it is now within roughly single-digit to low-tens-of-percent for token generation and much easier to set up. Choose Vulkan for an AMD GPU on Windows, an Intel Arc or iGPU without installing oneAPI, a mixed-vendor multi-GPU box (one backend across the whole rig), or any card that is not on its vendor’s official support list but has a working Vulkan driver. It is not available in vLLM or SGLang.</p>
 <h4 id="apple-metal"><a class="header" href="#apple-metal">Apple Metal</a></h4>
 <p>Apple Silicon has two stacks. The <strong>llama.cpp Metal backend</strong> runs GGUF models via Metal compute shaders and is mature with broad model coverage. <strong>MLX</strong> is Apple’s own array/ML framework with a unified-memory model (arrays live in shared memory, no CPU↔GPU copy); its <code>mlx-lm</code> and <code>mlx-vlm</code> libraries are generally faster than llama.cpp/Metal on M-series chips, which is why <a href="#ollama">Ollama</a> and <a href="#lm-studio">LM Studio</a> added MLX engines.</p>
-<p>The unified-memory advantage is capacity: CPU and GPU share one LPDDR5X pool, so a 128 GB Mac can put roughly an order of magnitude more model into GPU-accessible memory than a same-price discrete GPU. The cost is bandwidth and the absence of a CUDA ecosystem. Apple’s own bandwidth figures: M4 Pro 273 GB/s, M4 Max 410 or 546 GB/s, M3 Ultra “over 800 GB/s” with up to 512 GB. Even an M3 Ultra has roughly half an RTX 4090’s bandwidth; a 5090 has about twice an M3 Ultra’s. macOS also caps per-process GPU allocation at roughly 65–75% of total RAM by default (raisable via the <code>iogpu.wired_limit_mb</code> sysctl), so a 128 GB Mac exposes about 96 GB to a model out of the box.</p>
+<p>The unified-memory advantage is capacity: CPU and GPU share one memory pool, so a 128 GB Mac can put roughly an order of magnitude more model into GPU-accessible memory than a same-price discrete GPU. The cost is bandwidth and the absence of a CUDA ecosystem. Apple’s own bandwidth figures for the M4/M3 generation: M4 Pro 273 GB/s, M4 Max 410 or 546 GB/s, M3 Ultra “over 800 GB/s” (819 GB/s) with up to 512 GB. The M5 generation raises this to 307 GB/s (M5 Pro), 614 GB/s (M5 Max) and 1.2 TB/s (M5 Ultra) — see <a href="#apple-m5-and-m6-generation">Apple M5 and M6 generation</a>. An M3 Ultra has about 80% of an RTX 4090’s bandwidth and under half of an RTX 5090’s; an M5 Ultra exceeds the RTX 4090 but reaches only about two-thirds of the RTX 5090. macOS also caps per-process GPU allocation at roughly 65–75% of total RAM by default (raisable via the <code>iogpu.wired_limit_mb</code> sysctl), so a 128 GB Mac exposes about 96 GB to a model out of the box.</p>
 <p>In practice an M4 Max comfortably runs 30B-class MoE and 32B dense coding models at usable speeds — the common “coding on a laptop” tier — while an M3 Ultra with 512 GB can <em>hold</em> a 671B MoE at low quant but generates it at only about 15–18 tokens/second.</p>
+<p><strong>Prefill vs. decode, and the M5 Neural Accelerators.</strong> LLM inference has two phases with different bottlenecks. <em>Prefill</em> (prompt processing) runs the whole prompt through the model in parallel and is <strong>compute-bound</strong>; its duration is what a user experiences as <em>time to first token</em> (TTFT). <em>Decode</em> (token generation) produces one token at a time and is <strong>bandwidth-bound</strong>, as described in the chapter intro. Apple Silicon traditionally prefilled far slower than NVIDIA GPUs with similar bandwidth — painful for agentic coding, where a harness repeatedly sends prompts of tens of thousands of tokens. Starting with the M5, every GPU core contains a <strong>Neural Accelerator</strong> (dedicated matrix-multiplication hardware), exposed to software through the Metal 4 <em>TensorOps</em> API. Apple states the split explicitly: the accelerators speed up prefill, while decode still scales only with memory bandwidth. Apple’s own MLX measurements on the base M5 versus the M4 show TTFT 3.3–4.1x faster but decode only 1.19–1.27x faster — matching the M5’s 28% bandwidth increase (153 vs. 120 GB/s).</p>
+<p>The gain only materializes if the inference engine actually uses the new hardware:</p>
+<pre class="mermaid">flowchart TB
+    subgraph ENG["Engine support (late 2026)"]
+        direction TB
+        MLX["MLX: yes (macOS 26.2+)"]
+        LCPP["llama.cpp: partial&lt;br/&gt;(tensor path on M5+ only)"]
+        LMS["LM Studio runtime 2.21:&lt;br/&gt;not enabled"]
+    end
+    ENG -.-&gt; NA["M5 GPU Neural Accelerators&lt;br/&gt;(Metal 4 TensorOps)"]
+
+    P["Prompt&lt;br/&gt;(e.g. 30K tokens of code)"] --&gt; PF["Prefill&lt;br/&gt;compute-bound"]
+    NA -.-&gt;|"speeds up only if&lt;br/&gt;the engine uses them"| PF
+    PF --&gt; D["Decode&lt;br/&gt;bandwidth-bound"]
+    BW["Unified-memory bandwidth&lt;br/&gt;(GB/s)"] -.-&gt;|"sets tokens/second"| D
+    D --&gt; O["Generated tokens"]
+</pre>
+
+<ul>
+<li><strong>MLX</strong> uses the Neural Accelerators through Metal 4 TensorOps and requires macOS 26.2 or later.</li>
+<li><strong>llama.cpp</strong> added a Metal 4 tensor-API path (enabled only on M5 and later, since it was slightly slower than the existing kernels on older chips). In one user’s report on an M5 Max running gpt-oss-120b, enabling it raised prompt processing from 877 to 1,833 tokens/second while decode stayed at ~105 tokens/second. An October 2026 llama.cpp issue nevertheless measured stock llama.cpp at only about 60% of MLX-based (oMLX) prefill speed on an M5 Max, because the existing Metal kernels leave much of the accelerator capacity unused.</li>
+<li><strong>LM Studio</strong>’s bundled llama.cpp runtime 2.21 failed Metal’s tensor-API check on M5 Macs and left the accelerators unused entirely.</li>
+</ul>
+<p>For an M5-generation Mac, MLX-based engines are therefore the safer default for long-prompt agentic work.</p>
+<p>Research Note: the llama.cpp-on-M5 figures above come from individual user reports on GitHub (single sources, specific builds); Apple’s MLX speedup ratios are primary but vendor-run. The direction — a large prefill gain, a decode gain proportional to bandwidth — is consistent across Apple, independent reviews and the llama.cpp issue tracker.</p>
 <h3 id="ai-workstations"><a class="header" href="#ai-workstations">AI-Workstations</a></h3>
-<p>A distinct product category has emerged: a single low-power desktop box with a large pool of unified LPDDR5X shared by CPU and an integrated GPU/accelerator, sold specifically for local AI. The trade-off versus a discrete GPU is consistent — huge model capacity, but memory bandwidth an order of magnitude below discrete VRAM — so large <em>dense</em> models load but generate slowly, and <a href="#mixture-of-experts-modells">MoE models</a> are the sweet spot.</p>
+<p>A distinct product category has emerged: a single low-power desktop box with a large pool of unified memory shared by CPU and an integrated GPU/accelerator, sold specifically for local AI. The trade-off versus a discrete GPU is consistent — huge model capacity, but memory bandwidth several times to an order of magnitude below discrete VRAM (Apple’s Ultra chips are the exception at the top) — so large <em>dense</em> models load but generate slowly, and <a href="#mixture-of-experts-modells">MoE models</a> are the sweet spot.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Machine</th><th>Unified memory</th><th>Bandwidth</th><th>Price signal (Aug 2026)</th></tr>
+<tr><th>Machine</th><th>Unified memory</th><th>Bandwidth</th><th>Price signal (US)</th></tr>
 </thead>
 <tbody>
-<tr><td>NVIDIA DGX Spark (GB10 Grace-Blackwell)</td><td>128 GB LPDDR5X</td><td>~273 GB/s</td><td>launched $3,999 (Oct 2025), raised to ~$4,699 (Feb 2026) citing LPDDR5X supply</td></tr>
-<tr><td>AMD Ryzen AI Max+ 395 “Strix Halo” mini-PCs</td><td>up to 128 GB LPDDR5X</td><td>~256 GB/s</td><td>Framework Desktop 128 GB ≈ $1,999; other 128 GB mini-PCs ~$1,700–2,300</td></tr>
-<tr><td>Apple Mac Studio M3 Ultra</td><td>up to 512 GB</td><td>~800+ GB/s</td><td>~$10,000 for 512 GB — highest capacity <em>and</em> bandwidth of the three</td></tr>
+<tr><td>NVIDIA DGX Spark (GB10 Grace-Blackwell)</td><td>128 GB LPDDR5X; 64 GB variant since Oct 2026</td><td>~273 GB/s</td><td>launched $3,999 (Oct 2025), ~$4,699 (Feb 2026), ~$6,950 for 128 GB (Oct 2026, varies by OEM); 64 GB variant $4,999</td></tr>
+<tr><td>AMD Ryzen AI Max+ 395 “Strix Halo” mini-PCs</td><td>up to 128 GB LPDDR5X</td><td>~256 GB/s</td><td>Framework Desktop 128 GB: $1,999 at launch → $3,449 (Sep 2026); other 128 GB mini-PCs ~$1,700–2,300 (Aug 2026)</td></tr>
+<tr><td>AMD Ryzen AI Max+ PRO 495 (Framework Desktop)</td><td>192 GB LPDDR5X</td><td>~273 GB/s</td><td>$6,799 (pre-order Sep 2026, shipping Nov 2026)</td></tr>
+<tr><td>Apple Mac mini M5 Pro</td><td>up to 64 GB</td><td>307 GB/s</td><td>from $1,699 (Aug 2026)</td></tr>
+<tr><td>Apple Mac Studio / MacBook Pro M5 Max</td><td>up to 128 GB</td><td>614 GB/s (460 GB/s on the 32-core-GPU, 36 GB base model)</td><td>Mac Studio from $2,499 (Aug 2026, 36 GB base)</td></tr>
+<tr><td>Apple Mac Studio M5 Ultra</td><td>96, 256 or 512 GB</td><td>~1.2 TB/s</td><td>from $5,499 (96 GB); 512 GB configuration $22,299 (Oct 2026) — highest capacity <em>and</em> bandwidth in this table</td></tr>
+<tr><td>Apple Mac Studio M3 Ultra (previous generation)</td><td>512 GB at launch; 512 GB option withdrawn Mar 2026, 256 GB by May 2026</td><td>~819 GB/s</td><td>was ~$9,500 for 512 GB; superseded by the M5 Ultra</td></tr>
 </tbody>
 </table>
 </div>
-<p>The framing for the chapter: these machines exist to <strong>run models that do not fit in 24–32 GB at all</strong> — large-context work, 70B–200B+ MoE models, multi-model workflows — on a quiet, power-efficient desktop. A used RTX 3090 or an RTX 5090 will beat any of them on a model that fits in 24–32 GB; a 128 GB unified box wins the moment the model does not.</p>
+<p>The framing for the chapter: these machines exist to <strong>run models that do not fit in 24–32 GB at all</strong> — large-context work, 70B–200B+ MoE models, multi-model workflows — on a quiet, power-efficient desktop. An RTX 5090 will still beat any of them on a model that fits in its 32 GB; a 128 GB+ unified box wins the moment the model does not.</p>
+<p>Research Note: the ~$6,950 DGX Spark 128 GB price is reported with OEM variation (retail listings around $5,000 were also seen); treat it as volatile.</p>
+<h4 id="apple-m5-and-m6-generation"><a class="header" href="#apple-m5-and-m6-generation">Apple M5 and M6 generation</a></h4>
+<p><strong>M5 family.</strong> Apple completed the M5 family in 2026: the base M5 (October 2025), M5 Pro and M5 Max (March 2026, first in the MacBook Pro) and M5 Ultra (August 2026, Mac Studio only, shipping from September 2026). M5 Pro and M5 Max use a new “Fusion Architecture” that joins two 3 nm dies into one chip. Every GPU core in the family carries a <a href="#apple-metal">Neural Accelerator</a>, which is the main LLM-relevant change against the M3/M4 generation.</p>
+<p>Bandwidth depends on the exact configuration, not just the chip name. The cheaper 32-core-GPU M5 Max runs at 460 GB/s and is sold only with 36 GB; the 48, 64 and 128 GB configurations all use the 40-core-GPU M5 Max at 614 GB/s. Likewise, 64 GB on an M5 Pro requires its 20-core-GPU version. For local models, the useful machines are:</p>
+<ul>
+<li><strong>Mac mini M5 Pro</strong> — up to 64 GB at 307 GB/s from $1,699: the cheapest Apple box in the 32B-dense / 30B-class-MoE tier. There is no M5 Max Mac mini.</li>
+<li><strong>MacBook Pro / Mac Studio M5 Max</strong> — up to 128 GB at 614 GB/s, about 2.25x the bandwidth of a DGX Spark or Strix Halo box at the same capacity. Apple also sells the M5 Pro/Max MacBook Pro with a tandem-OLED (“PROLED XDR”) display since October 2026, at a premium over the mini-LED models.</li>
+<li><strong>Mac Studio M5 Ultra</strong> — 96, 256 or 512 GB at 1.2 TB/s, which Apple states is 50% more than the M3 Ultra; up to a 36-core CPU and 80-core GPU. The 512 GB option requires the top configuration and costs $15,500 over the 96 GB base. Apple’s own measurements show about 300 W peak power during LLM inference, versus about 200 W for the M3 Ultra.</li>
+</ul>
+<p><strong>The 512 GB gap.</strong> During the 2026 DRAM shortage Apple withdrew the 512 GB M3 Ultra configuration (early March 2026) and then the 256 GB one (by May 2026), so from May until late October 2026 no Mac could be ordered with more than 128 GB. 512 GB returned with the M5 Ultra on 2026-10-28, at more than twice the M3 Ultra’s former price. On 2026-06-25 Apple also raised Mac prices across the line, citing the memory shortage; memory upgrades rose most (the 64 GB and 128 GB upgrades for M5 Max MacBook Pros reportedly doubled).</p>
+<p><strong>Measured performance.</strong> Apple’s MLX benchmarks of a single M5 Ultra against an M3 Ultra show decode about 1.6x faster (Qwen 3.8 27B dense in BF16: 19.69 vs. 12.46 tokens/second; Mistral Medium 3.5 128B dense in FP8: 7.70 vs. 4.95) and time to first token up to 4.6x faster. The decode gain tracks the bandwidth ratio, as the bandwidth-bound rule predicts. An independent MacStories review (MLX-based oMLX engine) found the same pattern — M5 Ultra prefill 2.3–4.1x faster than M3 Ultra depending on model and prompt length, decode about 1.5x faster — and compared both against an RTX 5090 on a 27B dense model with a ~6K-token prompt:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Machine</th><th>Prefill (tokens/s)</th><th>Decode (tokens/s)</th></tr>
+</thead>
+<tbody>
+<tr><td>NVIDIA RTX 5090</td><td>3,031</td><td>59</td></tr>
+<tr><td>Mac Studio M5 Ultra</td><td>1,701</td><td>48</td></tr>
+<tr><td>Mac Studio M3 Ultra</td><td>414</td><td>31</td></tr>
+</tbody>
+</table>
+</div>
+<p>The M5 Ultra closes most of the prefill gap to a discrete GPU (from ~14% to ~56% of an RTX 5090) while keeping the capacity advantage. At 256K tokens of context the M5 Ultra still decoded at 24.3 tokens/second; the RTX 5090 stayed ahead (30.0) only with an 8-bit KV cache that kept everything in VRAM, and dropped to 1.5–4.6 tokens/second once it had to spill into system RAM. Capacity still matters at the top end: in the same review, a 256 GB M5 Ultra ran out of memory on a 258K-token prompt with a large MoE model that a 512 GB M3 Ultra completed.</p>
+<p>Against the other unified-memory boxes, the M5 Max compares as follows on gpt-oss-120b (MXFP4) with llama.cpp at short context:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Machine</th><th>Prompt processing (tokens/s)</th><th>Decode (tokens/s)</th></tr>
+</thead>
+<tbody>
+<tr><td>NVIDIA DGX Spark</td><td>1,956</td><td>61</td></tr>
+<tr><td>AMD Strix Halo (Ryzen AI Max+ 395)</td><td>1,000</td><td>47</td></tr>
+<tr><td>Apple M5 Max (40-core GPU, 128 GB), Metal 4 tensor path on</td><td>1,833</td><td>~105</td></tr>
+</tbody>
+</table>
+</div>
+<p>At the same 128 GB capacity, the M5 Max roughly matches the DGX Spark on prompt processing and decodes about twice as fast, consistent with its ~2.25x bandwidth advantage — provided the engine uses the Neural Accelerators (see <a href="#apple-metal">Apple Metal</a>).</p>
+<p>Research Note: the M5 Ultra vs. M3 Ultra figures are Apple’s own (primary, but vendor-run); the MacStories numbers are a single reviewer’s measurements that agree with Apple’s ratios. The DGX Spark / Strix Halo / M5 Max comparison combines separate single-user llama.cpp reports with different builds — it is not a controlled benchmark. The $22,299 price for the 512 GB M5 Ultra is reported consistently by the press (MacRumors, TechRepublic) but could not be read from Apple’s store page directly. The description of the M5 Ultra as two M5 Max chips (four dies) joined by UltraFusion comes from MacRumors only and is not used above.</p>
+<p><strong>M6: base chip only.</strong> The M6 shipped in the Mac mini (from $899, August 2026), the 14-inch MacBook Pro (from $1,999) and the iMac (from $1,499, both October 2026). It is a base-tier chip: 12-core CPU, 12-core GPU with Neural Accelerators, at most 32 GB and up to 170 GB/s (the 16 GB configuration runs at only 153 GB/s). With about 24 GB usable by the GPU after the macOS allocation cap, an M6 Mac sits in the 16–24 GB tier of the <a href="#consumer-gpus-and-low-level-sw-stacks">consumer-GPU capacity guide</a> at a fraction of a discrete GPU’s bandwidth — fine for small models and 30B-class MoE models at low quant, but not an AI workstation. As of December 2026 there is no M6 Pro, M6 Max or M6 Ultra, so the M5 Max and M5 Ultra remain Apple’s workstation chips.</p>
+<p><strong>Mac Pro discontinued.</strong> Apple discontinued the Mac Pro on 2026-03-26 without a successor; the Mac Studio is now Apple’s top desktop. There is no M5- or M6-generation Mac Pro.</p>
+<p>Research Note: several outlets describe the M6 as Apple’s first TSMC 2 nm chip; Apple’s own announcements do not state the process node. A Bloomberg report (Mark Gurman, June 2026) says Apple cancelled the M6 Pro and M6 Max and will move to an M7 generation (base M7 in the first half of 2027, M7 Pro/Max in late 2027, M7 Ultra in 2028); this is a single report, not confirmed by Apple.</p>
+<h4 id="clustering-macs-over-thunderbolt-5"><a class="header" href="#clustering-macs-over-thunderbolt-5">Clustering Macs over Thunderbolt 5</a></h4>
+<p>macOS 26.2 added a low-latency <strong>RDMA</strong> (remote direct memory access) driver over Thunderbolt 5, and MLX (v0.30.1 and later) uses it through its <code>jaccl</code> distributed backend (started via <code>mlx.launch --backend jaccl</code>). Several Macs can then serve one model that does not fit into a single machine. This works on any Thunderbolt 5 Apple Silicon Mac on macOS 26.2+, not only the M5 generation; the M5 Ultra Mac Studio has six Thunderbolt 5 ports, enough to cable four machines in a full mesh.</p>
+<p>How the model is split determines what clustering buys:</p>
+<ul>
+<li><strong>Pipeline parallelism</strong> (each Mac holds a slice of the layers) adds <em>capacity</em> but not speed — in Apple’s measurements two M5 Ultras decoded a 27B model at 19.44 tokens/second, the same as one.</li>
+<li><strong>Tensor parallelism</strong> (each Mac computes part of every layer) adds <em>speed</em>: the same model reached 33.27 tokens/second on two and 50.89 on four M5 Ultras.</li>
+</ul>
+<p>Apple’s showcase is a four-Mac-Studio M5 Ultra cluster running an 816B-parameter MoE model (Muse Spark Open, ~493 GB in NVFP4) at 36.73 tokens/second — a frontier-scale open-weight model that no single Mac can hold, served from a desk.</p>
+<p>Research Note: the cluster figures are Apple’s own measurements (primary, vendor-run). Clusters of more than four machines need a ring topology; behavior beyond four nodes is not officially documented.</p>
 <h3 id="datacenter-gpu-stacks"><a class="header" href="#datacenter-gpu-stacks">Datacenter GPU Stacks</a></h3>
 <div class="table-wrapper">
 <table>
@@ -3140,6 +3220,8 @@ Cisco’s September 2026 Splunk AI announcements — self-hosted AI infrastructu
 <p>a transformer-based model that accepts input in more than one modality (usually text plus images) and/or produces more than one; the <a href="#vision-language-model-vlm">vision-language model</a> is the dominant sub-type, and “omni” / “any-to-any” models additionally take audio and video and can emit images or speech. See <a href="#multi-modal-models">Basics § Multi Modal Models</a>.</p>
 <h4 id="mutation-testing"><a class="header" href="#mutation-testing">Mutation testing</a></h4>
 <p>introducing small deliberate faults (“mutants”) into source code; a test suite that stays green under a mutant is not actually verifying that behaviour. Tools: Stryker (JS/TS), PIT (Java), <code>mutmut</code> (Python), <code>cargo-mutants</code> (Rust). The historical bottleneck — interpreting the report — is work an agent can now do, making it the practical defense against high-coverage/weak-assertion agent-written tests. See <a href="#mutation-testing-and-property-based-testing-as-defenses">Quality § Mutation testing and property-based testing as defenses</a>.</p>
+<h4 id="neural-accelerator-apple-gpu"><a class="header" href="#neural-accelerator-apple-gpu">Neural Accelerator (Apple GPU)</a></h4>
+<p>dedicated matrix-multiplication hardware inside every GPU core of Apple’s M5- and M6-generation chips, exposed through the Metal 4 TensorOps API; it speeds up compute-bound <a href="#prefill-and-decode-time-to-first-token">prefill</a> (Apple reports 3–4.6x faster time to first token than the previous generation) but not bandwidth-bound decode, and only helps if the inference engine uses it (MLX does; llama.cpp partially). See <a href="#apple-metal">Local Models § Apple Metal</a>.</p>
 <h4 id="non-human-identity-nhi"><a class="header" href="#non-human-identity-nhi">Non-human identity (NHI)</a></h4>
 <p>the category term for a login that is not a person — service accounts, CI runners, workload identities, bots, and AI agents. NHIs outnumber human identities in most organisations (vendor estimates vary from ~45:1 to &gt;80:1), and an agent given its own NHI gets attributable actions, independently scoped permissions, independent revocation, and a managed lifecycle. See <a href="#agent-identity">Security § Agent Identity</a>.</p>
 <h4 id="nvlink--nvswitch"><a class="header" href="#nvlink--nvswitch">NVLink / NVSwitch</a></h4>
@@ -3170,6 +3252,8 @@ Cisco’s September 2026 Splunk AI announcements — self-hosted AI infrastructu
 <p>the split that keeps authorization out of agent-written code: the runtime (PEP) intercepts every proposed tool call and asks a separate policy engine (PDP — Cedar, OPA, or OpenFGA) for an allow/deny, passing the agent, the action, and the resource. See <a href="#role-management-and-access-control">Security § Role Management and Access Control</a>.</p>
 <h4 id="predictive-test-selection-pts"><a class="header" href="#predictive-test-selection-pts">Predictive Test Selection (PTS)</a></h4>
 <p>the learned tier of <a href="#test-impact-analysis-tia-1">test impact analysis</a>: a model ranks tests by their probability of failing given a change and runs only the top subset. Meta’s reference implementation (gradient-boosted trees over change features, flakiness modelled explicitly) halves testing infrastructure cost while still catching over 99.9% of faulty changes; commercial versions ship as CloudBees Smart Tests and Gradle Develocity. Evaluate a selector on per-<em>change</em> recall, never on how many individual tests it skipped. See <a href="#test-impact-analysis-tia">Quality § Test Impact Analysis (TIA)</a>.</p>
+<h4 id="prefill-and-decode-time-to-first-token"><a class="header" href="#prefill-and-decode-time-to-first-token">Prefill and decode (time to first token)</a></h4>
+<p>the two phases of LLM inference: <em>prefill</em> processes the whole prompt in parallel and is compute-bound — its duration is the <em>time to first token</em> (TTFT) — while <em>decode</em> generates one token at a time and is <a href="#memory-bandwidth-bound">memory-bandwidth bound</a>. Agentic coding, with its long repeated prompts, is unusually sensitive to prefill speed. See <a href="#apple-metal">Local Models § Apple Metal</a>.</p>
 <h4 id="prefix-matching"><a class="header" href="#prefix-matching">Prefix matching</a></h4>
 <p>the requirement that a cloud provider’s prompt cache only hits if the request text is 100% identical, character-for-character, from the very start. See <a href="#prompt-caching---efficient-cloud-model-integration">Basics § Prompt caching</a>.</p>
 <h4 id="privacy-gateway"><a class="header" href="#privacy-gateway">Privacy gateway</a></h4>
@@ -3192,6 +3276,8 @@ Cisco’s September 2026 Splunk AI announcements — self-hosted AI infrastructu
 <p>storing each model parameter in fewer bits than its trained precision (BF16 = 16 bits), dequantizing per-block on the fly; roughly linear memory savings that also speed up generation. At ≥4 bits quality loss is near-negligible for most tasks; below 3 bits dense models degrade fast. Formats include GGUF K-quants, AWQ, GPTQ, NF4, FP8 and MXFP4. See <a href="#quantization">Local Models § Quantization</a>.</p>
 <h4 id="ralph-loop"><a class="header" href="#ralph-loop">Ralph loop</a></h4>
 <p>Geoff Huntley’s minimalist agent loop (mid-2025): a bare shell loop (<code>while :; do cat PROMPT.md | agent; done</code>) that runs one task per iteration against a fixed stack of instruction files, with a hard <code>git reset</code> when an iteration corrupts the tree — deliberately unsophisticated, on the argument that simpler loops fail in simpler, more diagnosable ways. <a href="#rpi-research-plan-implement">RPI</a> is a more structured refinement of the same idea. See <a href="#research-plan-implement-rpi">SW Factories § Research, Plan, Implement</a>.</p>
+<h4 id="rdma-over-thunderbolt-5"><a class="header" href="#rdma-over-thunderbolt-5">RDMA over Thunderbolt 5</a></h4>
+<p>remote direct memory access between Macs over Thunderbolt 5 cables, added in macOS 26.2 and used by MLX’s <code>jaccl</code> distributed backend to split one model across several Macs — pipeline parallelism adds capacity, tensor parallelism adds speed (Apple: four M5 Ultra Mac Studios decode an 816B MoE at ~37 tokens/second). See <a href="#clustering-macs-over-thunderbolt-5">Local Models § Clustering Macs over Thunderbolt 5</a>.</p>
 <h4 id="react-loop-reason-act-observe"><a class="header" href="#react-loop-reason-act-observe">ReAct loop (Reason, Act, Observe)</a></h4>
 <p>the iterative pattern a harness’s control loop drives: the agent reasons about its current state and plans, acts by invoking a tool, then observes the result and updates its strategy before repeating. See <a href="#main-components-of-a-harness">Agentic Coding Harnesses § Main Components of a Harness</a>.</p>
 <h4 id="reciprocal-rank-fusion-rrf"><a class="header" href="#reciprocal-rank-fusion-rrf">Reciprocal Rank Fusion (RRF)</a></h4>
