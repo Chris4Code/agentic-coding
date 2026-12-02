@@ -125,16 +125,16 @@ Every hardware choice below comes back to the bandwidth-bound rule from the chap
 
 ```mermaid
 flowchart LR
-    A["Dual-channel DDR5 desktop<br/>~50–90 GB/s"] --> B["Unified memory<br/>(DGX Spark ~273, Strix Halo ~256,<br/>Apple M4 Max ~410–546,<br/>M3 Ultra ~800+ GB/s)"]
+    A["Dual-channel DDR5 desktop<br/>~50–90 GB/s"] --> B["Unified memory<br/>(DGX Spark ~273, Strix Halo ~256,<br/>Apple M5 Max ~614, M3 Ultra ~819,<br/>M5 Ultra ~1,200 GB/s)"]
     B --> C["Consumer GPU VRAM<br/>(RTX 4090 ~1.0 TB/s,<br/>RTX 5090 ~1.8 TB/s)"]
     C --> D["Datacenter HBM<br/>(H100 3.35, H200 4.8,<br/>B200 ~8 TB/s;<br/>MI300X 5.3 TB/s)"]
 ```
 
-Capacity sets the ceiling on *which* model runs at full speed; bandwidth sets *how fast* it generates. Spilling a model out of the fastest available memory tier drops throughput toward the next tier down.
+Capacity sets the ceiling on *which* model runs at full speed; bandwidth sets *how fast* it generates. Spilling a model out of the fastest available memory tier drops throughput toward the next tier down. The tiers now overlap at the top: Apple's M5 Ultra (~1.2 TB/s) has more bandwidth than an RTX 4090, though still only about two-thirds of an RTX 5090.
 
 Research Note: the memory-bandwidth-bound analysis and the vendor bandwidth figures above are well established. The tokens-per-second figures throughout this chapter are drawn from independent community benchmarks that converge on similar ranges, not from primary vendor benchmarks, and vary with CPU, RAM speed, quantization and context length — treat them as order-of-magnitude, not precise.
 
-Research Note: hardware prices in this chapter are snapshots from mid-2026, when an industry-wide DRAM, GDDR7 and HBM supply shortage — driven by AI datacenter demand — had inflated nearly every price well above its original MSRP (the NVIDIA RTX PRO 6000 Blackwell's list price roughly doubled; the RTX 5090 traded at about twice its $1,999 MSRP; NVIDIA raised the DGX Spark's price by $700 mid-generation). Read every figure as a volatile range, not a stable MSRP.
+Research Note: hardware prices in this chapter are snapshots from mid-to-late 2026, when an industry-wide DRAM, GDDR7 and HBM supply shortage — driven by AI datacenter demand — had inflated nearly every price well above its original MSRP (the NVIDIA RTX PRO 6000 Blackwell's list price roughly doubled; the RTX 5090 traded at about twice its $1,999 MSRP; NVIDIA raised the DGX Spark's price by $700 mid-generation). Read every figure as a volatile range, not a stable MSRP.
 
 ### PCs
 
@@ -226,21 +226,109 @@ Versus the vendor stacks: Vulkan is slower than CUDA on NVIDIA (CUDA has the han
 
 Apple Silicon has two stacks. The **llama.cpp Metal backend** runs GGUF models via Metal compute shaders and is mature with broad model coverage. **MLX** is Apple's own array/ML framework with a unified-memory model (arrays live in shared memory, no CPU↔GPU copy); its `mlx-lm` and `mlx-vlm` libraries are generally faster than llama.cpp/Metal on M-series chips, which is why [Ollama](#ollama) and [LM Studio](#lm-studio) added MLX engines.
 
-The unified-memory advantage is capacity: CPU and GPU share one LPDDR5X pool, so a 128 GB Mac can put roughly an order of magnitude more model into GPU-accessible memory than a same-price discrete GPU. The cost is bandwidth and the absence of a CUDA ecosystem. Apple's own bandwidth figures: M4 Pro 273 GB/s, M4 Max 410 or 546 GB/s, M3 Ultra "over 800 GB/s" with up to 512 GB. Even an M3 Ultra has roughly half an RTX 4090's bandwidth; a 5090 has about twice an M3 Ultra's. macOS also caps per-process GPU allocation at roughly 65–75% of total RAM by default (raisable via the `iogpu.wired_limit_mb` sysctl), so a 128 GB Mac exposes about 96 GB to a model out of the box.
+The unified-memory advantage is capacity: CPU and GPU share one memory pool, so a 128 GB Mac can put roughly an order of magnitude more model into GPU-accessible memory than a same-price discrete GPU. The cost is bandwidth and the absence of a CUDA ecosystem. Apple's own bandwidth figures for the M4/M3 generation: M4 Pro 273 GB/s, M4 Max 410 or 546 GB/s, M3 Ultra "over 800 GB/s" (819 GB/s) with up to 512 GB. The M5 generation raises this to 307 GB/s (M5 Pro), 614 GB/s (M5 Max) and 1.2 TB/s (M5 Ultra) — see [Apple M5 and M6 generation](#apple-m5-and-m6-generation). An M3 Ultra has about 80% of an RTX 4090's bandwidth and under half of an RTX 5090's; an M5 Ultra exceeds the RTX 4090 but reaches only about two-thirds of the RTX 5090. macOS also caps per-process GPU allocation at roughly 65–75% of total RAM by default (raisable via the `iogpu.wired_limit_mb` sysctl), so a 128 GB Mac exposes about 96 GB to a model out of the box.
 
 In practice an M4 Max comfortably runs 30B-class MoE and 32B dense coding models at usable speeds — the common "coding on a laptop" tier — while an M3 Ultra with 512 GB can *hold* a 671B MoE at low quant but generates it at only about 15–18 tokens/second.
 
+**Prefill vs. decode, and the M5 Neural Accelerators.** LLM inference has two phases with different bottlenecks. *Prefill* (prompt processing) runs the whole prompt through the model in parallel and is **compute-bound**; its duration is what a user experiences as *time to first token* (TTFT). *Decode* (token generation) produces one token at a time and is **bandwidth-bound**, as described in the chapter intro. Apple Silicon traditionally prefilled far slower than NVIDIA GPUs with similar bandwidth — painful for agentic coding, where a harness repeatedly sends prompts of tens of thousands of tokens. Starting with the M5, every GPU core contains a **Neural Accelerator** (dedicated matrix-multiplication hardware), exposed to software through the Metal 4 *TensorOps* API. Apple states the split explicitly: the accelerators speed up prefill, while decode still scales only with memory bandwidth. Apple's own MLX measurements on the base M5 versus the M4 show TTFT 3.3–4.1x faster but decode only 1.19–1.27x faster — matching the M5's 28% bandwidth increase (153 vs. 120 GB/s).
+
+The gain only materializes if the inference engine actually uses the new hardware:
+
+```mermaid
+flowchart TB
+    subgraph ENG["Engine support (late 2026)"]
+        direction TB
+        MLX["MLX: yes (macOS 26.2+)"]
+        LCPP["llama.cpp: partial<br/>(tensor path on M5+ only)"]
+        LMS["LM Studio runtime 2.21:<br/>not enabled"]
+    end
+    ENG -.-> NA["M5 GPU Neural Accelerators<br/>(Metal 4 TensorOps)"]
+
+    P["Prompt<br/>(e.g. 30K tokens of code)"] --> PF["Prefill<br/>compute-bound"]
+    NA -.->|"speeds up only if<br/>the engine uses them"| PF
+    PF --> D["Decode<br/>bandwidth-bound"]
+    BW["Unified-memory bandwidth<br/>(GB/s)"] -.->|"sets tokens/second"| D
+    D --> O["Generated tokens"]
+```
+
+* **MLX** uses the Neural Accelerators through Metal 4 TensorOps and requires macOS 26.2 or later.
+* **llama.cpp** added a Metal 4 tensor-API path (enabled only on M5 and later, since it was slightly slower than the existing kernels on older chips). In one user's report on an M5 Max running gpt-oss-120b, enabling it raised prompt processing from 877 to 1,833 tokens/second while decode stayed at ~105 tokens/second. An October 2026 llama.cpp issue nevertheless measured stock llama.cpp at only about 60% of MLX-based (oMLX) prefill speed on an M5 Max, because the existing Metal kernels leave much of the accelerator capacity unused.
+* **LM Studio**'s bundled llama.cpp runtime 2.21 failed Metal's tensor-API check on M5 Macs and left the accelerators unused entirely.
+
+For an M5-generation Mac, MLX-based engines are therefore the safer default for long-prompt agentic work.
+
+Research Note: the llama.cpp-on-M5 figures above come from individual user reports on GitHub (single sources, specific builds); Apple's MLX speedup ratios are primary but vendor-run. The direction — a large prefill gain, a decode gain proportional to bandwidth — is consistent across Apple, independent reviews and the llama.cpp issue tracker.
+
 ### AI-Workstations
 
-A distinct product category has emerged: a single low-power desktop box with a large pool of unified LPDDR5X shared by CPU and an integrated GPU/accelerator, sold specifically for local AI. The trade-off versus a discrete GPU is consistent — huge model capacity, but memory bandwidth an order of magnitude below discrete VRAM — so large *dense* models load but generate slowly, and [MoE models](#mixture-of-experts-modells) are the sweet spot.
+A distinct product category has emerged: a single low-power desktop box with a large pool of unified memory shared by CPU and an integrated GPU/accelerator, sold specifically for local AI. The trade-off versus a discrete GPU is consistent — huge model capacity, but memory bandwidth several times to an order of magnitude below discrete VRAM (Apple's Ultra chips are the exception at the top) — so large *dense* models load but generate slowly, and [MoE models](#mixture-of-experts-modells) are the sweet spot.
 
-| Machine | Unified memory | Bandwidth | Price signal (Aug 2026) |
+| Machine | Unified memory | Bandwidth | Price signal (US) |
 |---|---|---|---|
-| NVIDIA DGX Spark (GB10 Grace-Blackwell) | 128 GB LPDDR5X | ~273 GB/s | launched $3,999 (Oct 2025), raised to ~$4,699 (Feb 2026) citing LPDDR5X supply |
-| AMD Ryzen AI Max+ 395 "Strix Halo" mini-PCs | up to 128 GB LPDDR5X | ~256 GB/s | Framework Desktop 128 GB ≈ $1,999; other 128 GB mini-PCs ~$1,700–2,300 |
-| Apple Mac Studio M3 Ultra | up to 512 GB | ~800+ GB/s | ~$10,000 for 512 GB — highest capacity *and* bandwidth of the three |
+| NVIDIA DGX Spark (GB10 Grace-Blackwell) | 128 GB LPDDR5X; 64 GB variant since Oct 2026 | ~273 GB/s | launched $3,999 (Oct 2025), ~$4,699 (Feb 2026), ~$6,950 for 128 GB (Oct 2026, varies by OEM); 64 GB variant $4,999 |
+| AMD Ryzen AI Max+ 395 "Strix Halo" mini-PCs | up to 128 GB LPDDR5X | ~256 GB/s | Framework Desktop 128 GB: $1,999 at launch → $3,449 (Sep 2026); other 128 GB mini-PCs ~$1,700–2,300 (Aug 2026) |
+| AMD Ryzen AI Max+ PRO 495 (Framework Desktop) | 192 GB LPDDR5X | ~273 GB/s | $6,799 (pre-order Sep 2026, shipping Nov 2026) |
+| Apple Mac mini M5 Pro | up to 64 GB | 307 GB/s | from $1,699 (Aug 2026) |
+| Apple Mac Studio / MacBook Pro M5 Max | up to 128 GB | 614 GB/s (460 GB/s on the 32-core-GPU, 36 GB base model) | Mac Studio from $2,499 (Aug 2026, 36 GB base) |
+| Apple Mac Studio M5 Ultra | 96, 256 or 512 GB | ~1.2 TB/s | from $5,499 (96 GB); 512 GB configuration $22,299 (Oct 2026) — highest capacity *and* bandwidth in this table |
+| Apple Mac Studio M3 Ultra (previous generation) | 512 GB at launch; 512 GB option withdrawn Mar 2026, 256 GB by May 2026 | ~819 GB/s | was ~$9,500 for 512 GB; superseded by the M5 Ultra |
 
-The framing for the chapter: these machines exist to **run models that do not fit in 24–32 GB at all** — large-context work, 70B–200B+ MoE models, multi-model workflows — on a quiet, power-efficient desktop. A used RTX 3090 or an RTX 5090 will beat any of them on a model that fits in 24–32 GB; a 128 GB unified box wins the moment the model does not.
+The framing for the chapter: these machines exist to **run models that do not fit in 24–32 GB at all** — large-context work, 70B–200B+ MoE models, multi-model workflows — on a quiet, power-efficient desktop. An RTX 5090 will still beat any of them on a model that fits in its 32 GB; a 128 GB+ unified box wins the moment the model does not.
+
+Research Note: the ~$6,950 DGX Spark 128 GB price is reported with OEM variation (retail listings around $5,000 were also seen); treat it as volatile.
+
+#### Apple M5 and M6 generation
+
+**M5 family.** Apple completed the M5 family in 2026: the base M5 (October 2025), M5 Pro and M5 Max (March 2026, first in the MacBook Pro) and M5 Ultra (August 2026, Mac Studio only, shipping from September 2026). M5 Pro and M5 Max use a new "Fusion Architecture" that joins two 3 nm dies into one chip. Every GPU core in the family carries a [Neural Accelerator](#apple-metal), which is the main LLM-relevant change against the M3/M4 generation.
+
+Bandwidth depends on the exact configuration, not just the chip name. The cheaper 32-core-GPU M5 Max runs at 460 GB/s and is sold only with 36 GB; the 48, 64 and 128 GB configurations all use the 40-core-GPU M5 Max at 614 GB/s. Likewise, 64 GB on an M5 Pro requires its 20-core-GPU version. For local models, the useful machines are:
+
+* **Mac mini M5 Pro** — up to 64 GB at 307 GB/s from $1,699: the cheapest Apple box in the 32B-dense / 30B-class-MoE tier. There is no M5 Max Mac mini.
+* **MacBook Pro / Mac Studio M5 Max** — up to 128 GB at 614 GB/s, about 2.25x the bandwidth of a DGX Spark or Strix Halo box at the same capacity. Apple also sells the M5 Pro/Max MacBook Pro with a tandem-OLED ("PROLED XDR") display since October 2026, at a premium over the mini-LED models.
+* **Mac Studio M5 Ultra** — 96, 256 or 512 GB at 1.2 TB/s, which Apple states is 50% more than the M3 Ultra; up to a 36-core CPU and 80-core GPU. The 512 GB option requires the top configuration and costs $15,500 over the 96 GB base. Apple's own measurements show about 300 W peak power during LLM inference, versus about 200 W for the M3 Ultra.
+
+**The 512 GB gap.** During the 2026 DRAM shortage Apple withdrew the 512 GB M3 Ultra configuration (early March 2026) and then the 256 GB one (by May 2026), so from May until late October 2026 no Mac could be ordered with more than 128 GB. 512 GB returned with the M5 Ultra on 2026-10-28, at more than twice the M3 Ultra's former price. On 2026-06-25 Apple also raised Mac prices across the line, citing the memory shortage; memory upgrades rose most (the 64 GB and 128 GB upgrades for M5 Max MacBook Pros reportedly doubled).
+
+**Measured performance.** Apple's MLX benchmarks of a single M5 Ultra against an M3 Ultra show decode about 1.6x faster (Qwen 3.8 27B dense in BF16: 19.69 vs. 12.46 tokens/second; Mistral Medium 3.5 128B dense in FP8: 7.70 vs. 4.95) and time to first token up to 4.6x faster. The decode gain tracks the bandwidth ratio, as the bandwidth-bound rule predicts. An independent MacStories review (MLX-based oMLX engine) found the same pattern — M5 Ultra prefill 2.3–4.1x faster than M3 Ultra depending on model and prompt length, decode about 1.5x faster — and compared both against an RTX 5090 on a 27B dense model with a ~6K-token prompt:
+
+| Machine | Prefill (tokens/s) | Decode (tokens/s) |
+|---|---|---|
+| NVIDIA RTX 5090 | 3,031 | 59 |
+| Mac Studio M5 Ultra | 1,701 | 48 |
+| Mac Studio M3 Ultra | 414 | 31 |
+
+The M5 Ultra closes most of the prefill gap to a discrete GPU (from ~14% to ~56% of an RTX 5090) while keeping the capacity advantage. At 256K tokens of context the M5 Ultra still decoded at 24.3 tokens/second; the RTX 5090 stayed ahead (30.0) only with an 8-bit KV cache that kept everything in VRAM, and dropped to 1.5–4.6 tokens/second once it had to spill into system RAM. Capacity still matters at the top end: in the same review, a 256 GB M5 Ultra ran out of memory on a 258K-token prompt with a large MoE model that a 512 GB M3 Ultra completed.
+
+Against the other unified-memory boxes, the M5 Max compares as follows on gpt-oss-120b (MXFP4) with llama.cpp at short context:
+
+| Machine | Prompt processing (tokens/s) | Decode (tokens/s) |
+|---|---|---|
+| NVIDIA DGX Spark | 1,956 | 61 |
+| AMD Strix Halo (Ryzen AI Max+ 395) | 1,000 | 47 |
+| Apple M5 Max (40-core GPU, 128 GB), Metal 4 tensor path on | 1,833 | ~105 |
+
+At the same 128 GB capacity, the M5 Max roughly matches the DGX Spark on prompt processing and decodes about twice as fast, consistent with its ~2.25x bandwidth advantage — provided the engine uses the Neural Accelerators (see [Apple Metal](#apple-metal)).
+
+Research Note: the M5 Ultra vs. M3 Ultra figures are Apple's own (primary, but vendor-run); the MacStories numbers are a single reviewer's measurements that agree with Apple's ratios. The DGX Spark / Strix Halo / M5 Max comparison combines separate single-user llama.cpp reports with different builds — it is not a controlled benchmark. The $22,299 price for the 512 GB M5 Ultra is reported consistently by the press (MacRumors, TechRepublic) but could not be read from Apple's store page directly. The description of the M5 Ultra as two M5 Max chips (four dies) joined by UltraFusion comes from MacRumors only and is not used above.
+
+**M6: base chip only.** The M6 shipped in the Mac mini (from $899, August 2026), the 14-inch MacBook Pro (from $1,999) and the iMac (from $1,499, both October 2026). It is a base-tier chip: 12-core CPU, 12-core GPU with Neural Accelerators, at most 32 GB and up to 170 GB/s (the 16 GB configuration runs at only 153 GB/s). With about 24 GB usable by the GPU after the macOS allocation cap, an M6 Mac sits in the 16–24 GB tier of the [consumer-GPU capacity guide](#consumer-gpus-and-low-level-sw-stacks) at a fraction of a discrete GPU's bandwidth — fine for small models and 30B-class MoE models at low quant, but not an AI workstation. As of December 2026 there is no M6 Pro, M6 Max or M6 Ultra, so the M5 Max and M5 Ultra remain Apple's workstation chips.
+
+**Mac Pro discontinued.** Apple discontinued the Mac Pro on 2026-03-26 without a successor; the Mac Studio is now Apple's top desktop. There is no M5- or M6-generation Mac Pro.
+
+Research Note: several outlets describe the M6 as Apple's first TSMC 2 nm chip; Apple's own announcements do not state the process node. A Bloomberg report (Mark Gurman, June 2026) says Apple cancelled the M6 Pro and M6 Max and will move to an M7 generation (base M7 in the first half of 2027, M7 Pro/Max in late 2027, M7 Ultra in 2028); this is a single report, not confirmed by Apple.
+
+#### Clustering Macs over Thunderbolt 5
+
+macOS 26.2 added a low-latency **RDMA** (remote direct memory access) driver over Thunderbolt 5, and MLX (v0.30.1 and later) uses it through its `jaccl` distributed backend (started via `mlx.launch --backend jaccl`). Several Macs can then serve one model that does not fit into a single machine. This works on any Thunderbolt 5 Apple Silicon Mac on macOS 26.2+, not only the M5 generation; the M5 Ultra Mac Studio has six Thunderbolt 5 ports, enough to cable four machines in a full mesh.
+
+How the model is split determines what clustering buys:
+
+* **Pipeline parallelism** (each Mac holds a slice of the layers) adds *capacity* but not speed — in Apple's measurements two M5 Ultras decoded a 27B model at 19.44 tokens/second, the same as one.
+* **Tensor parallelism** (each Mac computes part of every layer) adds *speed*: the same model reached 33.27 tokens/second on two and 50.89 on four M5 Ultras.
+
+Apple's showcase is a four-Mac-Studio M5 Ultra cluster running an 816B-parameter MoE model (Muse Spark Open, ~493 GB in NVFP4) at 36.73 tokens/second — a frontier-scale open-weight model that no single Mac can hold, served from a desk.
+
+Research Note: the cluster figures are Apple's own measurements (primary, vendor-run). Clusters of more than four machines need a ring topology; behavior beyond four nodes is not officially documented.
 
 ### Datacenter GPU Stacks
 

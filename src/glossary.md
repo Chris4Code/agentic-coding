@@ -342,6 +342,9 @@ a transformer-based model that accepts input in more than one modality (usually 
 #### Mutation testing
 introducing small deliberate faults ("mutants") into source code; a test suite that stays green under a mutant is not actually verifying that behaviour. Tools: Stryker (JS/TS), PIT (Java), `mutmut` (Python), `cargo-mutants` (Rust). The historical bottleneck — interpreting the report — is work an agent can now do, making it the practical defense against high-coverage/weak-assertion agent-written tests. See [Quality § Mutation testing and property-based testing as defenses](./quality.md#mutation-testing-and-property-based-testing-as-defenses).
 
+#### Neural Accelerator (Apple GPU)
+dedicated matrix-multiplication hardware inside every GPU core of Apple's M5- and M6-generation chips, exposed through the Metal 4 TensorOps API; it speeds up compute-bound [prefill](#prefill-and-decode-time-to-first-token) (Apple reports 3–4.6x faster time to first token than the previous generation) but not bandwidth-bound decode, and only helps if the inference engine uses it (MLX does; llama.cpp partially). See [Local Models § Apple Metal](./local-models.md#apple-metal).
+
 #### Non-human identity (NHI)
 the category term for a login that is not a person — service accounts, CI runners, workload identities, bots, and AI agents. NHIs outnumber human identities in most organisations (vendor estimates vary from ~45:1 to >80:1), and an agent given its own NHI gets attributable actions, independently scoped permissions, independent revocation, and a managed lifecycle. See [Security § Agent Identity](./security.md#agent-identity).
 
@@ -387,6 +390,9 @@ the split that keeps authorization out of agent-written code: the runtime (PEP) 
 #### Predictive Test Selection (PTS)
 the learned tier of [test impact analysis](#test-impact-analysis-tia): a model ranks tests by their probability of failing given a change and runs only the top subset. Meta's reference implementation (gradient-boosted trees over change features, flakiness modelled explicitly) halves testing infrastructure cost while still catching over 99.9% of faulty changes; commercial versions ship as CloudBees Smart Tests and Gradle Develocity. Evaluate a selector on per-*change* recall, never on how many individual tests it skipped. See [Quality § Test Impact Analysis (TIA)](./quality.md#test-impact-analysis-tia).
 
+#### Prefill and decode (time to first token)
+the two phases of LLM inference: *prefill* processes the whole prompt in parallel and is compute-bound — its duration is the *time to first token* (TTFT) — while *decode* generates one token at a time and is [memory-bandwidth bound](#memory-bandwidth-bound). Agentic coding, with its long repeated prompts, is unusually sensitive to prefill speed. See [Local Models § Apple Metal](./local-models.md#apple-metal).
+
 #### Prefix matching
 the requirement that a cloud provider's prompt cache only hits if the request text is 100% identical, character-for-character, from the very start. See [Basics § Prompt caching](./basics.md#prompt-caching---efficient-cloud-model-integration).
 
@@ -419,6 +425,9 @@ storing each model parameter in fewer bits than its trained precision (BF16 = 16
 
 #### Ralph loop
 Geoff Huntley's minimalist agent loop (mid-2025): a bare shell loop (`while :; do cat PROMPT.md | agent; done`) that runs one task per iteration against a fixed stack of instruction files, with a hard `git reset` when an iteration corrupts the tree — deliberately unsophisticated, on the argument that simpler loops fail in simpler, more diagnosable ways. [RPI](#rpi-research-plan-implement) is a more structured refinement of the same idea. See [SW Factories § Research, Plan, Implement](./sw-factories.md#research-plan-implement-rpi).
+
+#### RDMA over Thunderbolt 5
+remote direct memory access between Macs over Thunderbolt 5 cables, added in macOS 26.2 and used by MLX's `jaccl` distributed backend to split one model across several Macs — pipeline parallelism adds capacity, tensor parallelism adds speed (Apple: four M5 Ultra Mac Studios decode an 816B MoE at ~37 tokens/second). See [Local Models § Clustering Macs over Thunderbolt 5](./local-models.md#clustering-macs-over-thunderbolt-5).
 
 #### ReAct loop (Reason, Act, Observe)
 the iterative pattern a harness's control loop drives: the agent reasons about its current state and plans, acts by invoking a tool, then observes the result and updates its strategy before repeating. See [Agentic Coding Harnesses § Main Components of a Harness](./agentic-coding-harnesses.md#main-components-of-a-harness).
