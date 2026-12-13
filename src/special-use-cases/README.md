@@ -10,3 +10,5 @@ The following special use cases are discussed
   Software factories whose agents transact, authenticate, and record work via a public, permissionless distributed ledger instead of conventional Web2 infrastructure.
 * [Splunk](splunk.md)<br>
   Cisco's September 2026 Splunk AI announcements — self-hosted AI infrastructure, MCP-based coding-agent access, agent cost/behavior observability, and an "agentic SOC" — compared against this book's existing MCP, agent-identity, and autonomy-level concepts.
+* [Self-Hosted Sandboxes with Proxmox](self-hosted-sandboxes-with-proxmox.md)<br>
+  Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent, gVisor, nested micro-VM tools, and LXC compared for isolation, performance and egress control.

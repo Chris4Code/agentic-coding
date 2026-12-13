@@ -18,5 +18,6 @@
   * [AI driven codebase rewrites](./special-use-cases/ai-driven-codebase-rewrites.md)
   * [Public DLT leveraged SW Factories](./special-use-cases/dlt-sw-factories.md)
   * [Splunk](./special-use-cases/splunk.md)
+  * [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md)
 
 * [Glossary](./glossary.md)

@@ -151,7 +151,7 @@ a prompt-injection defence (Simon Willison, 2023): a *privileged* LLM that sees 
 a harness component that abstracts a successfully completed task's trajectory into a reusable "skill" file, then retrieves and injects relevant past skills into the system prompt on later runs instead of re-solving the same problem from scratch. See [Agentic Coding Harnesses § Main Components of a Harness](./agentic-coding-harnesses.md#main-components-of-a-harness).
 
 #### E2B ("Environment to Business")
-an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker micro-VM per sandbox, with Python/JavaScript SDKs (plus Code Interpreter and Desktop variants) and a documented — if substantial — self-hosting path via the `e2b-dev/infra` repo. See [Local Models § Sandbox primitives: E2B, Daytona, Modal](./local-models.md#sandbox-primitives-e2b-daytona-modal).
+an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker micro-VM per sandbox, with Python/JavaScript SDKs (plus Code Interpreter and Desktop variants) and a documented self-hosting path via the `e2b-dev/runtime` repo (formerly `e2b-dev/infra`), including the single-host E2B Embed package for bare metal or a nested-virtualization VM. See [Local Models § Sandbox primitives: E2B, Daytona, Modal](./local-models.md#sandbox-primitives-e2b-daytona-modal).
 
 #### Early fusion / cross-attention fusion
 the two dominant ways a [vision encoder](#vision-encoder-vit)'s output is combined with a language model. *Early fusion* splices the projected image vectors into the same token sequence as the text, as [visual tokens](#visual-token) handled by ordinary self-attention (LLaVA, Qwen-VL, Llama 4 — the mainstream 2026 design); *cross-attention fusion* keeps image features outside the sequence and interleaves gated cross-attention layers into an otherwise frozen text model (Flamingo, Llama 3.2 Vision). See [Basics § How they differ from text-only models](./basics.md#how-they-differ-from-text-only-models).
@@ -240,6 +240,9 @@ the human competency BCG Platinion pairs with harness engineering in an agentic 
 #### Jailbreaking
 getting a model to violate its own safety training. Distinct from [prompt injection](#prompt-injection), which is getting a model to disregard the *developer's* instructions in favour of instructions in untrusted data — a coding agent can be perfectly aligned and still be prompt-injected. See [Security § Handling Prompt Injection](./security.md#handling-prompt-injection).
 
+#### Januscape / Zapscape
+two 2026 guest-to-host escape vulnerabilities in KVM/x86's shadow MMU (CVE-2026-53359, disclosed July 2026, and CVE-2026-64561), exploitable by root in a guest VM that has nested virtualization exposed; the reason that enabling nesting for agent VMs widens the hypervisor host's attack surface. See [Self-Hosted Sandboxes with Proxmox § Security cost: Januscape and Zapscape](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#security-cost-januscape-and-zapscape).
+
 #### Just-in-time (JIT) context sourcing
 keeping only lightweight references (file paths, symbol structures) in context and reading or greping specific files/lines only when a step actually needs them, instead of loading an entire codebase up front. See [Basics § multi-turn loops and Loop engineering](./basics.md#multi-turn-loops-and-loop-engineering).
 
@@ -276,6 +279,9 @@ a family of overlapping numbered taxonomies (Dan Shapiro's five, Steve Yegge's e
 #### Leverage-Point Model
 a software factory model that retains full human review but compresses and front-loads it via a staged pre-planning process (e.g. product → architecture → program design → vertical slices, each gated by explicit human sign-off), so review becomes fast confirmation of already-agreed decisions rather than open-ended discovery. See [SW Factories § Leverage-Point Model](./sw-factories.md#leverage-point-model).
 
+#### Linked clone
+a Proxmox VM created from a read-only template whose disk is shared copy-on-write, so creation is nearly instantaneous and initially uses no extra space; requires snapshot-capable storage (ZFS, LVM-thin, Ceph RBD, qcow2). The basis of the VM-per-agent sandbox pattern. See [Self-Hosted Sandboxes with Proxmox § Option 1: One Proxmox VM per agent](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#option-1-one-proxmox-vm-per-agent).
+
 #### LiteLLM
 an open-source LLM gateway that sits between agents and model providers, issuing per-tenant virtual API keys with hard budget caps and rate limits and routing each call onward to a self-hosted or cloud model; ships as both a Python SDK and a standalone proxy server, with a native Langfuse tracing callback. MIT core, paid Enterprise tier. See [SW Factories § Agentic Business Workflows](./sw-factories.md#agentic-business-workflows) and [Local Models § LiteLLM + Langfuse](./local-models.md#litellm--langfuse).
 
@@ -296,6 +302,9 @@ a crowdsourced human-preference leaderboard (lmarena.ai, now redirecting to aren
 
 #### Local preprocessing, cloud generation
 a hybrid pattern that runs the cheap, high-volume grunt work of an agent loop (embedding a codebase, summarizing files, compacting state, subagent passes that return condensed results) on a local model, and calls the cloud only for the final generation step, keeping the communication tax off the metered API. See [Hybrid Setups § Local preprocessing, cloud generation](./hybrid-setups.md#local-preprocessing-cloud-generation).
+
+#### LXC (Linux Containers)
+OS-level containers that share the host kernel; Proxmox VE's lightweight guest type. Unprivileged LXC maps container root to an unprivileged host user; running Docker inside it needs the `nesting` and `keyctl` features and is discouraged by Proxmox. See [Self-Hosted Sandboxes with Proxmox § Option 5: LXC containers](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#option-5-lxc-containers).
 
 #### Maintainability sensors
 deterministic checks (type-checking, linting with custom messages, Semgrep, layered-architecture rules, coverage, mutation testing) plus inferential LLM reviews, packaged into a sidecar an agent queries before yielding and a human reads as a dashboard; Birgitta Böckeler's framing for wiring structural-quality feedback into the agent loop. See [Quality § Static analysis and linters as the agent's first gate](./quality.md#static-analysis-and-linters-as-the-agents-first-gate).
@@ -347,6 +356,9 @@ a transformer-based model that accepts input in more than one modality (usually 
 
 #### Mutation testing
 introducing small deliberate faults ("mutants") into source code; a test suite that stays green under a mutant is not actually verifying that behaviour. Tools: Stryker (JS/TS), PIT (Java), `mutmut` (Python), `cargo-mutants` (Rust). The historical bottleneck — interpreting the report — is work an agent can now do, making it the practical defense against high-coverage/weak-assertion agent-written tests. See [Quality § Mutation testing and property-based testing as defenses](./quality.md#mutation-testing-and-property-based-testing-as-defenses).
+
+#### Nested virtualization
+running a hypervisor inside a virtual machine (L0 host → L1 VM → L2 guest), needed to use micro-VM sandbox tools such as Firecracker or Kata inside a VM. Cheap for CPU-bound work, potentially very slow for memory-management-heavy concurrent work, and an attack surface for the L0 host. See [Self-Hosted Sandboxes with Proxmox § The nested-virtualization question](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#the-nested-virtualization-question).
 
 #### Neural Accelerator (Apple GPU)
 dedicated matrix-multiplication hardware inside every GPU core of Apple's M5- and M6-generation chips, exposed through the Metal 4 TensorOps API; it speeds up compute-bound [prefill](#prefill-and-decode-time-to-first-token) (Apple reports 3–4.6x faster time to first token than the previous generation) but not bandwidth-bound decode, and only helps if the inference engine uses it (MLX does; llama.cpp partially). See [Local Models § Apple Metal](./local-models.md#apple-metal).
@@ -425,6 +437,9 @@ reusing a cloud provider's already-computed KV cache for a repeated text prefix 
 
 #### Prompt injection
 OWASP LLM01: because an LLM processes instructions and data in the same channel, untrusted content (a web page, a file, an issue comment, a dependency README) can carry instructions the model obeys. Sharper with a local model, which has no provider-side safety filter between the injected instruction and the agent's shell. See [Local Models § Prompt injection and excessive agency](./local-models.md#prompt-injection-and-excessive-agency).
+
+#### Proxmox VE
+an open-source, Debian-based virtualization platform that manages KVM/QEMU virtual machines and LXC containers through a web UI and REST API, with a built-in firewall and SDN. See [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md).
 
 #### QRSPI
 Dex Horthy's early-2026 revision of [RPI](#rpi-research-plan-implement) into a longer pipeline — Questions, Research, Design discussion, Structure outline, Plan, Implement — after the three-phase version hit an instruction-budget ceiling (an 85-plus-instruction planning prompt, past the ~150–200 a frontier model follows reliably), needed "magic words" to behave, and let over-detailed plans pass review without the agent having understood the codebase. Community re-implementations rename it phonetically to *CRISPY*. See [SW Factories § Research, Plan, Implement](./sw-factories.md#research-plan-implement-rpi).

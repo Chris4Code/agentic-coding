@@ -19,6 +19,8 @@ This book is a collection of study notes on **agentic coding** which means using
   * [Public DLT leveraged SW Factories](./special-use-cases/dlt-sw-factories.md)<br> Software factories whose agents transact, authenticate, and record work via a public, permissionless distributed ledger instead of conventional Web2 infrastructure.
   * [Splunk](./special-use-cases/splunk.md)<br>
   Cisco's self-hosted AI infrastructure, MCP-based coding-agent access, agent cost/behavior observability, and an "agentic SOC" — compared against this book's existing MCP, agent-identity, and autonomy-level concepts.
+  * [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md)<br>
+  Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent, gVisor, nested micro-VM tools, and LXC compared for isolation, performance and egress control.
 
 A [Glossary](./glossary.md) at the end collects every term introduced across chapters, each with a short definition and a link back to where it's explained in detail.
 
