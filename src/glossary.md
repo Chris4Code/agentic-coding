@@ -138,6 +138,9 @@ generating frontend code from a visual design. Handing the agent structured desi
 #### Deterministic tokenization
 a data-masking scheme (e.g. Skyflow's LLM Privacy Vault) where each sensitive value is replaced by a format-preserving token with no mathematical relation to the original; the same input always yields the same token, so relationships in the data survive, but the plaintext lives only in the vault and detokenization is access-controlled. Contrast irreversible masking, which cannot be undone at all. See [Security § Privacy Gateways](./security.md#privacy-gateways).
 
+#### Docker Sandboxes (sbx)
+Docker's commercial coding-agent sandbox CLI: each agent runs in a micro-VM with its own Linux kernel and a private Docker Engine, behind a host-side proxy that enforces per-destination egress policy and injects AI-service credentials so they are never stored in the VM. Free locally, per-second billing in the cloud. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
+
 #### Dual-Embedding / Hybrid-Embedding architectures
 indexing a knowledge base cheaply up front with a local embedding model, then progressively adding higher-fidelity cloud embeddings over time as content is actually used, keeping the two in separate vector-database partitions and routing each query to the right one. Not an established, industry-recognized term (see the chapter's own Research Note) — "hybrid embedding" more commonly refers to fusing sparse and dense retrieval instead. See [RAGs § Dual-Embedding / Hybrid-Embedding architectures](./rags.md#dual-embedding--hybrid-embedding-architectures).
 
@@ -152,6 +155,9 @@ an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker mic
 
 #### Early fusion / cross-attention fusion
 the two dominant ways a [vision encoder](#vision-encoder-vit)'s output is combined with a language model. *Early fusion* splices the projected image vectors into the same token sequence as the text, as [visual tokens](#visual-token) handled by ordinary self-attention (LLaVA, Qwen-VL, Llama 4 — the mainstream 2026 design); *cross-attention fusion* keeps image features outside the sequence and interleaves gated cross-attention layers into an otherwise frozen text model (Flamingo, Llama 3.2 Vision). See [Basics § How they differ from text-only models](./basics.md#how-they-differ-from-text-only-models).
+
+#### Eclipse Enclave
+an MIT-licensed Eclipse Foundation sandbox (1.0 in November 2026, originally from EclipseSource) that runs coding-agent CLIs such as Claude Code, Codex and OpenCode without permission prompts, each in its own container. It mounts only the project directory, enforces a domain egress allow-list through a logging gateway sidecar, and exposes credentials only as [placeholder secrets](#placeholder-secret). By its own documentation it is not a hardened container-escape boundary. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
 
 #### Egress allow-list
 a default-deny network policy on an agent's workspace that permits outbound connections only to a short list of hosts (the model API, the package registries the build needs, the Git host). The highest-value workspace control because credential and data exfiltration, not kernel escape, is the dominant risk — though a subverted agent can still exfiltrate through the allowed hosts themselves. See [Security § Workspace Containers](./security.md#workspace-containers).
@@ -363,6 +369,9 @@ a self-hosted, ChatGPT-style web frontend that ships no models of its own and co
 #### OpenRouter
 a cloud aggregation API exposing 500+ models behind one OpenAI-compatible (and Anthropic-compatible) endpoint with automatic provider routing and failover; no markup on inference, a percentage fee on credit purchases, and per-request privacy controls including `zdr: true`. See [Local Models § Open Router](./local-models.md#open-router).
 
+#### OpenSandbox
+an Apache-2.0 sandbox platform for AI agents (Agentic AI Foundation project, from Alibaba's GitHub organisation): a server with multi-language SDKs on Docker or Kubernetes, per-sandbox choice of container, Kata, PeerPods or Firecracker isolation, per-sandbox egress policy and a Credential Vault that injects credentials into outbound TLS. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
+
 #### OpenTelemetry GenAI semantic conventions
 the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invocations, model generations, tool calls, and guardrail checks, with prompt and response **content capture as a separate opt-in mechanism** (structured log events correlated to the span) so it can be filtered or dropped at the collector without changing application code. See [Security § Audit Logs](./security.md#audit-logs).
 
@@ -383,6 +392,9 @@ detecting personal data, secrets, and internal identifiers in a prompt and repla
 
 #### Pipeline as code
 writing a CI/CD pipeline as a real program (a typed SDK such as Dagger, or a statically-typed DSL such as TeamCity's Kotlin DSL) instead of YAML. For an agent this means the pipeline runs identically in its local sandbox and in CI (so a CI failure can be reproduced and fixed without a push), and pipeline edits get compile-time type feedback in the same inner loop as application code. See [Quality § Pipelines as code, not YAML](./quality.md#pipelines-as-code-not-yaml).
+
+#### Placeholder secret
+a sandbox credential pattern in which the agent sees only a stand-in value (e.g. `SANDBOX_SECRET_a1b2`) and a proxy outside the sandbox swaps in the real key or token only on requests to a host approved for it, so a subverted agent can use the credential against that host but cannot read or exfiltrate it. Used by Eclipse Enclave, Sandcat, Matchlock and Anthropic's sandbox-runtime; Docker Sandboxes and OpenSandbox inject headers without a placeholder. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
 
 #### Policy Decision Point / Policy Enforcement Point (PDP/PEP)
 the split that keeps authorization out of agent-written code: the runtime (PEP) intercepts every proposed tool call and asks a separate policy engine (PDP — Cedar, OPA, or OpenFGA) for an allow/deny, passing the agent, the action, and the resource. See [Security § Role Management and Access Control](./security.md#role-management-and-access-control).
@@ -455,6 +467,9 @@ the small gating network in a Mixture-of-Experts layer that, per token, selects 
 
 #### RPI (Research, Plan, Implement)
 Dex Horthy's (HumanLayer) three-phase agent workflow for brownfield codebases, and one instantiation of [frequent intentional compaction](#frequent-intentional-compaction). Each phase runs as its own session and emits a durable markdown artifact that seeds the next: **Research** documents how the code works today (files, data flow, `file:line` refs) and describes only — no proposals; **Plan** turns that into exact steps plus per-phase automated and manual verification, with no open questions left; **Implement** works through the plan phase by phase, checking items off in the plan file, with a human review gate after research and after the plan. Phase boundaries are deliberate context resets aimed at keeping window utilization in the 40–60% range. The name is Horthy's later retronym; the written "research, plan, implement" workflow predates it. For greenfield work Horthy points to spec-first workflows instead ([spec-driven development](#spec-driven-development-sdd)). Revised into [QRSPI](#qrspi) in early 2026. Same thesis as the [Leverage-Point Model](#leverage-point-model), one altitude down; layered on top of the bare [Ralph loop](#ralph-loop). See [SW Factories § Research, Plan, Implement](./sw-factories.md#research-plan-implement-rpi).
+
+#### Sandbox runtime (srt)
+Anthropic's Apache-2.0 OS-level sandbox (bubblewrap on Linux, Seatbelt on macOS, Windows in alpha) that runs Claude Code's Bash tool, published as a standalone CLI and library. It can wrap any process, including MCP servers, with default-deny network through a host proxy, write access limited to allow-listed paths, and masked or withheld credentials. Status: beta research preview. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
 
 #### Sanitizer (ASan / UBSan / TSan / MSan)
 compiler instrumentation that turns latent undefined behaviour in C/C++ into an immediate, located crash when a test exercises it: AddressSanitizer (buffer overflow, use-after-free, leaks), UndefinedBehaviorSanitizer (signed overflow, bad shifts, null deref), ThreadSanitizer (data races), MemorySanitizer (uninitialised reads). The agentic pattern is to run the test suite under `-fsanitize=address,undefined` as a gate before the agent yields, since a plain compile and green tests certify little in a language with no memory-safety net. See [Quality § C and C++](./quality.md#c-and-c-why-the-row-isnt-the-whole-story).
