@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4beb16d1.js";
+            window.path_to_searchindex_js = "searchindex-e4fb90fb.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-25bdcf6a.js"></script>
+        <script src="toc-52f7c454.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -277,7 +277,7 @@
 <h4 id="dynamic-memory-skills"><a class="header" href="#dynamic-memory-skills">Dynamic memory (skills)</a></h4>
 <p>a harness component that abstracts a successfully completed task’s trajectory into a reusable “skill” file, then retrieves and injects relevant past skills into the system prompt on later runs instead of re-solving the same problem from scratch. See <a href="./agentic-coding-harnesses.html#main-components-of-a-harness">Agentic Coding Harnesses § Main Components of a Harness</a>.</p>
 <h4 id="e2b-environment-to-business"><a class="header" href="#e2b-environment-to-business">E2B (“Environment to Business”)</a></h4>
-<p>an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker micro-VM per sandbox, with Python/JavaScript SDKs (plus Code Interpreter and Desktop variants) and a documented — if substantial — self-hosting path via the <code>e2b-dev/infra</code> repo. See <a href="./local-models.html#sandbox-primitives-e2b-daytona-modal">Local Models § Sandbox primitives: E2B, Daytona, Modal</a>.</p>
+<p>an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker micro-VM per sandbox, with Python/JavaScript SDKs (plus Code Interpreter and Desktop variants) and a documented self-hosting path via the <code>e2b-dev/runtime</code> repo (formerly <code>e2b-dev/infra</code>), including the single-host E2B Embed package for bare metal or a nested-virtualization VM. See <a href="./local-models.html#sandbox-primitives-e2b-daytona-modal">Local Models § Sandbox primitives: E2B, Daytona, Modal</a>.</p>
 <h4 id="early-fusion--cross-attention-fusion"><a class="header" href="#early-fusion--cross-attention-fusion">Early fusion / cross-attention fusion</a></h4>
 <p>the two dominant ways a <a href="#vision-encoder-vit">vision encoder</a>’s output is combined with a language model. <em>Early fusion</em> splices the projected image vectors into the same token sequence as the text, as <a href="#visual-token">visual tokens</a> handled by ordinary self-attention (LLaVA, Qwen-VL, Llama 4 — the mainstream 2026 design); <em>cross-attention fusion</em> keeps image features outside the sequence and interleaves gated cross-attention layers into an otherwise frozen text model (Flamingo, Llama 3.2 Vision). See <a href="./basics.html#how-they-differ-from-text-only-models">Basics § How they differ from text-only models</a>.</p>
 <h4 id="eclipse-enclave"><a class="header" href="#eclipse-enclave">Eclipse Enclave</a></h4>
@@ -336,6 +336,8 @@
 <p>the human competency BCG Platinion pairs with harness engineering in an agentic software factory: translating business needs into precise, testable descriptions of desired outcomes, since humans no longer write or review the code itself. See <a href="./sw-factories.html#agentic-sw-factories">SW Factories § Agentic SW Factories</a>.</p>
 <h4 id="jailbreaking"><a class="header" href="#jailbreaking">Jailbreaking</a></h4>
 <p>getting a model to violate its own safety training. Distinct from <a href="#prompt-injection">prompt injection</a>, which is getting a model to disregard the <em>developer’s</em> instructions in favour of instructions in untrusted data — a coding agent can be perfectly aligned and still be prompt-injected. See <a href="./security.html#handling-prompt-injection">Security § Handling Prompt Injection</a>.</p>
+<h4 id="januscape--zapscape"><a class="header" href="#januscape--zapscape">Januscape / Zapscape</a></h4>
+<p>two 2026 guest-to-host escape vulnerabilities in KVM/x86’s shadow MMU (CVE-2026-53359, disclosed July 2026, and CVE-2026-64561), exploitable by root in a guest VM that has nested virtualization exposed; the reason that enabling nesting for agent VMs widens the hypervisor host’s attack surface. See <a href="./special-use-cases/self-hosted-sandboxes-with-proxmox.html#security-cost-januscape-and-zapscape">Self-Hosted Sandboxes with Proxmox § Security cost: Januscape and Zapscape</a>.</p>
 <h4 id="just-in-time-jit-context-sourcing"><a class="header" href="#just-in-time-jit-context-sourcing">Just-in-time (JIT) context sourcing</a></h4>
 <p>keeping only lightweight references (file paths, symbol structures) in context and reading or greping specific files/lines only when a step actually needs them, instead of loading an entire codebase up front. See <a href="./basics.html#multi-turn-loops-and-loop-engineering">Basics § multi-turn loops and Loop engineering</a>.</p>
 <h4 id="just-in-time-jit-privilege-elevation"><a class="header" href="#just-in-time-jit-privilege-elevation">Just-in-time (JIT) privilege elevation</a></h4>
@@ -360,6 +362,8 @@
 <p>a family of overlapping numbered taxonomies (Dan Shapiro’s five, Steve Yegge’s eight, Addy Osmani’s two-axis six, and others) that cast AI-assisted development as a staircase from in-the-loop assistance, through bounded task delegation and parallel multi-agent work, to orchestration-by-exception and a fully autonomous <a href="#dark-factory-lights-off-factory">dark factory</a>. The endpoints and rough middle are well corroborated; the exact rung count, boundaries, and defining axis are not standardized. See <a href="./sw-factories.html#the-levels-of-agentic-coding">SW Factories § The Levels of Agentic Coding</a>.</p>
 <h4 id="leverage-point-model"><a class="header" href="#leverage-point-model">Leverage-Point Model</a></h4>
 <p>a software factory model that retains full human review but compresses and front-loads it via a staged pre-planning process (e.g. product → architecture → program design → vertical slices, each gated by explicit human sign-off), so review becomes fast confirmation of already-agreed decisions rather than open-ended discovery. See <a href="./sw-factories.html#leverage-point-model">SW Factories § Leverage-Point Model</a>.</p>
+<h4 id="linked-clone"><a class="header" href="#linked-clone">Linked clone</a></h4>
+<p>a Proxmox VM created from a read-only template whose disk is shared copy-on-write, so creation is nearly instantaneous and initially uses no extra space; requires snapshot-capable storage (ZFS, LVM-thin, Ceph RBD, qcow2). The basis of the VM-per-agent sandbox pattern. See <a href="./special-use-cases/self-hosted-sandboxes-with-proxmox.html#option-1-one-proxmox-vm-per-agent">Self-Hosted Sandboxes with Proxmox § Option 1: One Proxmox VM per agent</a>.</p>
 <h4 id="litellm"><a class="header" href="#litellm">LiteLLM</a></h4>
 <p>an open-source LLM gateway that sits between agents and model providers, issuing per-tenant virtual API keys with hard budget caps and rate limits and routing each call onward to a self-hosted or cloud model; ships as both a Python SDK and a standalone proxy server, with a native Langfuse tracing callback. MIT core, paid Enterprise tier. See <a href="./sw-factories.html#agentic-business-workflows">SW Factories § Agentic Business Workflows</a> and <a href="./local-models.html#litellm--langfuse">Local Models § LiteLLM + Langfuse</a>.</p>
 <h4 id="llamacpp"><a class="header" href="#llamacpp">llama.cpp</a></h4>
@@ -374,6 +378,8 @@
 <p>a crowdsourced human-preference leaderboard (lmarena.ai, now redirecting to arena.ai; formerly LMSYS Chatbot Arena) where users vote between two anonymous model responses; models are ranked by a Bradley-Terry model with optional style control. Sub-arenas include WebDev Arena and Copilot Arena. Strong signal for real-world helpfulness, weak for code correctness. See <a href="./local-models.html#benchmarks">Local Models § Benchmarks</a>.</p>
 <h4 id="local-preprocessing-cloud-generation"><a class="header" href="#local-preprocessing-cloud-generation">Local preprocessing, cloud generation</a></h4>
 <p>a hybrid pattern that runs the cheap, high-volume grunt work of an agent loop (embedding a codebase, summarizing files, compacting state, subagent passes that return condensed results) on a local model, and calls the cloud only for the final generation step, keeping the communication tax off the metered API. See <a href="./hybrid-setups.html#local-preprocessing-cloud-generation">Hybrid Setups § Local preprocessing, cloud generation</a>.</p>
+<h4 id="lxc-linux-containers"><a class="header" href="#lxc-linux-containers">LXC (Linux Containers)</a></h4>
+<p>OS-level containers that share the host kernel; Proxmox VE’s lightweight guest type. Unprivileged LXC maps container root to an unprivileged host user; running Docker inside it needs the <code>nesting</code> and <code>keyctl</code> features and is discouraged by Proxmox. See <a href="./special-use-cases/self-hosted-sandboxes-with-proxmox.html#option-5-lxc-containers">Self-Hosted Sandboxes with Proxmox § Option 5: LXC containers</a>.</p>
 <h4 id="maintainability-sensors"><a class="header" href="#maintainability-sensors">Maintainability sensors</a></h4>
 <p>deterministic checks (type-checking, linting with custom messages, Semgrep, layered-architecture rules, coverage, mutation testing) plus inferential LLM reviews, packaged into a sidecar an agent queries before yielding and a human reads as a dashboard; Birgitta Böckeler’s framing for wiring structural-quality feedback into the agent loop. See <a href="./quality.html#static-analysis-and-linters-as-the-agents-first-gate">Quality § Static analysis and linters as the agent’s first gate</a>.</p>
 <h4 id="mcp-translation-layer-bridge--gateway"><a class="header" href="#mcp-translation-layer-bridge--gateway">MCP translation layer (bridge / gateway)</a></h4>
@@ -408,6 +414,8 @@
 <p>a transformer-based model that accepts input in more than one modality (usually text plus images) and/or produces more than one; the <a href="#vision-language-model-vlm">vision-language model</a> is the dominant sub-type, and “omni” / “any-to-any” models additionally take audio and video and can emit images or speech. See <a href="./basics.html#multi-modal-models">Basics § Multi Modal Models</a>.</p>
 <h4 id="mutation-testing"><a class="header" href="#mutation-testing">Mutation testing</a></h4>
 <p>introducing small deliberate faults (“mutants”) into source code; a test suite that stays green under a mutant is not actually verifying that behaviour. Tools: Stryker (JS/TS), PIT (Java), <code>mutmut</code> (Python), <code>cargo-mutants</code> (Rust). The historical bottleneck — interpreting the report — is work an agent can now do, making it the practical defense against high-coverage/weak-assertion agent-written tests. See <a href="./quality.html#mutation-testing-and-property-based-testing-as-defenses">Quality § Mutation testing and property-based testing as defenses</a>.</p>
+<h4 id="nested-virtualization"><a class="header" href="#nested-virtualization">Nested virtualization</a></h4>
+<p>running a hypervisor inside a virtual machine (L0 host → L1 VM → L2 guest), needed to use micro-VM sandbox tools such as Firecracker or Kata inside a VM. Cheap for CPU-bound work, potentially very slow for memory-management-heavy concurrent work, and an attack surface for the L0 host. See <a href="./special-use-cases/self-hosted-sandboxes-with-proxmox.html#the-nested-virtualization-question">Self-Hosted Sandboxes with Proxmox § The nested-virtualization question</a>.</p>
 <h4 id="neural-accelerator-apple-gpu"><a class="header" href="#neural-accelerator-apple-gpu">Neural Accelerator (Apple GPU)</a></h4>
 <p>dedicated matrix-multiplication hardware inside every GPU core of Apple’s M5- and M6-generation chips, exposed through the Metal 4 TensorOps API; it speeds up compute-bound <a href="#prefill-and-decode-time-to-first-token">prefill</a> (Apple reports 3–4.6x faster time to first token than the previous generation) but not bandwidth-bound decode, and only helps if the inference engine uses it (MLX does; llama.cpp partially). See <a href="./local-models.html#apple-metal">Local Models § Apple Metal</a>.</p>
 <h4 id="non-human-identity-nhi"><a class="header" href="#non-human-identity-nhi">Non-human identity (NHI)</a></h4>
@@ -460,6 +468,8 @@
 <p>reusing a cloud provider’s already-computed KV cache for a repeated text prefix instead of recomputing it, without ever transmitting the raw KV cache itself. See <a href="./basics.html#prompt-caching---efficient-cloud-model-integration">Basics § Prompt caching</a>.</p>
 <h4 id="prompt-injection"><a class="header" href="#prompt-injection">Prompt injection</a></h4>
 <p>OWASP LLM01: because an LLM processes instructions and data in the same channel, untrusted content (a web page, a file, an issue comment, a dependency README) can carry instructions the model obeys. Sharper with a local model, which has no provider-side safety filter between the injected instruction and the agent’s shell. See <a href="./local-models.html#prompt-injection-and-excessive-agency">Local Models § Prompt injection and excessive agency</a>.</p>
+<h4 id="proxmox-ve"><a class="header" href="#proxmox-ve">Proxmox VE</a></h4>
+<p>an open-source, Debian-based virtualization platform that manages KVM/QEMU virtual machines and LXC containers through a web UI and REST API, with a built-in firewall and SDN. See <a href="./special-use-cases/self-hosted-sandboxes-with-proxmox.html">Self-Hosted Sandboxes with Proxmox</a>.</p>
 <h4 id="qrspi"><a class="header" href="#qrspi">QRSPI</a></h4>
 <p>Dex Horthy’s early-2026 revision of <a href="#rpi-research-plan-implement">RPI</a> into a longer pipeline — Questions, Research, Design discussion, Structure outline, Plan, Implement — after the three-phase version hit an instruction-budget ceiling (an 85-plus-instruction planning prompt, past the ~150–200 a frontier model follows reliably), needed “magic words” to behave, and let over-detailed plans pass review without the agent having understood the codebase. Community re-implementations rename it phonetically to <em>CRISPY</em>. See <a href="./sw-factories.html#research-plan-implement-rpi">SW Factories § Research, Plan, Implement</a>.</p>
 <h4 id="quality-gate"><a class="header" href="#quality-gate">Quality gate</a></h4>
@@ -595,7 +605,7 @@
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="special-use-cases/splunk.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="special-use-cases/self-hosted-sandboxes-with-proxmox.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -606,7 +616,7 @@
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="special-use-cases/splunk.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="special-use-cases/self-hosted-sandboxes-with-proxmox.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

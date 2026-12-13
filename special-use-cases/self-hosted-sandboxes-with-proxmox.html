@@ -1,0 +1,439 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Self-Hosted Sandboxes with Proxmox - Agentic Coding Background Knowledge</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="AI rewrite of study notes on deep diving into agentic coding">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../additional-e52f40c1.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-e4fb90fb.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-52f7c454.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Agentic Coding Background Knowledge</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="self-hosted-sandboxes-with-proxmox"><a class="header" href="#self-hosted-sandboxes-with-proxmox">Self-Hosted Sandboxes with Proxmox</a></h1>
+<p><a href="../security.html#sandbox-tools-eclipse-enclave-and-comparable-tools">Security § Sandbox tools</a> and <a href="../local-models.html#agent-sandboxing">Local Models § Agent sandboxing</a> describe the sandbox tools for coding agents and the isolation spectrum they sit on: in-process syscall restriction → shared-kernel container → user-space kernel (gVisor) → micro-VM per agent. Those chapters assume a developer workstation, a Kubernetes cluster or a hosted service. Many teams and home labs, however, already run their on-premise compute on <strong>Proxmox VE</strong>, an open-source virtualization platform based on Debian that manages KVM/QEMU virtual machines and LXC containers through one web UI and REST API.</p>
+<p>This chapter answers one question: <strong>which sandbox setups work well on Proxmox and give good performance together with strong isolation?</strong> The short answer is that Proxmox’s own VM is already a strong sandbox, and that the popular micro-VM tools need <em>nested virtualization</em> inside a Proxmox VM — which costs performance on some workloads and, since July 2026, is a documented attack surface for the Proxmox host. The sections below explain the building blocks, the nested-virtualization trade-off, five setup options in order of recommendation, and how to build egress control and credential isolation with Proxmox’s own firewall and SDN.</p>
+<p>The threat model is the one from <a href="../security.html#the-threat-model-is-exfiltration-not-kernel-escape">Security § The threat model is exfiltration, not kernel escape</a>: for a human-reviewed agent, egress control and keeping credentials out of the sandbox matter more than the isolation level. The stronger isolation options become important when agents run unattended, especially against a local model without provider-side moderation.</p>
+<h2 id="proxmox-ve-building-blocks"><a class="header" href="#proxmox-ve-building-blocks">Proxmox VE building blocks</a></h2>
+<p>Proxmox VE offers two kinds of guests, and they give very different isolation:</p>
+<ul>
+<li><strong>KVM/QEMU virtual machine.</strong> Each VM runs its own kernel. The boundary is the KVM hypervisor plus QEMU’s device model. Proxmox’s documentation names a QEMU VM as the place for application containers “for use cases demanding maximum isolation”.</li>
+<li><strong>LXC container.</strong> An LXC container shares the Proxmox host’s kernel. In the default <em>unprivileged</em> mode, root inside the container is mapped to an unprivileged user on the host, so an escape is “a generic kernel security bug rather than an LXC issue”; the LXC team considers unprivileged containers “safe by design”. <em>Privileged</em> containers are considered unsafe and are meant only for trusted environments.</li>
+</ul>
+<p>The current release is <strong>Proxmox VE 9.3</strong> (25 November 2026; Linux kernel 7.0 by default, 7.3 optional, QEMU 11.1, LXC 7.0). Several recent features are relevant to agent sandboxes:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Release</th><th>Feature</th><th>Relevance</th></tr>
+</thead>
+<tbody>
+<tr><td>8.3 (Nov 2024)</td><td>Forward-direction and VNet firewall rules (nftables backend only)</td><td>Filter traffic between guests and towards the uplink at the bridge</td></tr>
+<tr><td>9.1 (Nov 2025)</td><td><code>nested-virt</code> vCPU flag</td><td>Expose hardware virtualization to <em>one</em> VM without switching it to CPU type <code>host</code></td></tr>
+<tr><td>9.1 (Nov 2025)</td><td>OCI images as LXC templates; OCI application containers (tech preview)</td><td>Run container images natively in LXC</td></tr>
+<tr><td>9.3 (Nov 2026)</td><td>nftables-based <code>proxmox-firewall</code> leaves tech preview (still opt-in)</td><td>Production-ready backend for forward/VNet rules</td></tr>
+<tr><td>9.3 (Nov 2026)</td><td>Dedicated VRF for SDN simple zones</td><td>Separates a sandbox network’s routes from the host and other zones</td></tr>
+<tr><td>9.3 (Nov 2026)</td><td>Fixes for two malicious-OCI-image issues (PSA-2026-00094-1, PSA-2026-00046-1)</td><td>Importing an untrusted OCI image on the host was itself an attack path before 9.3</td></tr>
+</tbody>
+</table>
+</div>
+<p>Proxmox has no native micro-VM type. In 2020 a Proxmox staff member answered a request for micro-VM support with “No plans, because we have LXC containers with much lower ressource usage”, and the 2026 roadmap still lists none.</p>
+<h2 id="the-nested-virtualization-question"><a class="header" href="#the-nested-virtualization-question">The nested-virtualization question</a></h2>
+<p>Firecracker, Kata Containers, Docker Sandboxes, Matchlock, microsandbox and E2B all need access to <code>/dev/kvm</code>. Inside a Proxmox VM, <code>/dev/kvm</code> only exists if the VM can use the CPU’s virtualization extensions (Intel VMX, AMD SVM) itself — this is <strong>nested virtualization</strong>: the Proxmox host (L0) runs the agent VM (L1), which runs the micro-VMs (L2).</p>
+<pre class="mermaid">flowchart TB
+    subgraph L0["L0: Proxmox host (KVM)"]
+        subgraph L1["L1: agent VM (CPU type host or nested-virt flag)"]
+            subgraph L2a["L2: micro-VM"]
+                A1["agent 1"]
+            end
+            subgraph L2b["L2: micro-VM"]
+                A2["agent 2"]
+            end
+            T["Firecracker / Kata / sbx / Matchlock"]
+        end
+    end
+    T --&gt; L2a
+    T --&gt; L2b
+</pre>
+
+<h3 id="enabling-it"><a class="header" href="#enabling-it">Enabling it</a></h3>
+<p>Two settings are needed:</p>
+<ol>
+<li><strong>On the host,</strong> the KVM module parameter <code>nested</code> must be on (<code>/sys/module/kvm_intel/parameters/nested</code> or <code>kvm_amd</code>). Linux has enabled it by default since kernel 4.20, so on a current Proxmox host it is usually already on. Otherwise set <code>options kvm-intel nested=Y</code> or <code>options kvm-amd nested=1</code> in <code>/etc/modprobe.d/</code> and reload the module.</li>
+<li><strong>On the VM,</strong> the virtual CPU must expose VMX/SVM. Proxmox’s default vCPU types do not, which is why the Proxmox wiki says Proxmox “does not expose hardware-assisted virtualization extensions to its VMs” by default. The classic method is CPU type <code>host</code> (<code>qm set &lt;vmid&gt; --cpu host</code>), which passes <em>all</em> host CPU flags to the guest. Since 9.1, the narrower alternative is the <code>nested-virt</code> flag on a vCPU model that matches the host’s CPU vendor and generation; it is not sufficient on a generic <code>x86-64-v*</code> type.</li>
+</ol>
+<p>Proxmox’s wiki states that VMs with nesting active “cannot be live-migrated”. Without hardware support, nested guests fall back to emulation and become “really slow, nearly unusable (you can expect 10x slower or more)”.</p>
+<h3 id="performance-cost"><a class="header" href="#performance-cost">Performance cost</a></h3>
+<p>Nested virtualization adds extra transitions between the guest hypervisor and the real one. How much that costs depends heavily on the workload:</p>
+<ul>
+<li><strong>CPU-bound work</strong> loses little. The Turtles project (OSDI ’10) measured common workloads “within 6-8%” of single-level virtualization, and the PVM paper (SOSP ’23) calls the overhead for workloads without intensive memory access “negligible”. Most system calls are handled without a VM exit.</li>
+<li><strong>Memory-management-heavy, concurrent work</strong> can be much slower. The same PVM paper, which measured Kata-like secure containers running nested, found that frequent page-table updates and simultaneous memory accesses caused a slowdown “reaching up to two orders of magnitude”.</li>
+</ul>
+<p>Typical coding-agent work — compilers, package installs and test runners that fork many short-lived processes — is closer to the second case than the first.</p>
+<p>Research Note: no current benchmark of nested virtualization on Proxmox or on modern x86 hardware was found. The figures above come from a 2010 paper, a 2023 paper measured in Alibaba’s cloud, and older or Arm-specific vendor examples (see the raw research). The direction — small cost for CPU-bound work, large cost for memory-intensive concurrent work — is consistent across them; no single number should be taken as the overhead of a Proxmox setup. Measure on your own hardware before committing to a nested design.</p>
+<h3 id="security-cost-januscape-and-zapscape"><a class="header" href="#security-cost-januscape-and-zapscape">Security cost: Januscape and Zapscape</a></h3>
+<p>Nested virtualization forces KVM onto its <em>shadow MMU</em> code path, even on hosts with hardware-assisted paging. In 2026 two guest-to-host escapes were published in exactly that code path:</p>
+<ul>
+<li><strong>Januscape (CVE-2026-53359)</strong>, disclosed on 6 July 2026: a use-after-free in KVM/x86’s shadow MMU, present since 2010. It affects hosts “that accept untrusted guests and expose nested virtualization”, and needs kernel privilege (root) in the L1 guest. Proxmox staff stated that “the only known mitigation at this time is disabling nested KVM” and shipped fixed kernels (<code>proxmox-kernel-6.8.12-33-pve</code>, <code>proxmox-kernel-7.0.14-4-pve</code>) on 7–8 July 2026.</li>
+<li><strong>Zapscape (CVE-2026-64561)</strong>: a second use-after-free in the same shadow-MMU area, with the same precondition (root in an L1 guest that has nesting exposed).</li>
+</ul>
+<p>An agent that runs as root inside a Proxmox VM with nesting exposed is precisely the attacker these bugs require. Turning on nesting so that the agent VM can run Firecracker or Kata therefore widens the attack surface of the <strong>Proxmox host</strong>, compared with a plain VM. Firecracker’s own production guidance points the same way: it recommends disabling nesting on Firecracker hosts, calls running Firecracker inside a VM “a setup Firecracker is not well tested with”, and recommends bare-metal hosts for production. gVisor’s documentation also lists nested virtualization as “historically a cause of security issues”.</p>
+<p>Research Note: no fixed kernel version or Proxmox package for Zapscape was found at the time of writing; check the current Proxmox kernel changelog before enabling nesting for agent VMs. The conclusion that nesting widens the host’s attack surface for agent workloads is an inference from the primary sources above (vulnerability write-ups, Proxmox staff posts, Firecracker documentation), not a statement any one of them makes about Proxmox agent sandboxes.</p>
+<h2 id="option-1-one-proxmox-vm-per-agent"><a class="header" href="#option-1-one-proxmox-vm-per-agent">Option 1: One Proxmox VM per agent</a></h2>
+<p>The simplest strong option uses no extra sandbox tool: every agent session gets its own Proxmox VM, cloned from a prepared template and destroyed (or rolled back) afterwards. The agent gets a full kernel boundary, and nesting stays off.</p>
+<p><strong>Linked clones</strong> make this practical. A linked clone shares the template’s disk read-only and writes changes copy-on-write; Proxmox’s documentation calls creating one “nearly instantaneous” and says it “initially consumes no additional space”. Linked clones require storage with snapshot support: ZFS, LVM-thin, Ceph RBD, or qcow2 images on file storage. Thick LVM supports only full clones, which are “usually much slower”.</p>
+<p>A typical lifecycle:</p>
+<ol>
+<li>Build a template VM once (for example with the Packer <code>proxmox-clone</code> builder), containing the agent CLI, toolchains and a cloud-init setup. Mark it as a template (<code>qm template</code>).</li>
+<li>For each job, create a linked clone through the REST API, <code>qm clone</code>, or Terraform (the <code>bpg/proxmox</code> provider targets Proxmox VE 9.x). Use cloud-init to set the hostname, SSH key and job parameters.</li>
+<li>Start the VM, run the agent, collect the result (Git push to an allowed remote, or copy out through the QEMU guest agent).</li>
+<li>Destroy the clone, or roll back to a “clean” snapshot.</li>
+</ol>
+<p>Custom cloud-init user-data lives in “snippets” storage, which in practice has to be uploaded over SSH rather than through the API; the <code>bpg</code> provider documents SSH access as needed for exactly this. Proxmox <em>hookscripts</em> can run actions at VM start and stop, for example to attach per-VM firewall state.</p>
+<p>Existing open-source projects use this pattern. <strong>AgentLab</strong> runs unattended coding-agent jobs in VMs created from a template, rolls them back to a “clean” snapshot, delivers secrets only into a tmpfs, and maps its network modes <code>off</code>, <code>nat</code> and <code>allowlist</code> onto Proxmox firewall groups. A <strong>Coder</strong> workspace template for Proxmox VMs was merged into the Coder registry in August 2025. One published design goes further: an agent VM with <strong>no network interface at all</strong>, where the host talks to the guest only through the QEMU guest agent and an external relay makes every LLM call on the agent’s behalf.</p>
+<p>The costs are start-up time and memory. Each VM reserves its own guest RAM, and a full VM with firmware and cloud-init takes seconds to tens of seconds to become ready, compared with milliseconds for a micro-VM.</p>
+<p>Research Note: start-up times for this option come only from single, informal sources: roughly 2–10 s to boot a standard Proxmox VM (pve-microvm FAQ), about 3 s to clone a template (a blog aside), and about 25 s from a full clone to a ready guest agent on a mini-PC (one write-up). No controlled benchmark was found. AgentLab describes itself as “production-ready”, but at the time of research it had no releases and very low adoption; treat it as an early-stage reference design.</p>
+<h2 id="option-2-gvisor-inside-the-agent-vm"><a class="header" href="#option-2-gvisor-inside-the-agent-vm">Option 2: gVisor inside the agent VM</a></h2>
+<p>gVisor adds a second boundary <em>inside</em> the agent VM without needing nested virtualization. Its default platform, <strong>systrap</strong>, intercepts system calls with seccomp’s <code>SECCOMP_RET_TRAP</code> and is, according to gVisor’s documentation, “a better choice when running inside a VM, or on a machine without virtualization support”. The alternative KVM platform “runs poorly with nested virtualization”, and the old ptrace platform is no longer supported. Systrap was developed and benchmarked inside a cloud VM.</p>
+<p>In this setup, the agent VM runs Docker or containerd with <code>runsc</code> as the container runtime. This fits two situations:</p>
+<ul>
+<li><strong>Defense in depth:</strong> the VM protects the Proxmox host, and gVisor protects the VM’s kernel from the agent’s code.</li>
+<li><strong>Density:</strong> one larger VM hosts many short-lived agent sandboxes that start like containers, instead of one VM per agent.</li>
+</ul>
+<p>The performance profile is the one described in <a href="../local-models.html#agent-sandboxing">Local Models § Agent sandboxing</a>: no cost for CPU-bound work and raw memory access, a small and mostly fixed memory overhead per sandbox, but slower system-call-heavy work and small-file operations.</p>
+<p>Research Note: no 2025–2026 benchmark of gVisor systrap inside a KVM guest compared with bare metal was found. Whether container-based sandbox tools such as Sandcat or agent-sandbox work unchanged with <code>runsc</code> as the runtime (for example, Sandcat’s WireGuard routing) has not been verified.</p>
+<h2 id="option-3-micro-vm-sandbox-tools-inside-a-proxmox-vm"><a class="header" href="#option-3-micro-vm-sandbox-tools-inside-a-proxmox-vm">Option 3: Micro-VM sandbox tools inside a Proxmox VM</a></h2>
+<p>All micro-VM sandbox tools from <a href="../security.html#sandbox-tools-eclipse-enclave-and-comparable-tools">Security § Sandbox tools</a> can, by their documented requirements, run inside a Proxmox VM once nesting is enabled for that VM:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tool</th><th>Documented requirement</th><th>Notes for Proxmox</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Firecracker</strong></td><td>KVM; read/write <code>/dev/kvm</code></td><td>Nested use “not well tested”; bare metal recommended for production</td></tr>
+<tr><td><strong>Matchlock</strong></td><td>“Linux with KVM support”</td><td>Firecracker-based; marked “Experimental”; transparent proxy via nftables DNAT on ports 80/443; placeholder secrets</td></tr>
+<tr><td><strong>Kata Containers</strong> (also via OpenSandbox)</td><td>“requires nested virtualization or bare metal”</td><td>Vendor guides for OpenSandbox with Kata require <code>/dev/kvm</code> and nesting if the node is a VM</td></tr>
+<tr><td><strong>Docker Sandboxes</strong> (<code>sbx</code>) on Linux</td><td>Ubuntu 24.04+, KVM, user in <code>kvm</code> group; nested virtualization “inside a virtual machine”</td><td>Debian, the usual Proxmox guest, is not a listed host OS</td></tr>
+<tr><td><strong>microsandbox</strong> (libkrun)</td><td>Linux with KVM</td><td>Beta</td></tr>
+<tr><td><strong>E2B Embed</strong></td><td>Linux with KVM — “bare metal, or a VM created with nested virtualization enabled”; Ubuntu 24.04 recommended; 12 GiB RAM recommended</td><td>Single-host package of E2B’s Firecracker stack; reserves each sandbox’s full guest memory in hugepages (8 <code>base</code> sandboxes by default)</td></tr>
+</tbody>
+</table>
+</div>
+<p>E2B’s self-hosting story changed recently: the <code>e2b-dev/infra</code> repository now redirects to <code>e2b-dev/runtime</code>, and the new <strong>E2B Embed</strong> package runs the complete stack on one Linux host via Docker Compose. A Proxmox VM with nesting, Ubuntu 24.04 and enough RAM meets its documented requirements.</p>
+<p>What these tools add over Option 1 is millisecond start-up, small per-sandbox overhead and, for Matchlock, E2B and OpenSandbox, built-in egress policies and credential injection. What they cost is the nested-virtualization overhead and attack surface described above. If you choose this option:</p>
+<ul>
+<li>Use a <strong>dedicated</strong> Proxmox node or at least a dedicated VM for agents, and enable nesting only for that VM, preferably with the <code>nested-virt</code> flag instead of CPU type <code>host</code>.</li>
+<li>Run a Proxmox kernel that contains the Januscape fix (July 2026 or later), and track Zapscape.</li>
+<li>Expect slower builds and test runs than the bare-metal figures suggest, and accept that the VM cannot be live-migrated.</li>
+</ul>
+<p>Research Note: no report was found of Matchlock, Docker Sandboxes, microsandbox, Kata or E2B Embed actually running inside a Proxmox VM. The combinations above should work according to each tool’s documented requirements, but they have not been reported. Kata’s own CI has historically run on nested VMs in the cloud, and Firecracker and Cloud Hypervisor have been run as nested hypervisors by public playground and cloud providers, which supports the general feasibility.</p>
+<h2 id="option-4-micro-vms-next-to-proxmox-on-the-host"><a class="header" href="#option-4-micro-vms-next-to-proxmox-on-the-host">Option 4: Micro-VMs next to Proxmox on the host</a></h2>
+<p>Running a micro-VM tool directly on the Proxmox host (or on a separate bare-metal node) avoids nesting entirely and follows Firecracker’s bare-metal recommendation. Two community projects do this:</p>
+<ul>
+<li><strong>pve-microvm</strong> patches Proxmox’s <code>qemu-server</code> so that <code>machine: microvm</code> uses QEMU’s minimal <em>microvm</em> machine type. These micro-VMs appear in the Proxmox web UI and work with Proxmox storage, firewall, <code>qm</code>, <code>vzdump</code> and snapshots, and they can boot Firecracker root filesystem images. The author built it for agent sandboxes. The project calls itself “highly experimental” and answers “Can I use this in production?” with “Not yet”. Every <code>qemu-server</code> upgrade can break the patch.</li>
+<li><strong>firecracker-farm</strong> installs Firecracker and its jailer on a KVM host and attaches micro-VMs to a Proxmox bridge. Proxmox has “no awareness of Firecracker processes”, and its network isolation features are listed as planned, not implemented.</li>
+</ul>
+<p>The trade-off: micro-VMs started outside Proxmox’s management are invisible to its UI, firewall, backup and HA, share resources with Proxmox guests without accounting, and add software to the hypervisor host that Proxmox upgrades are not tested against. pve-microvm keeps the Proxmox integration but modifies Proxmox internals. Neither route is supported by Proxmox.</p>
+<p>Research Note: both projects are single-source (each project’s own documentation). pve-microvm’s author claims “sub-300ms boot to a fully networked guest” in a blog post, while the project’s own FAQ reports roughly 4–15 s to a DHCP-ready guest on a low-end Intel Atom host; the fast figure appears to refer to repeat boots on faster hardware and is unverified.</p>
+<h2 id="option-5-lxc-containers"><a class="header" href="#option-5-lxc-containers">Option 5: LXC containers</a></h2>
+<p>An unprivileged LXC container per agent is the lightest option on Proxmox and starts fastest, but the Proxmox host kernel is the only isolation boundary. That places it at the “shared-kernel container” rung of the isolation spectrum — like Docker on a workstation, but with the <em>hypervisor’s</em> kernel at stake.</p>
+<p>Running container-based sandbox tools inside LXC brings additional problems:</p>
+<ul>
+<li><strong>Docker in LXC is officially discouraged.</strong> Proxmox’s documentation recommends nesting application containers in a QEMU VM for maximum isolation, and a Proxmox staff member confirmed in June 2026 that the recommendation against Docker in LXC “still applies”. Docker needs the <code>keyctl</code> and <code>nesting</code> features; <code>nesting</code> “will expose procfs and sysfs contents of the host to the guest”.</li>
+<li><strong>Upgrades break it.</strong> Docker in LXC was a known issue in Proxmox VE 9.0 (bug #6538) and needed a fix in 9.1 (#7006).</li>
+<li><strong>bubblewrap</strong> — the basis of Claude Code’s built-in sandbox and of Anthropic’s <code>srt</code> — needs unprivileged user namespaces. Inside a Proxmox LXC this works only with <code>nesting</code> enabled and a Proxmox build that includes the July 2025 fix #6573, which allows user-namespace creation in nesting containers.</li>
+<li><strong>Passing <code>/dev/kvm</code> into LXC</strong> to run micro-VMs from a container is possible through <code>pct</code>’s device passthrough, but older reports needed privileged containers, and a Proxmox staff member’s comment was “I personally would not do it”. The micro-VMs then run on the host’s KVM without nesting, but they are managed from a shared-kernel container that has direct access to the host’s KVM interface.</li>
+</ul>
+<p>One project, <strong>AI-sandbox</strong>, provides single-use LXC sandboxes for coding agents on Proxmox with host-side firewall policies (<code>lan-block</code>, <code>strict</code>). It copies the real credentials into the container on each rebuild, so it does not follow the “credentials stay outside” pattern.</p>
+<p>Use LXC only for <strong>human-reviewed</strong> agents, where the main risk is exfiltration and a container plus egress allow-list is enough (see <a href="../local-models.html#agent-sandboxing">Local Models § Agent sandboxing</a>), not for unattended agents running untrusted code.</p>
+<p>Research Note: no report was found of Firecracker, Kata, Matchlock or Docker Sandboxes running inside a Proxmox LXC, or of Claude Code’s bubblewrap sandbox inside a Proxmox LXC. The <code>/dev/kvm</code> passthrough reports date from 2019–2022 and use cgroup v1 syntax, which no longer applies to Proxmox VE 9 (cgroup v2 only).</p>
+<h2 id="egress-control-and-credentials-on-proxmox"><a class="header" href="#egress-control-and-credentials-on-proxmox">Egress control and credentials on Proxmox</a></h2>
+<p>Whichever option you choose, the controls that matter most for agents — default-deny egress and credentials kept outside the sandbox — can be enforced by Proxmox itself, <em>outside</em> the agent’s VM or container. Rules on the Proxmox host’s bridge cannot be changed by root inside the guest.</p>
+<h3 id="proxmox-firewall"><a class="header" href="#proxmox-firewall">Proxmox firewall</a></h3>
+<p>The Proxmox firewall is “completely disabled by default” and must be enabled at the datacenter level. Per VM, it supports an outbound policy (<code>policy_out: DROP</code>), IP sets and aliases as sources and destinations, and IP/MAC filters against address spoofing. Rules for <strong>forwarded traffic</strong> — between guests, and on a whole SDN VNet — only work with the nftables-based <code>proxmox-firewall</code>, which left tech preview in 9.3 but is still opt-in; the default iptables backend ignores forward rules. With the nftables backend, REJECT is not possible for guest traffic (packets are dropped instead), and running guests must be restarted after switching backends.</p>
+<p>For agent VMs, set the outbound policy to DROP explicitly rather than relying on a default.</p>
+<h3 id="sdn"><a class="header" href="#sdn">SDN</a></h3>
+<p>Proxmox SDN can give agents their own network:</p>
+<ul>
+<li>A <strong>simple zone</strong> creates an isolated bridge that is not attached to a physical interface; with <strong>SNAT</strong> on its subnet, traffic leaves through the host’s uplink address.</li>
+<li><strong>Isolate Ports</strong> prevents guests on the same VNet from talking to each other; only the bridge (gateway) is reachable. Port isolation is local to each node, so use the VNet firewall across nodes.</li>
+<li>Since 9.3, a simple zone can use a <strong>dedicated VRF</strong>, giving it a routing table separate from the host and from other zones.</li>
+</ul>
+<p>Two pitfalls are documented: separate simple zones can reach each other through the host unless host-level forward rules block it, and a default-DROP firewall blocks the zone’s DHCP and DNS unless traffic to the gateway is explicitly allowed. A community project also warns that block lists for private ranges do not cover <strong>public IPv6</strong>; deny your delegated IPv6 prefix explicitly or disable IPv6 on the agent network.</p>
+<h3 id="an-egress-proxy-vm-as-the-only-way-out"><a class="header" href="#an-egress-proxy-vm-as-the-only-way-out">An egress proxy VM as the only way out</a></h3>
+<p>Proxmox has no feature for injecting secrets. Combining the building blocks above gives the <a href="../security.html#sandbox-tools-eclipse-enclave-and-comparable-tools">placeholder-secret pattern</a> at the network level:</p>
+<pre class="mermaid">flowchart LR
+    subgraph Z["SDN simple zone 'agents' (no SNAT, Isolate Ports)"]
+        A1["Agent VM 1&lt;br/&gt;placeholder secrets"]
+        A2["Agent VM 2&lt;br/&gt;placeholder secrets"]
+    end
+    subgraph P["Egress proxy VM (two NICs)"]
+        PX["Allow-list by SNI / CONNECT host&lt;br/&gt;+ credential injection&lt;br/&gt;(real secrets live here)"]
+    end
+    A1 --&gt;|"only allowed destination:&lt;br/&gt;proxy IP:port"| PX
+    A2 --&gt; PX
+    A1 -.-&gt;|"blocked: VNet forward rule DROP"| I["Internet / LAN"]
+    PX --&gt;|"allowed hosts only"| I
+</pre>
+
+<ol>
+<li>Put the agent VMs on an isolated VNet <strong>without</strong> SNAT and with Isolate Ports.</li>
+<li>In the VNet firewall (nftables backend), drop all forwarded traffic except traffic to the proxy VM’s IP and port, plus DHCP/DNS to the gateway if used.</li>
+<li>Give the proxy VM a second NIC on the uplink. It enforces the domain allow-list and inserts real credentials into requests to approved hosts, so the agent VMs only ever hold placeholders.</li>
+</ol>
+<p>The proxy role can be filled by the egress components of the existing sandbox tools — for example the host-side proxies of Matchlock or Sandcat, E2B’s per-sandbox egress firewall, or OpenSandbox’s Credential Vault — or by a general-purpose proxy such as mitmproxy. Two other credential patterns exist on Proxmox: the zero-NIC design from Option 1, where a relay outside the VM makes every API call, and short-lived per-VM credentials minted by the orchestrator (AgentLab mints single-use Tailscale keys per VM).</p>
+<p>The limits from <a href="../security.html#where-the-container-does-not-help">Security § Where the container does not help</a> still apply: allow-listed hosts remain an exfiltration channel, and the agent can still <em>use</em> an injected credential against its approved host.</p>
+<p>Research Note: no published design of a Proxmox egress-proxy VM as the only route out of an agent network was found. Each building block (simple zone, SNAT, Isolate Ports, VNet forward rules, dedicated VRF) is documented by Proxmox, but the combination described here is a synthesis and has not been reported as tested. The default values of the per-VM <code>policy_in</code>/<code>policy_out</code> settings could not be verified from the Proxmox documentation, which is why setting them explicitly is recommended above.</p>
+<h2 id="choosing-an-option"><a class="header" href="#choosing-an-option">Choosing an option</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Option on Proxmox</th><th>Isolation boundary</th><th>Nested virtualization</th><th>Start-up</th><th>Main caveats</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>1. VM per agent</strong> (linked clone)</td><td>Own kernel, KVM + full QEMU device model</td><td>No</td><td>Clone near-instant; seconds to tens of seconds to ready</td><td>Most RAM per agent; slowest start; best Proxmox integration</td></tr>
+<tr><td><strong>2. gVisor inside a VM</strong></td><td>User-space kernel inside a VM</td><td>No</td><td>Container-like</td><td>Syscall-heavy and small-file I/O slower</td></tr>
+<tr><td><strong>3. Micro-VM tool inside a VM</strong></td><td>Micro-VM inside a VM</td><td><strong>Yes</strong></td><td>Milliseconds (bare-metal figures; nested not measured)</td><td>Memory-heavy work can slow down sharply; host exposed to nested-KVM bugs; no live migration; not reported on Proxmox</td></tr>
+<tr><td><strong>4. Micro-VMs beside Proxmox</strong></td><td>Micro-VM on bare-metal KVM</td><td>No</td><td>Milliseconds to seconds</td><td>Outside Proxmox management or patches Proxmox internals; experimental</td></tr>
+<tr><td><strong>5. LXC per agent</strong></td><td>Shared host kernel</td><td>No</td><td>Fastest</td><td>Hypervisor kernel is the boundary; Docker in LXC discouraged and breaks on upgrades</td></tr>
+</tbody>
+</table>
+</div>
+<pre class="mermaid">flowchart TD
+    S{"Does a human review&lt;br/&gt;every agent action?"} --&gt;|yes| L["Option 5: LXC or Option 1&lt;br/&gt;+ egress allow-list"]
+    S --&gt;|"no (unattended)"| N{"Need many short-lived&lt;br/&gt;sandboxes per host?"}
+    N --&gt;|no| V["Option 1: VM per agent&lt;br/&gt;(linked clone, no nesting)"]
+    N --&gt;|yes| D{"Accept nested-virt&lt;br/&gt;overhead and attack surface?"}
+    D --&gt;|no| G["Option 2: gVisor (systrap)&lt;br/&gt;inside an agent VM"]
+    D --&gt;|"yes, on a dedicated&lt;br/&gt;patched node"| M["Option 3: micro-VM tool&lt;br/&gt;inside a VM"]
+    D --&gt;|"no, but need micro-VMs"| B["Option 4: micro-VMs on bare metal&lt;br/&gt;beside Proxmox"]
+    V &amp; G &amp; M &amp; B &amp; L --&gt; E["Always: default-deny egress via&lt;br/&gt;Proxmox firewall/SDN + proxy VM&lt;br/&gt;holding the credentials"]
+</pre>
+
+<p>For most Proxmox setups running unattended agents, the recommended default is <strong>Option 1</strong>: one VM per agent, linked-cloned from a template, with nesting off, the nftables firewall dropping all outbound traffic except to an egress proxy VM, and credentials held only by that proxy. It gives a full kernel boundary, uses only supported Proxmox features, and avoids the nested-virtualization attack surface. Add <strong>Option 2</strong> inside the VM when you need more sandboxes per VM or a second boundary. Choose <strong>Option 3</strong> only when micro-VM start-up and density matter more than the nested-virtualization risk, and then only on a dedicated, patched node.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../special-use-cases/splunk.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../glossary.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../special-use-cases/splunk.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../glossary.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../additional-js/mermaid-eefea253.min.js"></script>
+        <script src="../additional-js/mermaid-init-ccf746f1.js"></script>
+        <script src="../additional-js/footer-a2886c2f.js"></script>
+        <script src="../additional-js/right-sidebar-7ee5643a.js"></script>
+
+
+
+    </div>
+    </body>
+</html>
