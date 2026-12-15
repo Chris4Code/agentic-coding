@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e4fb90fb.js";
+            window.path_to_searchindex_js = "../searchindex-855908b6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-52f7c454.js"></script>
+        <script src="../toc-4b555544.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -177,7 +177,7 @@
                     <main>
                         <h1 id="self-hosted-sandboxes-with-proxmox"><a class="header" href="#self-hosted-sandboxes-with-proxmox">Self-Hosted Sandboxes with Proxmox</a></h1>
 <p><a href="../security.html#sandbox-tools-eclipse-enclave-and-comparable-tools">Security § Sandbox tools</a> and <a href="../local-models.html#agent-sandboxing">Local Models § Agent sandboxing</a> describe the sandbox tools for coding agents and the isolation spectrum they sit on: in-process syscall restriction → shared-kernel container → user-space kernel (gVisor) → micro-VM per agent. Those chapters assume a developer workstation, a Kubernetes cluster or a hosted service. Many teams and home labs, however, already run their on-premise compute on <strong>Proxmox VE</strong>, an open-source virtualization platform based on Debian that manages KVM/QEMU virtual machines and LXC containers through one web UI and REST API.</p>
-<p>This chapter answers one question: <strong>which sandbox setups work well on Proxmox and give good performance together with strong isolation?</strong> The short answer is that Proxmox’s own VM is already a strong sandbox, and that the popular micro-VM tools need <em>nested virtualization</em> inside a Proxmox VM — which costs performance on some workloads and, since July 2026, is a documented attack surface for the Proxmox host. The sections below explain the building blocks, the nested-virtualization trade-off, five setup options in order of recommendation, and how to build egress control and credential isolation with Proxmox’s own firewall and SDN.</p>
+<p>This chapter answers one question: <strong>which sandbox setups work well on Proxmox and give good performance together with strong isolation?</strong> The short answer is that Proxmox’s own VM is already a strong sandbox, and that the popular micro-VM tools need <em>nested virtualization</em> inside a Proxmox VM — which costs performance on some workloads and, since July 2026, is a documented attack surface for the Proxmox host. The sections below explain the building blocks, the nested-virtualization trade-off, five setup options in order of recommendation, and how to build egress control and credential isolation with Proxmox’s own firewall and SDN. If you do not run Proxmox yet and plan hardware only for agent sandboxes, read <a href="#proxmox-or-a-dedicated-micro-vm-fleet">Proxmox or a dedicated micro-VM fleet?</a> first.</p>
 <p>The threat model is the one from <a href="../security.html#the-threat-model-is-exfiltration-not-kernel-escape">Security § The threat model is exfiltration, not kernel escape</a>: for a human-reviewed agent, egress control and keeping credentials out of the sandbox matter more than the isolation level. The stronger isolation options become important when agents run unattended, especially against a local model without provider-side moderation.</p>
 <h2 id="proxmox-ve-building-blocks"><a class="header" href="#proxmox-ve-building-blocks">Proxmox VE building blocks</a></h2>
 <p>Proxmox VE offers two kinds of guests, and they give very different isolation:</p>
@@ -234,7 +234,7 @@
 <li><strong>Memory-management-heavy, concurrent work</strong> can be much slower. The same PVM paper, which measured Kata-like secure containers running nested, found that frequent page-table updates and simultaneous memory accesses caused a slowdown “reaching up to two orders of magnitude”.</li>
 </ul>
 <p>Typical coding-agent work — compilers, package installs and test runners that fork many short-lived processes — is closer to the second case than the first.</p>
-<p>Research Note: no current benchmark of nested virtualization on Proxmox or on modern x86 hardware was found. The figures above come from a 2010 paper, a 2023 paper measured in Alibaba’s cloud, and older or Arm-specific vendor examples (see the raw research). The direction — small cost for CPU-bound work, large cost for memory-intensive concurrent work — is consistent across them; no single number should be taken as the overhead of a Proxmox setup. Measure on your own hardware before committing to a nested design.</p>
+<p>Research Note: no current benchmark of memory-heavy or build workloads under nested virtualization on Proxmox was found. One experimental project measured only start-up: a restored Firecracker snapshot answered its first command in 29 ms inside a Proxmox VM and in 20 ms on bare metal (<a href="https://github.com/kjj6198/agent-sandbox">kjj6198/agent-sandbox</a>, single source). The figures above come from a 2010 paper, a 2023 paper measured in Alibaba’s cloud, and older or Arm-specific vendor examples (see the raw research). The direction — small cost for CPU-bound work, large cost for memory-intensive concurrent work — is consistent across them; no single number should be taken as the overhead of a Proxmox setup. Measure on your own hardware before committing to a nested design.</p>
 <h3 id="security-cost-januscape-and-zapscape"><a class="header" href="#security-cost-januscape-and-zapscape">Security cost: Januscape and Zapscape</a></h3>
 <p>Nested virtualization forces KVM onto its <em>shadow MMU</em> code path, even on hosts with hardware-assisted paging. In 2026 two guest-to-host escapes were published in exactly that code path:</p>
 <ul>
@@ -284,15 +284,15 @@
 </table>
 </div>
 <p>E2B’s self-hosting story changed recently: the <code>e2b-dev/infra</code> repository now redirects to <code>e2b-dev/runtime</code>, and the new <strong>E2B Embed</strong> package runs the complete stack on one Linux host via Docker Compose. A Proxmox VM with nesting, Ubuntu 24.04 and enough RAM meets its documented requirements.</p>
-<p>What these tools add over Option 1 is millisecond start-up, small per-sandbox overhead and, for Matchlock, E2B and OpenSandbox, built-in egress policies and credential injection. What they cost is the nested-virtualization overhead and attack surface described above. If you choose this option:</p>
+<p>What these tools add over Option 1 is faster start-up (milliseconds for the Firecracker- and libkrun-based tools, seconds for a Kata pod), small per-sandbox overhead and, for Matchlock, E2B and OpenSandbox, built-in egress policies and credential injection. What they cost is the nested-virtualization overhead and attack surface described above. If you choose this option:</p>
 <ul>
 <li>Use a <strong>dedicated</strong> Proxmox node or at least a dedicated VM for agents, and enable nesting only for that VM, preferably with the <code>nested-virt</code> flag instead of CPU type <code>host</code>.</li>
 <li>Run a Proxmox kernel that contains the Januscape fix (July 2026 or later), and track Zapscape.</li>
 <li>Expect slower builds and test runs than the bare-metal figures suggest, and accept that the VM cannot be live-migrated.</li>
 </ul>
-<p>Research Note: no report was found of Matchlock, Docker Sandboxes, microsandbox, Kata or E2B Embed actually running inside a Proxmox VM. The combinations above should work according to each tool’s documented requirements, but they have not been reported. Kata’s own CI has historically run on nested VMs in the cloud, and Firecracker and Cloud Hypervisor have been run as nested hypervisors by public playground and cloud providers, which supports the general feasibility.</p>
+<p>Research Note: two single-source reports show micro-VMs running inside a Proxmox VM. One benchmark ran Kata 4.3.1 with QEMU on k3s: a pod took 4.76 s to become ready and used about 180 MiB when idle; its author advises treating the figures “as a ranking, not bare-metal values” (<a href="https://computingforgeeks.com/gvisor-vs-kata-containers-vs-runc/">computingforgeeks</a>). The experimental Firecracker project <a href="https://github.com/kjj6198/agent-sandbox">kjj6198/agent-sandbox</a> was also measured in a Proxmox VM. No such report was found for Matchlock, Docker Sandboxes, microsandbox, E2B Embed or OpenSandbox; they should work according to their documented requirements. Kata’s own CI has historically run on nested VMs in the cloud, and Firecracker and Cloud Hypervisor have been run as nested hypervisors by public playground and cloud providers, which supports the general feasibility.</p>
 <h2 id="option-4-micro-vms-next-to-proxmox-on-the-host"><a class="header" href="#option-4-micro-vms-next-to-proxmox-on-the-host">Option 4: Micro-VMs next to Proxmox on the host</a></h2>
-<p>Running a micro-VM tool directly on the Proxmox host (or on a separate bare-metal node) avoids nesting entirely and follows Firecracker’s bare-metal recommendation. Two community projects do this:</p>
+<p>Running a micro-VM tool directly on the Proxmox host (or on a separate bare-metal node) avoids nesting entirely and follows Firecracker’s bare-metal recommendation. For several dedicated nodes, see <a href="#proxmox-or-a-dedicated-micro-vm-fleet">Proxmox or a dedicated micro-VM fleet?</a>. On the Proxmox host itself, two community projects do this:</p>
 <ul>
 <li><strong>pve-microvm</strong> patches Proxmox’s <code>qemu-server</code> so that <code>machine: microvm</code> uses QEMU’s minimal <em>microvm</em> machine type. These micro-VMs appear in the Proxmox web UI and work with Proxmox storage, firewall, <code>qm</code>, <code>vzdump</code> and snapshots, and they can boot Firecracker root filesystem images. The author built it for agent sandboxes. The project calls itself “highly experimental” and answers “Can I use this in production?” with “Not yet”. Every <code>qemu-server</code> upgrade can break the patch.</li>
 <li><strong>firecracker-farm</strong> installs Firecracker and its jailer on a KVM host and attaches micro-VMs to a Proxmox bridge. Proxmox has “no awareness of Firecracker processes”, and its network isolation features are listed as planned, not implemented.</li>
@@ -348,6 +348,64 @@
 <p>The proxy role can be filled by the egress components of the existing sandbox tools — for example the host-side proxies of Matchlock or Sandcat, E2B’s per-sandbox egress firewall, or OpenSandbox’s Credential Vault — or by a general-purpose proxy such as mitmproxy. Two other credential patterns exist on Proxmox: the zero-NIC design from Option 1, where a relay outside the VM makes every API call, and short-lived per-VM credentials minted by the orchestrator (AgentLab mints single-use Tailscale keys per VM).</p>
 <p>The limits from <a href="../security.html#where-the-container-does-not-help">Security § Where the container does not help</a> still apply: allow-listed hosts remain an exfiltration channel, and the agent can still <em>use</em> an injected credential against its approved host.</p>
 <p>Research Note: no published design of a Proxmox egress-proxy VM as the only route out of an agent network was found. Each building block (simple zone, SNAT, Isolate Ports, VNet forward rules, dedicated VRF) is documented by Proxmox, but the combination described here is a synthesis and has not been reported as tested. The default values of the per-VM <code>policy_in</code>/<code>policy_out</code> settings could not be verified from the Proxmox documentation, which is why setting them explicitly is recommended above.</p>
+<h2 id="proxmox-or-a-dedicated-micro-vm-fleet"><a class="header" href="#proxmox-or-a-dedicated-micro-vm-fleet">Proxmox or a dedicated micro-VM fleet?</a></h2>
+<p>The options above assume that Proxmox is already in place. If you buy or free up hardware only for agent sandboxes, there is an alternative: run a sandbox platform directly on several bare-metal machines, without Proxmox. Micro-VMs then use the host’s <code>/dev/kvm</code> directly, so the nested-virtualization cost and attack surface disappear.</p>
+<p><strong>OpenSandbox</strong> is the main open-source candidate. It was the only actively maintained open-source platform found that runs agent sandboxes across several machines <em>and</em> has egress control and credential injection built in. The other tools each lack one part:</p>
+<ul>
+<li><strong>E2B Embed</strong> is “one machine, by design” (<a href="https://github.com/e2b-dev/runtime/blob/main/embed/README.md">E2B Embed</a>). Larger E2B installations go through its commercial offers.</li>
+<li><strong>Matchlock</strong> and <strong>microsandbox</strong> describe only single-host use.</li>
+<li><strong>Kata Containers</strong> and the Kubernetes project <a href="https://github.com/kubernetes-sigs/agent-sandbox"><code>agent-sandbox</code></a> run on many nodes, but you add egress policy and credential injection yourself.</li>
+</ul>
+<h3 id="what-opensandbox-requires"><a class="header" href="#what-opensandbox-requires">What OpenSandbox requires</a></h3>
+<ul>
+<li><strong>Kubernetes for more than one machine.</strong> The documentation describes Docker mode as “single-host development and testing” (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/index.md">architecture</a>). Multi-tenancy and the native Firecracker backend, called <em>Fast Sandbox</em>, also need Kubernetes.</li>
+<li><strong>Prepared nodes.</strong> Fast Sandbox needs Linux 5.10 or later, <code>/dev/kvm</code>, cgroup v2 and an XFS file system with reflink support. Pausing and resuming with full memory also needs identical CPU models within a pool (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/fast-sandbox/firecracker.md">node requirements</a>).</li>
+<li><strong>The right runtime.</strong> Sandboxes that use gVisor cannot use OpenSandbox’s egress policy or Credential Vault (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md">runtime matrix</a>). Because egress control is the most important control in this book’s threat model, use Kata or Fast Sandbox instead.</li>
+<li><strong>Tolerance for a young project.</strong> OpenSandbox was published in March 2026 and releases often. Its server runs as a single replica: “General multi-replica Server HA is not yet supported” (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/deployment/index.md">deployment</a>). The README also states a “signing and provenance gap” in current releases.</li>
+</ul>
+<h3 id="comparison"><a class="header" href="#comparison">Comparison</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>Proxmox, one VM per agent</th><th>OpenSandbox on bare-metal Kubernetes</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Isolation boundary</strong></td><td>Own kernel; KVM + full QEMU device model</td><td>Own kernel; KVM + Firecracker (minimal device model), or Kata</td></tr>
+<tr><td><strong>Nested virtualization</strong></td><td>No</td><td>No</td></tr>
+<tr><td><strong>Start-up</strong></td><td>Seconds to tens of seconds</td><td>About 65 ms with pre-warmed pools (Fast Sandbox, self-reported); seconds for a Kata pod</td></tr>
+<tr><td><strong>Memory overhead per sandbox</strong></td><td>A full guest OS in reserved RAM</td><td>About 10 MiB (Fast Sandbox, self-reported); about 180 MiB (Kata with QEMU, measured nested)</td></tr>
+<tr><td><strong>Guest systems</strong></td><td>Any OS, including Windows and desktops; GPU passthrough</td><td>Linux; GPU passthrough with Kata on QEMU, not with Kata on Firecracker</td></tr>
+<tr><td><strong>Egress and credentials</strong></td><td>Built from firewall, SDN and a proxy VM</td><td>Built in: egress policy per sandbox, Credential Vault</td></tr>
+<tr><td><strong>Interface for the agent harness</strong></td><td>VM-level REST API</td><td>Sandbox SDKs: create, execute, pause, snapshot</td></tr>
+<tr><td><strong>Node failure</strong></td><td>Cluster with built-in HA (three or more nodes)</td><td>Running micro-VMs on the node go offline; paused checkpoints resume on other nodes</td></tr>
+<tr><td><strong>Software to operate</strong></td><td>One product; about 3 years of support per major version</td><td>Kubernetes (about 1 year of patches per minor version), network plugin, VM runtime, OpenSandbox</td></tr>
+</tbody>
+</table>
+</div>
+<p>The isolation boundary is of the same kind on both sides: a separate kernel behind KVM. Firecracker’s smaller device model reduces the attack surface, but moving from a Proxmox VM to a micro-VM does not add a new boundary. Both designs also use only one level of virtualization, so there is no reason to expect a large difference in build or test speed for a single agent. What differs is <strong>start-up time, density and operational effort</strong>.</p>
+<p>Density on Proxmox can be improved with <strong>Kernel Samepage Merging (KSM)</strong>, which is on by default and merges identical memory pages across VMs. Proxmox warns that KSM “can expose VMs to side-channel attacks” (<a href="https://pve.proxmox.com/wiki/Kernel_Samepage_Merging_(KSM)">Proxmox wiki</a>). For VMs that run unattended agents, consider switching it off with <code>qm set &lt;vmid&gt; --allow-ksm 0</code>.</p>
+<p>Research Note: the OpenSandbox figures are the project’s own (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/benchmark/README.md">benchmark</a>). They were measured on two bare-metal servers with 192 vCPUs and about 755 GiB RAM each, with pre-warmed storage pools; about 2,000 sandboxes ran at the same time across both. The 65 ms is the time until the API confirms the creation, so it cannot be compared directly with the time until a Proxmox VM is ready. No benchmark was found that runs the same agent workload on both designs, and no neutral comparison of their operational effort. The statements on build speed and operational effort are inferences from the documentation of the components.</p>
+<h3 id="when-each-one-fits"><a class="header" href="#when-each-one-fits">When each one fits</a></h3>
+<p><strong>Stay with Proxmox</strong> (Option 1, optionally with Option 2) if one or more of these apply:</p>
+<ul>
+<li>The hardware also runs other workloads.</li>
+<li>Agents need a complete operating system, a desktop, Windows or a passed-through GPU.</li>
+<li>Agents run for hours or days, or people log in to their environments. Start-up time is then irrelevant, and snapshots and backups matter more.</li>
+<li>Only a handful of agents run at the same time.</li>
+<li>Nobody on the team operates Kubernetes. Learning it only to sandbox a few agents is out of proportion.</li>
+</ul>
+<p><strong>Build a dedicated micro-VM fleet</strong> if the sandboxes are a platform of their own:</p>
+<ul>
+<li>Many short-lived sandboxes are created, for example one per task, test run or evaluation.</li>
+<li>Hundreds of sandboxes run at the same time.</li>
+<li>An agent harness creates and controls sandboxes through an SDK.</li>
+<li>Several teams or customers share the installation.</li>
+</ul>
+<h3 id="combining-both"><a class="header" href="#combining-both">Combining both</a></h3>
+<ul>
+<li><strong>Split by machine.</strong> Keep long-lived and full-OS agents on Proxmox, and dedicate separate machines to short-lived sandboxes. To convert a Proxmox node, remove it from the cluster with <code>pvecm delnode</code> and reinstall it; Proxmox does not recommend separating a node without reinstalling. Reliable quorum needs at least three nodes, so a three-node cluster that gives one up needs an external vote (QDevice) (<a href="https://pve.proxmox.com/pve-docs/chapter-pvecm.html">Proxmox cluster manager</a>).</li>
+<li><strong>Kubernetes nodes as Proxmox VMs.</strong> With Kata or Fast Sandbox, this is Option 3 again, with the same nested-virtualization cost and attack surface. It is useful for trying out OpenSandbox before buying hardware, but not recommended for production.</li>
+</ul>
 <h2 id="choosing-an-option"><a class="header" href="#choosing-an-option">Choosing an option</a></h2>
 <div class="table-wrapper">
 <table>
@@ -357,13 +415,16 @@
 <tbody>
 <tr><td><strong>1. VM per agent</strong> (linked clone)</td><td>Own kernel, KVM + full QEMU device model</td><td>No</td><td>Clone near-instant; seconds to tens of seconds to ready</td><td>Most RAM per agent; slowest start; best Proxmox integration</td></tr>
 <tr><td><strong>2. gVisor inside a VM</strong></td><td>User-space kernel inside a VM</td><td>No</td><td>Container-like</td><td>Syscall-heavy and small-file I/O slower</td></tr>
-<tr><td><strong>3. Micro-VM tool inside a VM</strong></td><td>Micro-VM inside a VM</td><td><strong>Yes</strong></td><td>Milliseconds (bare-metal figures; nested not measured)</td><td>Memory-heavy work can slow down sharply; host exposed to nested-KVM bugs; no live migration; not reported on Proxmox</td></tr>
+<tr><td><strong>3. Micro-VM tool inside a VM</strong></td><td>Micro-VM inside a VM</td><td><strong>Yes</strong></td><td>Milliseconds (Firecracker snapshot) to seconds (Kata pod)</td><td>Memory-heavy work can slow down sharply; host exposed to nested-KVM bugs; no live migration; few reports on Proxmox</td></tr>
 <tr><td><strong>4. Micro-VMs beside Proxmox</strong></td><td>Micro-VM on bare-metal KVM</td><td>No</td><td>Milliseconds to seconds</td><td>Outside Proxmox management or patches Proxmox internals; experimental</td></tr>
 <tr><td><strong>5. LXC per agent</strong></td><td>Shared host kernel</td><td>No</td><td>Fastest</td><td>Hypervisor kernel is the boundary; Docker in LXC discouraged and breaks on upgrades</td></tr>
 </tbody>
 </table>
 </div>
 <pre class="mermaid">flowchart TD
+    H{"Hardware only for sandboxes,&lt;br/&gt;many short-lived or SDK-driven,&lt;br/&gt;and Kubernetes skills?"} --&gt;|yes| K["Dedicated micro-VM fleet:&lt;br/&gt;OpenSandbox on bare-metal&lt;br/&gt;Kubernetes, no Proxmox"]
+    H --&gt;|no| S
+    K --&gt; EK["Always: default-deny egress policy&lt;br/&gt;+ Credential Vault"]
     S{"Does a human review&lt;br/&gt;every agent action?"} --&gt;|yes| L["Option 5: LXC or Option 1&lt;br/&gt;+ egress allow-list"]
     S --&gt;|"no (unattended)"| N{"Need many short-lived&lt;br/&gt;sandboxes per host?"}
     N --&gt;|no| V["Option 1: VM per agent&lt;br/&gt;(linked clone, no nesting)"]
@@ -384,7 +445,7 @@
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../glossary.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../special-use-cases/agent-identity-with-tailscale.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -398,7 +459,7 @@
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../glossary.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../special-use-cases/agent-identity-with-tailscale.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

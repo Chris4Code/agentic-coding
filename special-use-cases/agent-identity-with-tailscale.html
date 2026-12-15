@@ -1,0 +1,386 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Agent Identity with Tailscale - Agentic Coding Background Knowledge</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="AI rewrite of study notes on deep diving into agentic coding">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../additional-e52f40c1.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-855908b6.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-4b555544.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Agentic Coding Background Knowledge</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="agent-identity-with-tailscale"><a class="header" href="#agent-identity-with-tailscale">Agent Identity with Tailscale</a></h1>
+<p><a href="../security.html#network-layer-agent-identity">Security § Network-layer agent identity</a> explains how a network layer can decide which services an agent may reach, independently of the tokens the agent holds. This chapter applies that idea with one product. <strong>Tailscale</strong> is a mesh VPN based on WireGuard with a hosted control plane. Its private network, the <strong>tailnet</strong>, connects laptops, servers, CI runners and sandboxes under one access policy.</p>
+<p>Tailscale is a realistic option for small teams and small to mid-size companies, because it needs no network hardware, no Kubernetes cluster and no identity infrastructure of its own. It covers one half of the problem: it identifies <em>the agent</em> and limits <em>what that agent can reach</em>. It does not identify the human the agent works for, and it does not control what the agent does at GitHub or in a cloud account. The token-based measures from <a href="../security.html#integrating-agent-identity-in-a-small-company">Integrating agent identity in a small company</a> remain necessary.</p>
+<h2 id="one-tag-per-agent"><a class="header" href="#one-tag-per-agent">One tag per agent</a></h2>
+<p>A device in a tailnet belongs either to a user or to one or more <strong>tags</strong>. Tailscale describes <a href="https://tailscale.com/kb/1068/tags">tags</a> as “essentially service accounts, but with more flexibility”. They are its form of <a href="../security.html#agent-identity">non-human identity</a>.</p>
+<p>Two rules follow for agents:</p>
+<ul>
+<li><strong>Use one tag per agent role</strong>, for example <code>tag:agent-pr-review</code> and <code>tag:agent-deploy</code>. A single <code>tag:agent</code> for everything would be a shared service account again.</li>
+<li><strong>Restrict who may assign the tag.</strong> The <code>tagOwners</code> section of the policy file controls this. It determines who can create a node with that agent’s permissions.</li>
+</ul>
+<p>Tagging a device <em>removes</em> its user identity. This has consequences for delegation, described in <a href="#limits">Limits</a>.</p>
+<h2 id="joining-without-a-stored-secret"><a class="header" href="#joining-without-a-stored-secret">Joining without a stored secret</a></h2>
+<p>An agent’s node must join the tailnet without an interactive login. Three methods are available:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Method</th><th>Stored secret</th><th>Suitable for</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Workload identity federation</strong></td><td>None</td><td>CI jobs and cloud workloads whose platform issues OIDC tokens</td></tr>
+<tr><td><strong>OAuth client</strong> that creates auth keys</td><td>Client secret, which never expires</td><td>An orchestrator that starts sandboxes on your own server</td></tr>
+<tr><td><strong>Auth key</strong> created by hand</td><td>The key, valid for up to 90 days</td><td>Experiments</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="https://tailscale.com/docs/features/workload-identity-federation">Workload identity federation</a> has been <a href="https://tailscale.com/blog/workload-identity-ga">generally available</a> on all plans since February 2026. It accepts OIDC tokens from GitHub Actions, AWS, Google Cloud, Azure and any other issuer that is publicly accessible. An agent in GitHub Actions therefore joins with the same kind of token that the <a href="../security.html#identity-provisioning-and-standards">Security chapter</a> recommends for cloud access:</p>
+<pre><code class="language-yaml">permissions:
+  id-token: write   # lets the job request an OIDC token from GitHub
+
+steps:
+  - name: Join the tailnet
+    uses: tailscale/github-action@v4
+    with:
+      oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      audience: ${{ secrets.TS_AUDIENCE }}
+      tags: tag:agent-pr-review
+</code></pre>
+<p>The two values are identifiers, not credentials. Tailscale checks the token’s issuer and subject against a <em>federated identity</em> that you configure once, and that identity also fixes the permitted tags. Restrict the subject to the repository and branch that may run the agent. The <a href="https://tailscale.com/kb/1276/tailscale-github-action">GitHub Action</a> creates an ephemeral node and logs it out when the workflow ends.</p>
+<p>Outside GitHub Actions, the Tailscale client accepts the token directly:</p>
+<pre><code class="language-bash">tailscale up --client-id="${CLIENT_ID}" --id-token="${IDENTITY_TOKEN}" \
+  --advertise-tags=tag:agent-pr-review
+</code></pre>
+<p>Sandboxes on your own server often have no OIDC issuer that Tailscale can reach. In that case, let the orchestrator hold an <a href="https://tailscale.com/kb/1215/oauth-clients">OAuth client</a> and create one <strong>single-use, ephemeral, tagged</strong> key per sandbox. The client secret stays with the orchestrator and never enters a sandbox.</p>
+<h2 id="limiting-what-each-agent-can-reach"><a class="header" href="#limiting-what-each-agent-can-reach">Limiting what each agent can reach</a></h2>
+<p>Access rules are written as <a href="https://tailscale.com/kb/1324/grants">grants</a> in one policy file. Once you replace the initial allow-all rule, everything that no grant permits is blocked. The following example lets the review agent reach one internal API and nothing else:</p>
+<pre><code class="language-json">{
+  "groups": { "group:platform": ["alice@example.com"] },
+  "tagOwners": {
+    "tag:agent-pr-review": ["group:platform"],
+    "tag:internal-api":    ["group:platform"],
+    "tag:prod-db":         ["group:platform"]
+  },
+  "grants": [
+    {
+      "src": ["tag:agent-pr-review"],
+      "dst": ["tag:internal-api"],
+      "ip":  ["tcp:443"],
+      "app": { "example.com/cap/internal-api": [{ "actions": ["read"] }] }
+    }
+  ],
+  "tests": [
+    {
+      "src":    "tag:agent-pr-review",
+      "accept": ["tag:internal-api:443"],
+      "deny":   ["tag:prod-db:5432"]
+    }
+  ]
+}
+</code></pre>
+<ul>
+<li><strong><code>ip</code></strong> sets the reachable protocol and port.</li>
+<li><strong><code>app</code></strong> carries <a href="#letting-internal-services-recognize-the-agent">application permissions</a> for the target service.</li>
+<li><strong><code>tests</code></strong> works like a unit test for the policy. Tailscale <a href="https://tailscale.com/kb/1337/policy-syntax">rejects a policy change</a> that breaks a test, which is useful if agents or scripts may propose changes to the file.</li>
+</ul>
+<p>Instead of a tag, a grant can also point at a <a href="https://tailscale.com/kb/1552/tailscale-services">Tailscale Service</a>, a stable name such as <code>svc:internal-api</code>. The rule then stays valid when the service moves to another machine.</p>
+<p>Agents cannot reach back into developer machines over <a href="https://tailscale.com/kb/1193/tailscale-ssh">Tailscale SSH</a>, because a tagged node can never open a Tailscale SSH session to a user-owned device. A regular SSH server on such a machine is governed by the grants like any other service. In the other direction, <em>check mode</em> can force developers to re-authenticate before they open a session in an agent’s sandbox.</p>
+<p>Research Note: the policy above is an illustrative example assembled from the documented syntax. It has not been tested against a live tailnet.</p>
+<h2 id="letting-internal-services-recognize-the-agent"><a class="header" href="#letting-internal-services-recognize-the-agent">Letting internal services recognize the agent</a></h2>
+<p>A service inside the tailnet can ask its local Tailscale client who is calling (<em>WhoIs</em>). The answer contains the node, its user or tags, and the permissions from the <code>app</code> field of the matching grant. Because it comes from the control plane and not from the request, the caller cannot forge it.</p>
+<p>This allows the check recommended in the <a href="../security.html#rules-for-agent-workloads">Security chapter</a>: the service accepts a request only if the token is valid <strong>and</strong> the connection comes from the expected tag.</p>
+<pre class="mermaid">sequenceDiagram
+    participant A as Agent node&lt;br/&gt;tag:agent-pr-review
+    participant S as Internal service
+    participant T as Local Tailscale client&lt;br/&gt;(on the service's host)
+    A-&gt;&gt;S: request + token (agent acts for Alice)
+    Note over A,S: the connection exists only if a grant allows it
+    S-&gt;&gt;T: WhoIs(caller address)
+    T-&gt;&gt;S: tag:agent-pr-review, actions: read
+    S-&gt;&gt;S: tag expected? token valid? action permitted by both?
+    S-&gt;&gt;A: result, logged with agent and human
+</pre>
+
+<p>The permissions in the <code>app</code> field are called <a href="https://tailscale.com/kb/1537/grants-app-capabilities">app capabilities</a>. Tailscale only transports them; the service has to enforce them. In the terms of <a href="../security.html#role-management-and-access-control">Role Management and Access Control</a>, the policy file supplies the decision and the service is the enforcement point. A Tailscale engineer <a href="https://tailscale.com/blog/model-for-mcp-connectivity-lee-briggs">uses this for MCP servers</a>: the grant lists the tools a caller may use, and the server offers only those. Standard software such as PostgreSQL does not read app capabilities. For it, Tailscale controls only whether a connection is possible.</p>
+<p><strong>A common mistake:</strong> <a href="https://tailscale.com/kb/1312/serve"><code>tailscale serve</code></a> adds headers such as <code>Tailscale-User-Login</code> to requests that it forwards to a web application. These headers “are not populated for traffic originating from tagged devices”. An application that relies on them does not recognize an agent. Use WhoIs, or start Serve with <code>--accept-app-caps</code>, which also forwards the granted app capabilities of tagged callers.</p>
+<h2 id="where-to-run-the-tailscale-client"><a class="header" href="#where-to-run-the-tailscale-client">Where to run the Tailscale client</a></h2>
+<p>Run the client <strong>outside</strong> the sandbox, with one client per sandbox. An agent that can read the node key holds the network identity itself, and traffic in the encrypted tunnel bypasses the sandbox’s egress proxy. The <a href="../security.html#when-the-extra-layer-is-worth-it">Security chapter</a> explains the reasons and alternatives.</p>
+<p>In GitHub Actions this separation does not exist: the agent and the Tailscale client run on the same runner. There, the short life of the node and a narrow grant are the main protection.</p>
+<h2 id="aperture-keeping-provider-keys-away-from-agents"><a class="header" href="#aperture-keeping-provider-keys-away-from-agents">Aperture: keeping provider keys away from agents</a></h2>
+<p><a href="https://tailscale.com/docs/aperture/how-aperture-works">Aperture</a> is Tailscale’s AI gateway, <a href="https://tailscale.com/blog/aperture-ga">generally available</a> since August 2026. It holds the API keys of the LLM providers and the credentials of connected MCP and HTTP services. Agents call the gateway without a key, and Aperture identifies them by their tailnet identity. For a tagged node, the caller name is built from its tags.</p>
+<p>This gives LLM and MCP traffic the <a href="../security.html#sandbox-tools-eclipse-enclave-and-comparable-tools">credentials-outside-the-sandbox</a> property without a separate proxy. It also provides quotas per user, agent or run, and hooks that can remove <a href="../security.html#privacy-gateways">personal data</a> before a request leaves the company. The drawback is concentration: all provider keys are held in one place.</p>
+<p>If your sandbox platform already injects credentials, Aperture mainly adds usage attribution and quotas.</p>
+<h2 id="privileged-access-management"><a class="header" href="#privileged-access-management">Privileged Access Management</a></h2>
+<p><a href="https://tailscale.com/blog/tailscale-pam-beta">Tailscale PAM</a> grants time-limited access after an approval in Slack and records sessions. It is a possible tool for the <a href="../security.html#role-management-and-access-control">just-in-time elevation</a> described in the Security chapter.</p>
+<p>Research Note: PAM has been in beta with a waitlist since August 2026. The announcement does not mention AI agents, so using it for agents is untested.</p>
+<h2 id="default-settings-to-change"><a class="header" href="#default-settings-to-change">Default settings to change</a></h2>
+<p>Four defaults work against the rule “one identity per agent, scoped narrowly, expiring soon”:</p>
+<ul>
+<li><strong>Tagged nodes do not expire.</strong> Key expiry is switched off when a device is tagged at its first login. Use ephemeral nodes for agents, or switch expiry on again for long-running agent hosts.</li>
+<li><strong>An expired auth key does not remove nodes.</strong> <a href="https://tailscale.com/kb/1085/auth-keys">Devices that joined with it</a> stay connected. To cut off an agent, delete its node.</li>
+<li><strong>Ephemeral nodes are removed with a delay</strong> of <a href="https://tailscale.com/kb/1111/ephemeral-nodes">30 to 60 minutes</a> after their last activity. Run <code>tailscale logout</code> at the end of a job, or start the client with <code>--state=mem:</code>, to remove the node immediately.</li>
+<li><strong>OAuth client secrets never expire.</strong> They stay valid even after their creator leaves the company. Prefer workload identity federation, and rotate the secrets you cannot avoid.</li>
+</ul>
+<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<ul>
+<li><strong>No link to the human.</strong> A node has a user <em>or</em> a tag. An agent on a developer’s laptop acts with that developer’s full network access; an agent on a tagged node has no connection to a person. The human must be named in an application token, such as a GitHub App user token. Tailscale’s own OIDC server <a href="https://tailscale.com/docs/features/tsidp">tsidp</a> offers token exchange, but is labelled experimental.</li>
+<li><strong>No control over public services.</strong> GitHub, AWS and other SaaS products see only the token the agent presents. <a href="https://tailscale.com/kb/1281/app-connectors">App connectors</a> can route such traffic through a fixed IP address, but add no identity. Aperture is the exception for the services connected to it.</li>
+<li><strong>Trust in the hosted control plane.</strong> Tailscale’s servers distribute the public keys and could in principle add a node. <a href="https://tailscale.com/kb/1226/tailnet-lock">Tailnet Lock</a> prevents this by requiring a signature from your own nodes. It cannot be combined with device approval, and auth keys for unattended nodes must be signed in advance.</li>
+</ul>
+<p>Research Note: the Tailnet Lock documentation lists only the Personal and Enterprise plans and does not mention OAuth clients or workload identity federation. Whether it works with the enrollment methods recommended above could not be confirmed. The same applies to tagged nodes requesting tokens from tsidp.</p>
+<h2 id="pricing"><a class="header" href="#pricing">Pricing</a></h2>
+<p>As of December 2026, the <a href="https://tailscale.com/pricing">list prices</a> are:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Plan</th><th>Price per user and month</th><th>Ephemeral minutes per month</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Personal</strong></td><td>Free, up to 6 users</td><td>1,000</td></tr>
+<tr><td><strong>Standard</strong></td><td>$8</td><td>1,000</td></tr>
+<tr><td><strong>Premium</strong></td><td>$18</td><td>10,000</td></tr>
+<tr><td><strong>Enterprise</strong></td><td>Custom</td><td>Custom</td></tr>
+</tbody>
+</table>
+</div>
+<p>Agents on tagged nodes do not occupy a user seat. The pricing page lists 50 tagged devices as included and $1 per month for each additional one. An ephemeral node uses the minute allowance instead, and counts as a normal tagged device once it is connected for more than four hours. 1,000 minutes correspond to about 100 agent runs of ten minutes. Tailscale states that it does not currently enforce these limits. Aperture and PAM are separate extensions without a published price.</p>
+<h2 id="headscale-the-self-hosted-alternative"><a class="header" href="#headscale-the-self-hosted-alternative">Headscale: the self-hosted alternative</a></h2>
+<p><a href="https://headscale.net/stable/about/features/">Headscale</a> is an independent open-source control server that works with the normal Tailscale clients. It removes the dependency on Tailscale’s control plane and the price per user. Tags, grants, ephemeral nodes and Tailscale SSH are available.</p>
+<p>The main disadvantage for agents is enrollment. Workload identity federation and OAuth clients are not documented, so nodes join with pre-authentication keys that you have to protect and rotate. App capabilities are documented only for some built-in functions, and Tailscale Services, Aperture and PAM are not part of it. If enrollment without a stored secret matters <em>and</em> the control plane must be self-hosted, compare OpenZiti in <a href="../security.html#on-premise-solutions">Security § On-premise solutions</a>.</p>
+<h2 id="recommended-starting-point"><a class="header" href="#recommended-starting-point">Recommended starting point</a></h2>
+<ol>
+<li>Define one tag per agent role and replace the allow-all rule with grants.</li>
+<li>Add <code>tests</code> that assert which systems agents must <em>not</em> reach, for example production databases.</li>
+<li>Let CI agents join through workload identity federation, as ephemeral nodes.</li>
+<li>Start one sandbox per agent, with the Tailscale client outside it.</li>
+<li>Keep using GitHub Apps and short-lived cloud credentials for everything outside the tailnet.</li>
+<li>In your own services, check the caller’s tag in addition to the token.</li>
+</ol>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../special-use-cases/self-hosted-sandboxes-with-proxmox.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../glossary.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../special-use-cases/self-hosted-sandboxes-with-proxmox.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../glossary.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../additional-js/mermaid-eefea253.min.js"></script>
+        <script src="../additional-js/mermaid-init-ccf746f1.js"></script>
+        <script src="../additional-js/footer-a2886c2f.js"></script>
+        <script src="../additional-js/right-sidebar-7ee5643a.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e4fb90fb.js";
+            window.path_to_searchindex_js = "searchindex-855908b6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-52f7c454.js"></script>
+        <script src="toc-4b555544.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -197,7 +197,9 @@ Using agents to assess and transform existing codebases.</li>
 <li><a href="#splunk">Splunk</a><br>
 Cisco’s self-hosted AI infrastructure, MCP-based coding-agent access, agent cost/behavior observability, and an “agentic SOC” — compared against this book’s existing MCP, agent-identity, and autonomy-level concepts.</li>
 <li><a href="#self-hosted-sandboxes-with-proxmox">Self-Hosted Sandboxes with Proxmox</a><br>
-Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent, gVisor, nested micro-VM tools, and LXC compared for isolation, performance and egress control.</li>
+Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent, gVisor, nested micro-VM tools, and LXC compared for isolation, performance and egress control, and when a dedicated bare-metal micro-VM fleet is the better choice.</li>
+<li><a href="#agent-identity-with-tailscale">Agent Identity with Tailscale</a><br>
+Giving each agent its own identity and access rules in a small team’s network with a mesh VPN — keyless enrollment from CI, tags and grants, identity-aware internal services, limits, pricing, and Headscale as the self-hosted alternative.</li>
 </ul>
 </li>
 </ul>
@@ -1336,10 +1338,10 @@ The <code>--help</code> output, type casting, required-parameter validation, and
 <p>Oz is one point in a broader market. Where Oz is an <strong>orchestration platform</strong> — a fleet manager, scheduler, multi-harness runner, memory store and governance UI that happens to put each agent in a container — <strong>E2B</strong>, <strong>Daytona</strong> and <strong>Modal</strong> sell the layer beneath it: a <strong>sandbox primitive</strong>, an SDK plus an isolated runtime that a <code>create()</code> / <code>exec()</code> / snapshot API drives. With a primitive, the orchestration, the fleet view, the cross-agent memory and the harness integration are code the adopter writes. The trade is control and isolation strength for build effort.</p>
 <ul>
 <li>
-<p><strong>E2B</strong> (“Environment to Business”) is an open-source (Apache-2.0) runtime that boots one <strong>Firecracker micro-VM per sandbox</strong>, each with its own kernel — a hardware-virtualization boundary (<a href="https://github.com/e2b-dev/runtime">e2b-dev/runtime</a>, formerly <code>e2b-dev/infra</code>). Python and JavaScript SDKs, plus dedicated Code Interpreter and Desktop (Xfce + VNC, for computer-use agents) SDKs. Both the SDK and the runtime repos are Apache-2.0, and <strong>self-hosting is documented</strong>. The runtime gives each sandbox a per-sandbox nftables egress firewall with SNI/Host-based domain allow and deny lists, and keeps secret values off the control plane. The <strong>E2B Embed</strong> package runs the whole stack, Firecracker sandboxes included, on a single Linux host with KVM, deployed via Docker Compose, Terraform (GCP, AWS, Azure) or a Kubernetes manifest. On your own hardware this means bare metal or a VM with nested virtualization enabled; Ubuntu 24.04 and 12 GiB RAM are recommended, and each sandbox reserves its full guest memory in hugepages (<a href="https://github.com/e2b-dev/runtime">e2b-dev/runtime</a>; <a href="https://github.com/e2b-dev/runtime/blob/main/embed/compose/README.md">Embed Compose guide</a>). <a href="#option-3-micro-vm-sandbox-tools-inside-a-proxmox-vm">Self-Hosted Sandboxes with Proxmox</a> discusses what running it nested inside a VM costs. E2B markets sandbox start at roughly 150 ms. Pricing is a monthly plan plus per-second compute; Perplexity and Manus are named users (<a href="https://docs.e2b.dev/">E2B docs</a>).</p>
+<p><strong>E2B</strong> (“Environment to Business”) is an open-source (Apache-2.0) runtime that boots one <strong>Firecracker micro-VM per sandbox</strong>, each with its own kernel — a hardware-virtualization boundary (<a href="https://github.com/e2b-dev/runtime">e2b-dev/runtime</a>, formerly <code>e2b-dev/infra</code>). Python and JavaScript SDKs, plus dedicated Code Interpreter and Desktop (Xfce + VNC, for computer-use agents) SDKs. Both the SDK and the runtime repos are Apache-2.0, and <strong>self-hosting is documented for a single machine</strong>. The runtime gives each sandbox a per-sandbox nftables egress firewall with SNI/Host-based domain allow and deny lists, and keeps secret values off the control plane. The <strong>E2B Embed</strong> package runs the whole stack, Firecracker sandboxes included, on a single Linux host with KVM, deployed via Docker Compose, Terraform (GCP, AWS, Azure) or a Kubernetes manifest. Embed is “one machine, by design”; for larger installations, E2B refers to its commercial offers, and its “Private cloud” option is still in development (<a href="https://github.com/e2b-dev/runtime/blob/main/embed/README.md">Embed README</a>). On your own hardware this means bare metal or a VM with nested virtualization enabled; Ubuntu 24.04 and 12 GiB RAM are recommended, and each sandbox reserves its full guest memory in hugepages (<a href="https://github.com/e2b-dev/runtime">e2b-dev/runtime</a>; <a href="https://github.com/e2b-dev/runtime/blob/main/embed/compose/README.md">Embed Compose guide</a>). <a href="#option-3-micro-vm-sandbox-tools-inside-a-proxmox-vm">Self-Hosted Sandboxes with Proxmox</a> discusses what running it nested inside a VM costs. E2B markets sandbox start at roughly 150 ms. Pricing is a monthly plan plus per-second compute; Perplexity and Manus are named users (<a href="https://docs.e2b.dev/">E2B docs</a>).</p>
 </li>
 <li>
-<p><strong>Daytona</strong> repositioned from an open-source self-hosted dev-environment manager into “secure and elastic infrastructure for running AI-generated code” (<a href="https://www.daytona.io/">daytona.io</a>). Its headline claim is sub-90 ms sandbox creation. It offers stateful snapshots and a declarative image builder, with Python and TypeScript SDKs. The core repo is dual-licensed AGPL-3.0 / Apache-2.0, but <strong>as of mid-2026 it is maintenance-only</strong> — “core development has moved to a private codebase” (<a href="https://github.com/daytonaio/daytona">daytonaio/daytona</a>) — so the open-source Daytona is now a frozen artifact and the live product is the hosted service. Self-hosting the agent runtime (“Bring Your Own Compute”) is an undocumented Enterprise arrangement, unlike E2B’s public path. Pricing is a signup credit plus per-second CPU/memory/GPU billing.</p>
+<p><strong>Daytona</strong> repositioned from an open-source self-hosted dev-environment manager into “secure and elastic infrastructure for running AI-generated code” (<a href="https://www.daytona.io/">daytona.io</a>). Its headline claim is sub-90 ms sandbox creation. It offers stateful snapshots and a declarative image builder, with Python and TypeScript SDKs. The core repo is dual-licensed AGPL-3.0 / Apache-2.0, but <strong>it was archived on 3 October 2026</strong> and “will receive no further updates, fixes, or releases”; core development had moved to a private codebase by June 2026 (<a href="https://github.com/daytonaio/daytona">daytonaio/daytona</a>). The open-source Daytona is therefore a frozen artifact and the live product is the hosted service. Self-hosting the agent runtime (“Bring Your Own Compute”) is an undocumented Enterprise arrangement, unlike E2B’s public single-machine path. Pricing is a signup credit plus per-second CPU/memory/GPU billing.</p>
 <p>Research Note: Daytona’s sub-90 ms figure is a vendor claim; one independent benchmark measured roughly 197 ms end-to-end (create, exec, cleanup) and characterised 90 ms as a best case with the image already cached. A reported $24M Series A in early 2026 is single-source and unconfirmed against a primary announcement.</p>
 </li>
 <li>
@@ -1357,9 +1359,9 @@ The <code>--help</code> output, type casting, required-parameter validation, and
 <tr><td>Isolation strength</td><td>Weakest here</td><td>Strongest</td><td>Weak default / strong opt-in</td><td>Middle</td></tr>
 <tr><td>You build the orchestration?</td><td>No — provided</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
 <tr><td>Native multi-harness</td><td>Yes (+ cross-harness memory)</td><td>Harness-agnostic</td><td>Harness-agnostic</td><td>Harness-agnostic</td></tr>
-<tr><td>Self-hostable</td><td>Enterprise (K8s / Docker / direct exec)</td><td>Yes, DIY (Apache-2.0 infra)</td><td>Enterprise only, undocumented</td><td>No</td></tr>
+<tr><td>Self-hostable</td><td>Enterprise (K8s / Docker / direct exec)</td><td>Yes, single machine (E2B Embed); larger via E2B</td><td>Enterprise only, undocumented</td><td>No</td></tr>
 <tr><td>Bring your own model</td><td>Business tier (key); Enterprise (BYOLLM)</td><td>Model-agnostic</td><td>Model-agnostic</td><td>Model-agnostic (can also host the model on GPU)</td></tr>
-<tr><td>Open source</td><td>No</td><td>Yes (SDK + infra)</td><td>Partial, now maintenance-only</td><td>No</td></tr>
+<tr><td>Open source</td><td>No</td><td>Yes (SDK + infra)</td><td>Partial; repo archived October 2026</td><td>No</td></tr>
 <tr><td>Target user</td><td>Enterprise running an agent fleet</td><td>Platform builders embedding code execution</td><td>Agent builders wanting fast cold start</td><td>Teams already on Modal</td></tr>
 </tbody>
 </table>
@@ -1394,7 +1396,7 @@ The <code>--help</code> output, type casting, required-parameter validation, and
 <li><strong>In-process command restriction</strong> — a lighter local mode (seccomp on Linux, Landlock, macOS Seatbelt) that restricts what commands the agent may run, as shipped in Claude Code and similar tools. No process or kernel isolation, just a smaller syscall menu.</li>
 <li><strong>Devcontainers / plain Docker</strong> — a shared-kernel container; the common baseline (and what Daytona uses by default, and what Warp Oz gives each agent), but a kernel exploit escapes it.</li>
 <li><strong>gVisor</strong> — a user-space “application kernel” that intercepts the sandboxed workload’s syscalls and services most of them itself, so only a small allow-listed set reaches the host kernel (<a href="https://gvisor.dev/docs/architecture_guide/performance/">gVisor performance guide</a>). It imposes no cost on CPU-bound work but adds a structural per-syscall overhead (~10× for small syscalls) and slows I/O-heavy workloads. Used by <strong>Modal Sandboxes</strong> and Google Cloud Run. In a self-hosted Kubernetes cluster it is the common middle rung: <code>runsc</code> plus a <code>RuntimeClass</code> is stronger than a container and cheaper than a VM.</li>
-<li><strong>Kata Containers</strong> — an OCI-compatible runtime that boots a lightweight KVM VM (with its own guest kernel) per pod, at roughly 50–100 ms boot and 100–200 MiB overhead. Daytona’s opt-in stronger-isolation mode; also selectable on Northflank.</li>
+<li><strong>Kata Containers</strong> — an OCI-compatible runtime that boots a lightweight KVM VM (with its own guest kernel) per pod, at roughly 50–100 ms to boot the VM and 100–200 MiB overhead. The time until a container or pod is ready is longer: <a href="https://arxiv.org/pdf/2501.04580">1.9 s on bare metal</a> in one vendor’s test. Daytona’s opt-in stronger-isolation mode; also selectable on Northflank.</li>
 <li><strong>Firecracker / KVM micro-VMs</strong> — a real VM boundary per agent, the strongest option. AWS’s Firecracker boots to application code in under 125 ms with under 5 MiB of overhead per micro-VM (<a href="https://www.usenix.org/conference/nsdi20/presentation/agache">USENIX NSDI ’20</a>) and powers AWS Lambda; it is used by <strong>E2B</strong>, <strong>Vercel Sandbox</strong> and <strong>Fly.io</strong> (Machines and Sprites). Cloud Hypervisor is a similar Rust VMM with a richer device model.</li>
 </ul>
 <p>For a self-hosted setup where a human reviews the agent’s actions, the practical baseline is a rootless devcontainer or Docker sandbox — non-root user, read-only mounts where possible — with an egress allow-list; at that trust level the dominant risk is credential or data exfiltration rather than kernel escape, so the egress control matters more than the isolation rung. When agents run fully unattended against a non-moderated local model, move up to a gVisor or micro-VM boundary per agent (via E2B’s self-hosted runtime, Fly Machines, Kata on Kubernetes, microsandbox or Arrakis), keep the egress allow-list, and keep ambient cloud credentials out of the sandbox environment.</p>
@@ -2529,7 +2531,7 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <p><strong>VirtusLab Sandcat</strong> (Apache-2.0, <a href="https://github.com/virtuslab/sandcat">GitHub</a>) is a Docker and devcontainer setup for Claude Code, Codex CLI, Cursor CLI and Copilot CLI. All container traffic, including DNS, is routed over WireGuard into a transparent mitmproxy that applies allow and deny lists. This works without proxy configuration in each tool, and raw TCP/UDP traffic to other destinations is dropped. Secrets are substituted at the proxy, and a placeholder sent to a host that is not allowed is rejected. Sandcat can also read secrets from 1Password. Because it is a devcontainer, IDE integration works out of the box. It cannot run Docker inside the sandbox.</p>
 <p><strong>agent-sandbox</strong> (<code>agentbox</code>, MIT, <a href="https://github.com/mattolson/agent-sandbox">GitHub</a>) combines a Docker container with two egress layers. A mitmproxy sidecar checks each request against <strong>method, path and query rules</strong>, not only against the destination host, and an iptables firewall blocks every direct outbound connection. Host secrets are mounted only into the proxy container. The workspace mount is limited to the repository plus project-scoped agent state. Request-level rules are the only feature among these tools that partly addresses the <a href="#where-the-container-does-not-help">allow-list-as-channel</a> problem. For example, a policy can allow <code>GET</code> requests to a package registry but deny publishing. The project describes itself as early-stage and as “best-effort sandboxing”, and the proxy does not inspect request bodies.</p>
 <p><strong>Matchlock</strong> (MIT, Go, <a href="https://github.com/jingkaihe/matchlock">GitHub</a>) runs each agent in an ephemeral <strong>Firecracker micro-VM</strong> on Linux, or under Apple’s Virtualization.framework on macOS. It uses deny-by-default egress (<code>--allow-host</code>), placeholder secrets that are bound to a single host (<code>--secret ANTHROPIC_API_KEY@api.anthropic.com</code>), and a copy-on-write filesystem that is discarded on exit. On Linux, egress filtering is a transparent proxy on the host (nftables DNAT on ports 80/443), which inserts the real credentials in flight, and host directories are never shared with the guest (<a href="https://github.com/jingkaihe/matchlock">README</a>). It is a lightweight way to combine micro-VM isolation with placeholder secrets on a single workstation, without running a sandbox server stack such as E2B’s (<a href="https://virtuslab.com/blog/ai/matchlock-your-agents-bulletproof-cage/">VirtusLab write-up</a>).</p>
-<p><strong>OpenSandbox</strong> (Apache-2.0, <a href="https://github.com/alibaba/OpenSandbox">GitHub</a>) started in Alibaba’s GitHub organisation and is now a project of the Agentic AI Foundation. It operates at platform scale: a server with SDKs in Python, Java/Kotlin, TypeScript, C# and Go, on Docker locally or on Kubernetes. Per sandbox, you can choose a plain container, Kata, confidential PeerPods or Firecracker. It provides per-sandbox egress policies and a <em>Credential Vault</em> that injects credentials into outbound TLS traffic. It is a self-hosted alternative to the hosted primitives in <a href="#sandbox-primitives-e2b-daytona-modal">Local Models</a> for teams that run agents on their own cluster.</p>
+<p><strong>OpenSandbox</strong> (Apache-2.0, <a href="https://github.com/alibaba/OpenSandbox">GitHub</a>) started in Alibaba’s GitHub organisation and is now a project of the Agentic AI Foundation. It operates at platform scale: a server with SDKs in Python, Java/Kotlin, TypeScript, C# and Go, on Docker or on Kubernetes. Docker mode is meant for “single-host development and testing” (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/index.md">architecture</a>); running on several machines requires Kubernetes. The isolation runtime is configurable: plain container, gVisor, Kata, confidential PeerPods or Firecracker. The native Firecracker backend is available only on Kubernetes. It provides per-sandbox egress policies and a <em>Credential Vault</em> that injects credentials into outbound TLS traffic. Neither works for sandboxes that use gVisor (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md">runtime matrix</a>). It is a self-hosted alternative to the hosted primitives in <a href="#sandbox-primitives-e2b-daytona-modal">Local Models</a> for teams that run agents on their own cluster. <a href="#proxmox-or-a-dedicated-micro-vm-fleet">Self-Hosted Sandboxes with Proxmox</a> compares it with one Proxmox VM per agent.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -2542,7 +2544,7 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <tr><td><strong>Sandcat</strong></td><td>Apache-2.0, FOSS</td><td>Container / devcontainer</td><td>Transparent mitmproxy, allow/deny lists</td><td>Placeholder substitution</td><td>IDE-centric devcontainer workflow</td></tr>
 <tr><td><strong>agent-sandbox</strong></td><td>MIT, FOSS (early-stage)</td><td>Container / devcontainer</td><td>mitmproxy with method/path rules + iptables</td><td>Proxy-side injection</td><td>Request-level policy</td></tr>
 <tr><td><strong>Matchlock</strong></td><td>MIT, FOSS</td><td>Firecracker / Virtualization.framework micro-VM</td><td>Deny-by-default host allow-list</td><td>Placeholder bound to host</td><td>Micro-VM isolation on one machine</td></tr>
-<tr><td><strong>OpenSandbox</strong></td><td>Apache-2.0, FOSS</td><td>Container, Kata, PeerPods, Firecracker</td><td>Per-sandbox outbound policy</td><td>Credential Vault (TLS injection)</td><td>Self-hosted cluster, SDK-driven</td></tr>
+<tr><td><strong>OpenSandbox</strong></td><td>Apache-2.0, FOSS</td><td>Container, gVisor, Kata, PeerPods, Firecracker</td><td>Per-sandbox outbound policy (not with gVisor)</td><td>Credential Vault (TLS injection; not with gVisor)</td><td>Self-hosted Kubernetes cluster, SDK-driven</td></tr>
 <tr><td>E2B, Daytona, Modal, Coder, Northflank</td><td>see <a href="#agent-sandboxes">Local Models</a></td><td></td><td></td><td></td><td>Hosted or self-hosted fleets</td></tr>
 </tbody>
 </table>
@@ -2576,12 +2578,120 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <li><strong>Google Workspace / SaaS.</strong> Prefer per-integration service accounts and API keys over domain-wide delegation, which grants broad impersonation rights that are hard to scope down later.</li>
 </ul>
 <p>The rule is the same at both scales: <strong>one identity per agent, scoped narrowly, expiring soon.</strong></p>
+<h3 id="network-layer-agent-identity"><a class="header" href="#network-layer-agent-identity">Network-layer agent identity</a></h3>
+<p>The identities described so far live in application tokens: the receiving service checks a credential that arrives with the request. A second, independent control sits one layer below. If each agent runs on its own network node, the <em>network</em> can decide which services that node may reach, before any token is presented. This section describes how VLANs, software-defined networking (SDN) and mesh VPNs implement that control, and which products exist for on-premise and cloud use. <a href="#agent-identity-with-tailscale">Agent Identity with Tailscale</a> works through one solution in detail.</p>
+<h4 id="what-the-network-layer-can-decide"><a class="header" href="#what-the-network-layer-can-decide">What the network layer can decide</a></h4>
+<p>The network layer answers <strong>“which node may reach which service?”</strong>. It normally does not answer “for which human?” or “for which action?”. NIST draws the same line for cloud-native applications in <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf">SP 800-207A</a>. Network-tier policies “are insufficient” on their own, but purely identity-based policies are not recommended either. NIST asks for both tiers, with an authenticated service <em>and</em> an authenticated end user.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>IAM function</th><th>What the network layer contributes</th><th>What it cannot provide</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Identification</strong></td><td>Node name, certificate, tag or label</td><td>The human behind the request, or the task</td></tr>
+<tr><td><strong>Authentication</strong></td><td>Strong if the node proves possession of a private key; weak if only an IP address or VLAN is checked</td><td>Proof that the agent still behaves as intended</td></tr>
+<tr><td><strong>Authorization</strong></td><td>Reachable destinations and ports</td><td>Permissions such as “may open a pull request but not merge it”</td></tr>
+<tr><td><strong>Revocation</strong></td><td>Remove the node, or let its certificate expire</td><td>Revocation of application tokens the agent already holds</td></tr>
+<tr><td><strong>Audit</strong></td><td>Which node connected where, and when</td><td>What happened inside an encrypted session</td></tr>
+</tbody>
+</table>
+</div>
+<p>The main benefit for agents is that this control still works after a successful <a href="#handling-prompt-injection">prompt injection</a>. A subverted agent with a valid token cannot use it against a system it has no network path to.</p>
+<p>The main precondition is <strong>one agent per node</strong>. Five agents in one VM share one network identity, and no network rule can tell them apart.</p>
+<h4 id="building-blocks"><a class="header" href="#building-blocks">Building blocks</a></h4>
+<p><strong>VLANs and 802.1X.</strong> A VLAN separates a physical network into segments. A hypervisor can assign each VM to a VLAN from outside the guest, so root inside the VM cannot change the assignment, provided the port is not a trunk that carries several VLANs. Membership in a VLAN proves nothing about the sender, however. It is containment, not identity. Adding <strong>IEEE 802.1X</strong> with certificates (EAP-TLS) changes this: a device must authenticate before the switch forwards its traffic, and a RADIUS server (backend server that checks credentials and enforces access rules) can then <a href="https://www.rfc-editor.org/rfc/rfc3580">assign the VLAN</a> that belongs to that identity. What is authenticated is the agent <em>host</em>, not the individual agent. VLANs therefore suit a separation by class, such as “agents with internet access” and “agents with access to internal services”.</p>
+<p><strong>SDN and microsegmentation.</strong> Here the platform enforces rules per VM or per pod instead of per subnet. The tools differ in what they treat as an identity:</p>
+<ul>
+<li>Kubernetes <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">NetworkPolicy</a> selects pods by label. <a href="https://docs.cilium.io/en/stable/security/network/identity/">Cilium</a> derives a security identity from those labels and adds domain-based egress rules. Labels are not cryptographic: whoever may set pod labels can grant network access.</li>
+<li>Service meshes such as <a href="https://istio.io/latest/docs/concepts/security/">Istio</a> and <a href="https://linkerd.io/2/features/automatic-mtls/">Linkerd</a> give each workload a short-lived certificate and authenticate every connection with mutual TLS.</li>
+</ul>
+<p>Check the defaults before relying on them. The Kubernetes project <a href="https://github.com/kubernetes-sigs/agent-sandbox">agent-sandbox</a> creates a network policy for each sandbox template that blocks private address ranges, the cloud metadata address and the cluster DNS, but leaves the <strong>public internet open</strong>. That protects the internal network, not against exfiltration.</p>
+<p><strong>Mesh VPNs and identity-based overlays.</strong> Each node holds its own key pair, and a control plane distributes public keys and access rules. Policies refer to tags or groups instead of IP addresses, and traffic between nodes is encrypted. The overlay works across sites, clouds and home networks, which VLANs and cluster policies do not. The products differ mainly in how a machine without a human login joins, and in whether its identity expires.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>Identity basis</th><th>Granularity</th><th>Expiry</th><th>Encryption</th><th>Effort</th><th>Best fit</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>VLAN</strong></td><td>None, location only</td><td>VM port, subnet</td><td>None</td><td>No</td><td>Low</td><td>Baseline separation, any size</td></tr>
+<tr><td><strong>VLAN + 802.1X</strong></td><td>Device certificate</td><td>Host</td><td>Certificate, session</td><td>Only with MACsec</td><td>Medium to high</td><td>Companies with managed switches</td></tr>
+<tr><td><strong>Kubernetes policy</strong></td><td>Pod label, service account</td><td>Pod</td><td>With the pod</td><td>Optional</td><td>Medium</td><td>Teams already on Kubernetes</td></tr>
+<tr><td><strong>Service mesh</strong></td><td>Workload certificate</td><td>Pod, service account</td><td>Short, automatic</td><td>Mutual TLS</td><td>High</td><td>Platform teams</td></tr>
+<tr><td><strong>Mesh VPN</strong></td><td>Node key or certificate, tag</td><td>Node</td><td>Depends on the product</td><td>Yes</td><td>Low to medium</td><td>Small teams, several locations</td></tr>
+</tbody>
+</table>
+</div>
+<p>Research Note: the effort and best-fit ratings in this table are this book’s own assessment. They are not taken from a published comparison.</p>
+<h4 id="rules-for-agent-workloads"><a class="header" href="#rules-for-agent-workloads">Rules for agent workloads</a></h4>
+<ol>
+<li><strong>Enforce outside the sandbox.</strong> An agent with a shell can change routes, environment variables and local firewall rules. The <a href="#role-management-and-access-control">enforcement point</a> belongs on the hypervisor, the node kernel, a gateway or the target. Istio’s documentation gives a concrete example: a pod can <a href="https://istio.io/latest/docs/ops/best-practices/security/">bypass its own sidecar</a>, so the sidecar alone does not secure outbound traffic.</li>
+<li><strong>Enroll without a stored secret where possible.</strong> A reusable enrollment key is a shared static credential again. <a href="#identity-provisioning-and-standards">Workload identity federation</a> avoids it, if the product supports it.</li>
+<li><strong>Let the identity expire.</strong> Machine nodes are often exempt from expiry by default. Use ephemeral nodes or short-lived certificates.</li>
+<li><strong>Require both identities to match.</strong> The connection must come from the expected agent node, <em>and</em> the request must carry a token that names the human and the permitted scope. A token stolen from the sandbox is then useless from any other node. <a href="https://next.redhat.com/2026/06/10/wiring-zero-trust-identity-for-ai-agents-spiffe-token-exchange-and-kagenti/">Red Hat</a> demonstrates the pattern with mutual TLS for the service and a JWT for the user: “a compromised service can’t forge the JWT, and a stolen JWT can’t bypass mTLS”.</li>
+</ol>
+<pre class="mermaid">flowchart LR
+    subgraph N["Node: one agent per sandbox"]
+        A["Agent"]
+    end
+    A --&gt;|"connection + user-bound token"| E{"Network enforcement&lt;br/&gt;(outside the sandbox)&lt;br/&gt;may this node reach&lt;br/&gt;this service?"}
+    E --&gt;|"no"| X["Dropped and logged"]
+    E --&gt;|"yes"| S{"Target service&lt;br/&gt;is the token valid for&lt;br/&gt;this agent AND this human?"}
+    S --&gt;|"no"| R["Rejected"]
+    S --&gt;|"yes"| OK["Action executed,&lt;br/&gt;both identities logged"]
+</pre>
+
+<p>The last rule also closes the gap that the network layer leaves open. A connection usually represents a machine <em>or</em> a user, never an agent acting for a user, so the <a href="#the-agent-and-its-principal-are-two-subjects">second subject</a> has to travel in the token. Cloudflare states this limit openly for its own product: when a local coding agent reaches an internal service, “Gateway sees your device identity but not the agent’s” (<a href="https://blog.cloudflare.com/mesh/">Cloudflare Mesh</a>). Matching both identities still does not stop an injected agent that misuses its valid identity and valid token from its own node. Narrow scopes and approval gates remain necessary.</p>
+<h4 id="when-the-extra-layer-is-worth-it"><a class="header" href="#when-the-extra-layer-is-worth-it">When the extra layer is worth it</a></h4>
+<p>Sandbox platforms such as <a href="#sandbox-tools-eclipse-enclave-and-comparable-tools">OpenSandbox</a> already provide an egress policy per sandbox and inject credentials from outside. Whether a further network layer adds anything depends on where the agents run:</p>
+<ul>
+<li><strong>Worth it</strong> if agents run in several environments (a cluster, CI runners, workstations, an on-premise server) and need one policy across all of them, if they must reach private services in another network without exposing those services publicly, or if an internal service must distinguish one agent from another.</li>
+<li><strong>Mostly redundant</strong> if all sandboxes and the services they call run in one cluster. The platform’s egress policy, Kubernetes network policies and service-account tokens already cover that case, and an overlay would be a second policy system to maintain.</li>
+<li><strong>Not needed</strong> for a single developer whose agents run on one workstation behind an egress proxy.</li>
+</ul>
+<p>If you combine a mesh VPN with a sandbox, the placement of the VPN client matters. <em>Inside</em> the sandbox, the node key sits within the agent’s reach, and the encrypted tunnel hides the real destinations from the egress proxy. The VPN’s access rules then become the only egress control for that traffic. <em>Outside</em> the sandbox, on the host or a gateway, the key is safe and the egress policy stays effective, but all sandboxes behind one client share one identity. The clean solution is one client per sandbox, running outside it. For the same reason, a sandbox’s egress allow-list should not include the relay and control servers of VPN products the agent is not supposed to use.</p>
+<p>Research Note: no source was found that documents a mesh VPN bypassing the egress proxy of an agent sandbox, or the combination of OpenSandbox with a mesh VPN. Both follow from how the tools work: overlay relays forward traffic they <a href="https://docs.netbird.io/about-netbird/how-netbird-works">cannot decrypt</a>, and clients can run <a href="https://tailscale.com/kb/1112/userspace-networking">without a TUN device</a>.</p>
+<h4 id="on-premise-solutions"><a class="header" href="#on-premise-solutions">On-premise solutions</a></h4>
+<p><strong>FOSS.</strong> The network components are mature and permissively licensed or GPL. The overlays and access proxies need a closer look at their licences:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Category</th><th>Solutions</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>802.1X and firewall</strong></td><td><a href="https://github.com/FreeRADIUS/freeradius-server">FreeRADIUS</a>, <a href="https://www.packetfence.org/">PacketFence</a>, <a href="https://github.com/opnsense/core">OPNsense</a></td><td>FreeRADIUS is the RADIUS server; PacketFence is a complete network access control suite; OPNsense routes and filters between VLANs</td></tr>
+<tr><td><strong>SDN</strong></td><td><a href="https://www.openvswitch.org/">Open vSwitch</a> with <a href="https://www.ovn.org/en/releases/">OVN</a>, <a href="https://github.com/cilium/cilium">Cilium</a>, <a href="https://github.com/projectcalico/calico">Calico</a></td><td>OVN serves VMs, Cilium and Calico serve Kubernetes. For Proxmox’s built-in SDN see <a href="#sdn">Self-Hosted Sandboxes with Proxmox</a></td></tr>
+<tr><td><strong>Service mesh</strong></td><td><a href="https://github.com/istio/istio">Istio</a>, <a href="https://github.com/linkerd/linkerd2">Linkerd</a></td><td>The Linkerd project itself publishes only edge releases</td></tr>
+<tr><td><strong>Overlay, fully open</strong></td><td><a href="https://github.com/openziti/ziti">OpenZiti</a>, <a href="https://github.com/slackhq/nebula">Nebula</a>, <a href="https://github.com/juanfont/headscale">Headscale</a></td><td>OpenZiti can enroll nodes with <a href="https://netfoundry.io/docs/openziti/active/learn/core-concepts/security/authentication/external-jwt-signers">tokens from an external OIDC issuer</a>. Nebula signs groups into expiring certificates from your own CA. Headscale is a self-hosted control server for Tailscale clients</td></tr>
+<tr><td><strong>Overlay, open core</strong></td><td><a href="https://github.com/netbirdio/netbird">NetBird</a></td><td>Server parts are AGPLv3. Self-hosted <a href="https://docs.netbird.io/about-netbird/self-hosted-vs-cloud">traffic event logging</a> needs a commercial licence, which weakens the audit function. <a href="https://docs.netbird.io/agent-network">Agent Network</a> (beta) keeps the LLM provider key on the server side</td></tr>
+<tr><td><strong>Identity-aware proxy</strong></td><td><a href="https://github.com/pomerium/pomerium">Pomerium</a>, <a href="https://github.com/gravitational/teleport">Teleport Community</a></td><td>Pomerium can proxy <a href="https://www.pomerium.com/docs/capabilities/mcp">MCP servers with policies per tool</a>, but service accounts are a paid feature. Teleport’s free binaries are <a href="https://goteleport.com/docs/feature-matrix/">limited</a> to companies with fewer than 100 employees and under 10 million USD revenue</td></tr>
+</tbody>
+</table>
+</div>
+<p>Two products that are often listed as open source are not, for a company that hosts them itself. The <a href="https://github.com/zerotier/ZeroTierOne">ZeroTier</a> controller is source-available for non-commercial use only, and <a href="https://github.com/hashicorp/boundary">HashiCorp Boundary</a> uses the Business Source License.</p>
+<p>Research Note: OpenZiti documents enrollment with external tokens as a general mechanism. No official guide for CI jobs or coding agents was found, so test it before planning around it. For Nebula, Headscale and NetBird, no enrollment of machines through OIDC was found in the documentation, which does not prove that it is missing.</p>
+<p><strong>Commercial.</strong> These products can be operated on premise:</p>
+<ul>
+<li><strong><a href="https://goteleport.com/docs/feature-matrix/">Teleport Enterprise</a></strong> issues short-lived certificates and includes an agent identity that is linked to a human owner. It is realistic for small teams as well as large ones.</li>
+<li><strong>NetFoundry</strong> is the commercial offering behind OpenZiti, with gateways for <a href="https://netfoundry.io/docs/mcp-gateway/intro">MCP</a> and <a href="https://netfoundry.io/docs/llm-gateway/intro">LLM</a> traffic.</li>
+<li><strong><a href="https://www.vmware.com/docs/vmw-vdefend-ds">VMware vDefend</a></strong> (Broadcom) enforces segmentation in the hypervisor, based on tags and VM attributes. It is an add-on to VMware Cloud Foundation and therefore mainly relevant for companies that already run it.</li>
+<li><strong>Cisco ISE</strong> assigns network access and security groups based on 802.1X identities. Cisco’s agent-specific functions, announced in <a href="https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2026/m03/cisco-reimagines-security-for-the-agentic-workforce.html">March 2026</a>, belong to its cloud services.</li>
+</ul>
+<p>Research Note: the evidence for commercial products consists mostly of vendor statements. Illumio, Akamai Guardicore, Zero Networks, Elisity and Tigera also advertise segmentation for AI agents, but it could not be confirmed that their agent features run fully on premise. Broadcom <a href="https://community.broadcom.com/blogs/michelle-plato/2026/09/02/agentic-zero-trust-and-threat-defense-new-vmware-v">announced</a> its “Agentic Zero Trust” functions in September 2026 as a plan. The description of Cisco ISE rests on search excerpts, because the product pages could not be read.</p>
+<h4 id="cloud-solutions"><a class="header" href="#cloud-solutions">Cloud solutions</a></h4>
+<p>In a cloud, the provider already knows each workload’s identity. The relevant question is whether its <em>network</em> controls can use that identity:</p>
+<ul>
+<li><strong>Google Cloud</strong> connects the two most completely. <a href="https://docs.cloud.google.com/iam/docs/agent-identity-overview">Agent Identity</a> gives each agent a SPIFFE-based identity with a certificate that is valid for 24 hours. <a href="https://docs.cloud.google.com/vpc-service-controls/docs/release-notes">VPC Service Controls</a>, which put a perimeter around Google APIs, have accepted agent identities in their rules since June 2026. <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview">Agent Gateway</a> blocks every connection that no IAM policy allows.</li>
+<li><strong>AWS</strong> evaluates IAM policies on the network path. <a href="https://docs.aws.amazon.com/vpc-lattice/latest/ug/auth-policies.html">VPC Lattice auth policies</a> decide per service which IAM principal may call it, and VPC endpoint policies do the same for AWS services. Security groups, by contrast, express membership only. A separate <a href="https://aws.amazon.com/blogs/security/aws-iam-now-gives-each-ai-agent-and-workload-its-own-identity-preview/">IAM identity per agent</a> is available as a preview.</li>
+<li><strong>Microsoft Azure</strong> has a strong agent identity in <a href="#integrating-agent-identity-into-an-enterprise-iam">Entra Agent ID</a>, but the link to network control is limited. <a href="https://learn.microsoft.com/en-us/entra/global-secure-access/concept-secure-web-ai-gateway-agents">Global Secure Access</a> filters the traffic of Copilot Studio agents with one baseline policy per tenant, not per agent.</li>
+<li><strong>Cloudflare</strong> is the most relevant provider-neutral service. <a href="https://blog.cloudflare.com/mesh/">Mesh</a> connects headless nodes, devices and Cloudflare Workers. Distinct identities for nodes and agents are an announced goal without a date.</li>
+</ul>
+<p>Research Note: several of these functions are new. AWS’s agent identity is a preview, and Agent Gateway is in preview or limited preview for Google Kubernetes Engine, Cloud Run and cross-cloud use. Check the current status before building on them.</p>
 <h3 id="identity-provisioning-and-standards"><a class="header" href="#identity-provisioning-and-standards">Identity Provisioning and Standards</a></h3>
 <p>Issuing an identity per agent only scales if creating, updating, and destroying those identities is automated and standardised. Four mechanisms matter, in rough order of maturity.</p>
 <p><strong>SCIM — provisioning and deprovisioning.</strong> The <strong>System for Cross-domain Identity Management</strong> (<a href="https://www.rfc-editor.org/rfc/rfc7643">RFC 7643</a> core schema, <a href="https://www.rfc-editor.org/rfc/rfc7644">RFC 7644</a> protocol, 2015) is the REST API an IdP uses to create and remove accounts in downstream applications automatically as people join, move, and leave. Extending it to agents is active standards work: <a href="https://datatracker.ietf.org/doc/draft-abbey-scim-agent-extension/"><code>draft-abbey-scim-agent-extension</code></a> (“SCIM Agents and Agentic Applications Extension”, first published October 2025) adds an <strong><code>Agent</code></strong> resource (the non-human workload — its identifier, capabilities, and operational boundaries) and an <strong><code>AgenticApplication</code></strong> resource (the platform that hosts and orchestrates agents). At IETF 125 (March 2026) the SCIM working group began <a href="https://datatracker.ietf.org/meeting/125/materials/slides-125-scim-scim-agentic-draft-progress-00">consolidating competing proposals</a> into one.</p>
 <p>Research Note: this SCIM agent extension is sometimes described as “the new IETF SCIM standard for agents”. That overstates its status. It is an individual Internet-Draft under active consolidation in the working group — carrying the standard disclaimer that it is “not endorsed by the IETF and has no formal standing in the IETF standards process” — not an adopted working-group document and not a published standard. The direction is real and several identity vendors are engaging with it; a conformant, shipped implementation is not yet.</p>
 <p><strong>OAuth for agents — Cross-App Access.</strong> Okta’s <a href="https://www.okta.com/newsroom/press-releases/okta-introduces-cross-app-access-to-help-secure-ai-agents-in-the/">Cross-App Access</a> (announced June 2025), formally the <em>Identity Assertion Authorization Grant</em>, is an OAuth extension for the case where an agent in one application needs to call a second application on the user’s behalf. The client exchanges a user-identity assertion at the IdP for an intermediate token (an <strong>ID-JAG</strong>), which the target application’s authorization server validates before issuing a short-lived, narrowly-scoped access token. The value is that every agent-to-app and app-to-app hop is visible to, and policy-controlled by, the central IdP rather than mediated by opaque stored tokens. It builds on two in-progress IETF drafts for cross-domain identity chaining.</p>
-<p><strong>Workload identity federation.</strong> Exchange a platform-native identity token — a GitHub Actions OIDC token, a Kubernetes service-account token, a cloud instance identity document — for a cloud credential, with no long-lived secret stored anywhere. This is already standard practice for CI and applies directly to agents running in those same environments.</p>
+<p><strong>Workload identity federation.</strong> Exchange a platform-native identity token — a GitHub Actions OIDC token, a Kubernetes service-account token, a cloud instance identity document — for a cloud credential, with no long-lived secret stored anywhere. This is already standard practice for CI and applies directly to agents running in those same environments. Some mesh VPNs accept the same tokens to enroll an agent as a network node (see <a href="#network-layer-agent-identity">Network-layer agent identity</a>).</p>
 <p><strong>SPIFFE / SPIRE.</strong> The <a href="https://spiffe.io/docs/latest/spire-about/spire-concepts/">SPIFFE</a> standard and its SPIRE reference implementation (both CNCF-graduated) give every workload a <strong>SPIFFE ID</strong> delivered as a short-lived <strong>SVID</strong> (an X.509 certificate or JWT). Before issuing one, SPIRE performs <em>node attestation</em> and <em>workload attestation</em> — checking properties such as the Kubernetes namespace, service account, and container image — so identity is bound to <em>what the workload is and where it runs</em> rather than to a shared secret. HashiCorp and others argue this is <a href="https://www.hashicorp.com/en/blog/spiffe-securing-the-identity-of-agentic-ai-and-non-human-actors">the right foundation for agent identity</a> precisely because agents are workloads that call other agents, tools, and model providers and need mutually-authenticated, secret-less identity between them.</p>
 <p><strong>Decentralised identifiers (DIDs).</strong> A research strand proposes <a href="https://arxiv.org/abs/2511.02841">W3C Decentralised Identifiers and Verifiable Credentials</a> as an identity substrate for <strong>agent-to-agent trust across organisational boundaries</strong>, where no single IdP spans both parties: each agent controls a DID and presents third-party-issued credentials at the start of an interaction.</p>
 <p>Research Note: DID/VC-for-agents is genuine, active work (conference papers, draft DID methods, standards-body positioning) but has no production adoption as of late 2026. The “public blockchain / distributed ledger” framing specifically is weak — the serious proposals use DIDs, and the common DID methods (<code>did:web</code>, <code>did:key</code>) require no ledger at all. For an enterprise setting the honest summary is: SCIM, OAuth, and workload identity federation are where real deployments are; DIDs are a plausible future for cross-organisation agent trust, not current practice.</p>
@@ -2756,7 +2866,9 @@ Software factories whose agents transact, authenticate, and record work via a pu
 <li><a href="#splunk">Splunk</a><br>
 Cisco’s September 2026 Splunk AI announcements — self-hosted AI infrastructure, MCP-based coding-agent access, agent cost/behavior observability, and an “agentic SOC” — compared against this book’s existing MCP, agent-identity, and autonomy-level concepts.</li>
 <li><a href="#self-hosted-sandboxes-with-proxmox">Self-Hosted Sandboxes with Proxmox</a><br>
-Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent, gVisor, nested micro-VM tools, and LXC compared for isolation, performance and egress control.</li>
+Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent, gVisor, nested micro-VM tools, and LXC compared for isolation, performance and egress control, and when a dedicated bare-metal micro-VM fleet is the better choice.</li>
+<li><a href="#agent-identity-with-tailscale">Agent Identity with Tailscale</a><br>
+Giving each agent its own identity and access rules in a small team’s network with a mesh VPN — keyless enrollment from CI, tags and grants, identity-aware internal services, limits, pricing, and Headscale as the self-hosted alternative.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="ai-driven-codebase-rewrites"><a class="header" href="#ai-driven-codebase-rewrites">AI driven codebase rewrites</a></h1>
@@ -3047,7 +3159,7 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="self-hosted-sandboxes-with-proxmox"><a class="header" href="#self-hosted-sandboxes-with-proxmox">Self-Hosted Sandboxes with Proxmox</a></h1>
 <p><a href="#sandbox-tools-eclipse-enclave-and-comparable-tools">Security § Sandbox tools</a> and <a href="#agent-sandboxing">Local Models § Agent sandboxing</a> describe the sandbox tools for coding agents and the isolation spectrum they sit on: in-process syscall restriction → shared-kernel container → user-space kernel (gVisor) → micro-VM per agent. Those chapters assume a developer workstation, a Kubernetes cluster or a hosted service. Many teams and home labs, however, already run their on-premise compute on <strong>Proxmox VE</strong>, an open-source virtualization platform based on Debian that manages KVM/QEMU virtual machines and LXC containers through one web UI and REST API.</p>
-<p>This chapter answers one question: <strong>which sandbox setups work well on Proxmox and give good performance together with strong isolation?</strong> The short answer is that Proxmox’s own VM is already a strong sandbox, and that the popular micro-VM tools need <em>nested virtualization</em> inside a Proxmox VM — which costs performance on some workloads and, since July 2026, is a documented attack surface for the Proxmox host. The sections below explain the building blocks, the nested-virtualization trade-off, five setup options in order of recommendation, and how to build egress control and credential isolation with Proxmox’s own firewall and SDN.</p>
+<p>This chapter answers one question: <strong>which sandbox setups work well on Proxmox and give good performance together with strong isolation?</strong> The short answer is that Proxmox’s own VM is already a strong sandbox, and that the popular micro-VM tools need <em>nested virtualization</em> inside a Proxmox VM — which costs performance on some workloads and, since July 2026, is a documented attack surface for the Proxmox host. The sections below explain the building blocks, the nested-virtualization trade-off, five setup options in order of recommendation, and how to build egress control and credential isolation with Proxmox’s own firewall and SDN. If you do not run Proxmox yet and plan hardware only for agent sandboxes, read <a href="#proxmox-or-a-dedicated-micro-vm-fleet">Proxmox or a dedicated micro-VM fleet?</a> first.</p>
 <p>The threat model is the one from <a href="#the-threat-model-is-exfiltration-not-kernel-escape">Security § The threat model is exfiltration, not kernel escape</a>: for a human-reviewed agent, egress control and keeping credentials out of the sandbox matter more than the isolation level. The stronger isolation options become important when agents run unattended, especially against a local model without provider-side moderation.</p>
 <h2 id="proxmox-ve-building-blocks"><a class="header" href="#proxmox-ve-building-blocks">Proxmox VE building blocks</a></h2>
 <p>Proxmox VE offers two kinds of guests, and they give very different isolation:</p>
@@ -3104,7 +3216,7 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <li><strong>Memory-management-heavy, concurrent work</strong> can be much slower. The same PVM paper, which measured Kata-like secure containers running nested, found that frequent page-table updates and simultaneous memory accesses caused a slowdown “reaching up to two orders of magnitude”.</li>
 </ul>
 <p>Typical coding-agent work — compilers, package installs and test runners that fork many short-lived processes — is closer to the second case than the first.</p>
-<p>Research Note: no current benchmark of nested virtualization on Proxmox or on modern x86 hardware was found. The figures above come from a 2010 paper, a 2023 paper measured in Alibaba’s cloud, and older or Arm-specific vendor examples (see the raw research). The direction — small cost for CPU-bound work, large cost for memory-intensive concurrent work — is consistent across them; no single number should be taken as the overhead of a Proxmox setup. Measure on your own hardware before committing to a nested design.</p>
+<p>Research Note: no current benchmark of memory-heavy or build workloads under nested virtualization on Proxmox was found. One experimental project measured only start-up: a restored Firecracker snapshot answered its first command in 29 ms inside a Proxmox VM and in 20 ms on bare metal (<a href="https://github.com/kjj6198/agent-sandbox">kjj6198/agent-sandbox</a>, single source). The figures above come from a 2010 paper, a 2023 paper measured in Alibaba’s cloud, and older or Arm-specific vendor examples (see the raw research). The direction — small cost for CPU-bound work, large cost for memory-intensive concurrent work — is consistent across them; no single number should be taken as the overhead of a Proxmox setup. Measure on your own hardware before committing to a nested design.</p>
 <h3 id="security-cost-januscape-and-zapscape"><a class="header" href="#security-cost-januscape-and-zapscape">Security cost: Januscape and Zapscape</a></h3>
 <p>Nested virtualization forces KVM onto its <em>shadow MMU</em> code path, even on hosts with hardware-assisted paging. In 2026 two guest-to-host escapes were published in exactly that code path:</p>
 <ul>
@@ -3154,15 +3266,15 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 </table>
 </div>
 <p>E2B’s self-hosting story changed recently: the <code>e2b-dev/infra</code> repository now redirects to <code>e2b-dev/runtime</code>, and the new <strong>E2B Embed</strong> package runs the complete stack on one Linux host via Docker Compose. A Proxmox VM with nesting, Ubuntu 24.04 and enough RAM meets its documented requirements.</p>
-<p>What these tools add over Option 1 is millisecond start-up, small per-sandbox overhead and, for Matchlock, E2B and OpenSandbox, built-in egress policies and credential injection. What they cost is the nested-virtualization overhead and attack surface described above. If you choose this option:</p>
+<p>What these tools add over Option 1 is faster start-up (milliseconds for the Firecracker- and libkrun-based tools, seconds for a Kata pod), small per-sandbox overhead and, for Matchlock, E2B and OpenSandbox, built-in egress policies and credential injection. What they cost is the nested-virtualization overhead and attack surface described above. If you choose this option:</p>
 <ul>
 <li>Use a <strong>dedicated</strong> Proxmox node or at least a dedicated VM for agents, and enable nesting only for that VM, preferably with the <code>nested-virt</code> flag instead of CPU type <code>host</code>.</li>
 <li>Run a Proxmox kernel that contains the Januscape fix (July 2026 or later), and track Zapscape.</li>
 <li>Expect slower builds and test runs than the bare-metal figures suggest, and accept that the VM cannot be live-migrated.</li>
 </ul>
-<p>Research Note: no report was found of Matchlock, Docker Sandboxes, microsandbox, Kata or E2B Embed actually running inside a Proxmox VM. The combinations above should work according to each tool’s documented requirements, but they have not been reported. Kata’s own CI has historically run on nested VMs in the cloud, and Firecracker and Cloud Hypervisor have been run as nested hypervisors by public playground and cloud providers, which supports the general feasibility.</p>
+<p>Research Note: two single-source reports show micro-VMs running inside a Proxmox VM. One benchmark ran Kata 4.3.1 with QEMU on k3s: a pod took 4.76 s to become ready and used about 180 MiB when idle; its author advises treating the figures “as a ranking, not bare-metal values” (<a href="https://computingforgeeks.com/gvisor-vs-kata-containers-vs-runc/">computingforgeeks</a>). The experimental Firecracker project <a href="https://github.com/kjj6198/agent-sandbox">kjj6198/agent-sandbox</a> was also measured in a Proxmox VM. No such report was found for Matchlock, Docker Sandboxes, microsandbox, E2B Embed or OpenSandbox; they should work according to their documented requirements. Kata’s own CI has historically run on nested VMs in the cloud, and Firecracker and Cloud Hypervisor have been run as nested hypervisors by public playground and cloud providers, which supports the general feasibility.</p>
 <h2 id="option-4-micro-vms-next-to-proxmox-on-the-host"><a class="header" href="#option-4-micro-vms-next-to-proxmox-on-the-host">Option 4: Micro-VMs next to Proxmox on the host</a></h2>
-<p>Running a micro-VM tool directly on the Proxmox host (or on a separate bare-metal node) avoids nesting entirely and follows Firecracker’s bare-metal recommendation. Two community projects do this:</p>
+<p>Running a micro-VM tool directly on the Proxmox host (or on a separate bare-metal node) avoids nesting entirely and follows Firecracker’s bare-metal recommendation. For several dedicated nodes, see <a href="#proxmox-or-a-dedicated-micro-vm-fleet">Proxmox or a dedicated micro-VM fleet?</a>. On the Proxmox host itself, two community projects do this:</p>
 <ul>
 <li><strong>pve-microvm</strong> patches Proxmox’s <code>qemu-server</code> so that <code>machine: microvm</code> uses QEMU’s minimal <em>microvm</em> machine type. These micro-VMs appear in the Proxmox web UI and work with Proxmox storage, firewall, <code>qm</code>, <code>vzdump</code> and snapshots, and they can boot Firecracker root filesystem images. The author built it for agent sandboxes. The project calls itself “highly experimental” and answers “Can I use this in production?” with “Not yet”. Every <code>qemu-server</code> upgrade can break the patch.</li>
 <li><strong>firecracker-farm</strong> installs Firecracker and its jailer on a KVM host and attaches micro-VMs to a Proxmox bridge. Proxmox has “no awareness of Firecracker processes”, and its network isolation features are listed as planned, not implemented.</li>
@@ -3218,6 +3330,64 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <p>The proxy role can be filled by the egress components of the existing sandbox tools — for example the host-side proxies of Matchlock or Sandcat, E2B’s per-sandbox egress firewall, or OpenSandbox’s Credential Vault — or by a general-purpose proxy such as mitmproxy. Two other credential patterns exist on Proxmox: the zero-NIC design from Option 1, where a relay outside the VM makes every API call, and short-lived per-VM credentials minted by the orchestrator (AgentLab mints single-use Tailscale keys per VM).</p>
 <p>The limits from <a href="#where-the-container-does-not-help">Security § Where the container does not help</a> still apply: allow-listed hosts remain an exfiltration channel, and the agent can still <em>use</em> an injected credential against its approved host.</p>
 <p>Research Note: no published design of a Proxmox egress-proxy VM as the only route out of an agent network was found. Each building block (simple zone, SNAT, Isolate Ports, VNet forward rules, dedicated VRF) is documented by Proxmox, but the combination described here is a synthesis and has not been reported as tested. The default values of the per-VM <code>policy_in</code>/<code>policy_out</code> settings could not be verified from the Proxmox documentation, which is why setting them explicitly is recommended above.</p>
+<h2 id="proxmox-or-a-dedicated-micro-vm-fleet"><a class="header" href="#proxmox-or-a-dedicated-micro-vm-fleet">Proxmox or a dedicated micro-VM fleet?</a></h2>
+<p>The options above assume that Proxmox is already in place. If you buy or free up hardware only for agent sandboxes, there is an alternative: run a sandbox platform directly on several bare-metal machines, without Proxmox. Micro-VMs then use the host’s <code>/dev/kvm</code> directly, so the nested-virtualization cost and attack surface disappear.</p>
+<p><strong>OpenSandbox</strong> is the main open-source candidate. It was the only actively maintained open-source platform found that runs agent sandboxes across several machines <em>and</em> has egress control and credential injection built in. The other tools each lack one part:</p>
+<ul>
+<li><strong>E2B Embed</strong> is “one machine, by design” (<a href="https://github.com/e2b-dev/runtime/blob/main/embed/README.md">E2B Embed</a>). Larger E2B installations go through its commercial offers.</li>
+<li><strong>Matchlock</strong> and <strong>microsandbox</strong> describe only single-host use.</li>
+<li><strong>Kata Containers</strong> and the Kubernetes project <a href="https://github.com/kubernetes-sigs/agent-sandbox"><code>agent-sandbox</code></a> run on many nodes, but you add egress policy and credential injection yourself.</li>
+</ul>
+<h3 id="what-opensandbox-requires"><a class="header" href="#what-opensandbox-requires">What OpenSandbox requires</a></h3>
+<ul>
+<li><strong>Kubernetes for more than one machine.</strong> The documentation describes Docker mode as “single-host development and testing” (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/index.md">architecture</a>). Multi-tenancy and the native Firecracker backend, called <em>Fast Sandbox</em>, also need Kubernetes.</li>
+<li><strong>Prepared nodes.</strong> Fast Sandbox needs Linux 5.10 or later, <code>/dev/kvm</code>, cgroup v2 and an XFS file system with reflink support. Pausing and resuming with full memory also needs identical CPU models within a pool (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/fast-sandbox/firecracker.md">node requirements</a>).</li>
+<li><strong>The right runtime.</strong> Sandboxes that use gVisor cannot use OpenSandbox’s egress policy or Credential Vault (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md">runtime matrix</a>). Because egress control is the most important control in this book’s threat model, use Kata or Fast Sandbox instead.</li>
+<li><strong>Tolerance for a young project.</strong> OpenSandbox was published in March 2026 and releases often. Its server runs as a single replica: “General multi-replica Server HA is not yet supported” (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/deployment/index.md">deployment</a>). The README also states a “signing and provenance gap” in current releases.</li>
+</ul>
+<h3 id="comparison"><a class="header" href="#comparison">Comparison</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>Proxmox, one VM per agent</th><th>OpenSandbox on bare-metal Kubernetes</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Isolation boundary</strong></td><td>Own kernel; KVM + full QEMU device model</td><td>Own kernel; KVM + Firecracker (minimal device model), or Kata</td></tr>
+<tr><td><strong>Nested virtualization</strong></td><td>No</td><td>No</td></tr>
+<tr><td><strong>Start-up</strong></td><td>Seconds to tens of seconds</td><td>About 65 ms with pre-warmed pools (Fast Sandbox, self-reported); seconds for a Kata pod</td></tr>
+<tr><td><strong>Memory overhead per sandbox</strong></td><td>A full guest OS in reserved RAM</td><td>About 10 MiB (Fast Sandbox, self-reported); about 180 MiB (Kata with QEMU, measured nested)</td></tr>
+<tr><td><strong>Guest systems</strong></td><td>Any OS, including Windows and desktops; GPU passthrough</td><td>Linux; GPU passthrough with Kata on QEMU, not with Kata on Firecracker</td></tr>
+<tr><td><strong>Egress and credentials</strong></td><td>Built from firewall, SDN and a proxy VM</td><td>Built in: egress policy per sandbox, Credential Vault</td></tr>
+<tr><td><strong>Interface for the agent harness</strong></td><td>VM-level REST API</td><td>Sandbox SDKs: create, execute, pause, snapshot</td></tr>
+<tr><td><strong>Node failure</strong></td><td>Cluster with built-in HA (three or more nodes)</td><td>Running micro-VMs on the node go offline; paused checkpoints resume on other nodes</td></tr>
+<tr><td><strong>Software to operate</strong></td><td>One product; about 3 years of support per major version</td><td>Kubernetes (about 1 year of patches per minor version), network plugin, VM runtime, OpenSandbox</td></tr>
+</tbody>
+</table>
+</div>
+<p>The isolation boundary is of the same kind on both sides: a separate kernel behind KVM. Firecracker’s smaller device model reduces the attack surface, but moving from a Proxmox VM to a micro-VM does not add a new boundary. Both designs also use only one level of virtualization, so there is no reason to expect a large difference in build or test speed for a single agent. What differs is <strong>start-up time, density and operational effort</strong>.</p>
+<p>Density on Proxmox can be improved with <strong>Kernel Samepage Merging (KSM)</strong>, which is on by default and merges identical memory pages across VMs. Proxmox warns that KSM “can expose VMs to side-channel attacks” (<a href="https://pve.proxmox.com/wiki/Kernel_Samepage_Merging_(KSM)">Proxmox wiki</a>). For VMs that run unattended agents, consider switching it off with <code>qm set &lt;vmid&gt; --allow-ksm 0</code>.</p>
+<p>Research Note: the OpenSandbox figures are the project’s own (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/benchmark/README.md">benchmark</a>). They were measured on two bare-metal servers with 192 vCPUs and about 755 GiB RAM each, with pre-warmed storage pools; about 2,000 sandboxes ran at the same time across both. The 65 ms is the time until the API confirms the creation, so it cannot be compared directly with the time until a Proxmox VM is ready. No benchmark was found that runs the same agent workload on both designs, and no neutral comparison of their operational effort. The statements on build speed and operational effort are inferences from the documentation of the components.</p>
+<h3 id="when-each-one-fits"><a class="header" href="#when-each-one-fits">When each one fits</a></h3>
+<p><strong>Stay with Proxmox</strong> (Option 1, optionally with Option 2) if one or more of these apply:</p>
+<ul>
+<li>The hardware also runs other workloads.</li>
+<li>Agents need a complete operating system, a desktop, Windows or a passed-through GPU.</li>
+<li>Agents run for hours or days, or people log in to their environments. Start-up time is then irrelevant, and snapshots and backups matter more.</li>
+<li>Only a handful of agents run at the same time.</li>
+<li>Nobody on the team operates Kubernetes. Learning it only to sandbox a few agents is out of proportion.</li>
+</ul>
+<p><strong>Build a dedicated micro-VM fleet</strong> if the sandboxes are a platform of their own:</p>
+<ul>
+<li>Many short-lived sandboxes are created, for example one per task, test run or evaluation.</li>
+<li>Hundreds of sandboxes run at the same time.</li>
+<li>An agent harness creates and controls sandboxes through an SDK.</li>
+<li>Several teams or customers share the installation.</li>
+</ul>
+<h3 id="combining-both"><a class="header" href="#combining-both">Combining both</a></h3>
+<ul>
+<li><strong>Split by machine.</strong> Keep long-lived and full-OS agents on Proxmox, and dedicate separate machines to short-lived sandboxes. To convert a Proxmox node, remove it from the cluster with <code>pvecm delnode</code> and reinstall it; Proxmox does not recommend separating a node without reinstalling. Reliable quorum needs at least three nodes, so a three-node cluster that gives one up needs an external vote (QDevice) (<a href="https://pve.proxmox.com/pve-docs/chapter-pvecm.html">Proxmox cluster manager</a>).</li>
+<li><strong>Kubernetes nodes as Proxmox VMs.</strong> With Kata or Fast Sandbox, this is Option 3 again, with the same nested-virtualization cost and attack surface. It is useful for trying out OpenSandbox before buying hardware, but not recommended for production.</li>
+</ul>
 <h2 id="choosing-an-option"><a class="header" href="#choosing-an-option">Choosing an option</a></h2>
 <div class="table-wrapper">
 <table>
@@ -3227,13 +3397,16 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <tbody>
 <tr><td><strong>1. VM per agent</strong> (linked clone)</td><td>Own kernel, KVM + full QEMU device model</td><td>No</td><td>Clone near-instant; seconds to tens of seconds to ready</td><td>Most RAM per agent; slowest start; best Proxmox integration</td></tr>
 <tr><td><strong>2. gVisor inside a VM</strong></td><td>User-space kernel inside a VM</td><td>No</td><td>Container-like</td><td>Syscall-heavy and small-file I/O slower</td></tr>
-<tr><td><strong>3. Micro-VM tool inside a VM</strong></td><td>Micro-VM inside a VM</td><td><strong>Yes</strong></td><td>Milliseconds (bare-metal figures; nested not measured)</td><td>Memory-heavy work can slow down sharply; host exposed to nested-KVM bugs; no live migration; not reported on Proxmox</td></tr>
+<tr><td><strong>3. Micro-VM tool inside a VM</strong></td><td>Micro-VM inside a VM</td><td><strong>Yes</strong></td><td>Milliseconds (Firecracker snapshot) to seconds (Kata pod)</td><td>Memory-heavy work can slow down sharply; host exposed to nested-KVM bugs; no live migration; few reports on Proxmox</td></tr>
 <tr><td><strong>4. Micro-VMs beside Proxmox</strong></td><td>Micro-VM on bare-metal KVM</td><td>No</td><td>Milliseconds to seconds</td><td>Outside Proxmox management or patches Proxmox internals; experimental</td></tr>
 <tr><td><strong>5. LXC per agent</strong></td><td>Shared host kernel</td><td>No</td><td>Fastest</td><td>Hypervisor kernel is the boundary; Docker in LXC discouraged and breaks on upgrades</td></tr>
 </tbody>
 </table>
 </div>
 <pre class="mermaid">flowchart TD
+    H{"Hardware only for sandboxes,&lt;br/&gt;many short-lived or SDK-driven,&lt;br/&gt;and Kubernetes skills?"} --&gt;|yes| K["Dedicated micro-VM fleet:&lt;br/&gt;OpenSandbox on bare-metal&lt;br/&gt;Kubernetes, no Proxmox"]
+    H --&gt;|no| S
+    K --&gt; EK["Always: default-deny egress policy&lt;br/&gt;+ Credential Vault"]
     S{"Does a human review&lt;br/&gt;every agent action?"} --&gt;|yes| L["Option 5: LXC or Option 1&lt;br/&gt;+ egress allow-list"]
     S --&gt;|"no (unattended)"| N{"Need many short-lived&lt;br/&gt;sandboxes per host?"}
     N --&gt;|no| V["Option 1: VM per agent&lt;br/&gt;(linked clone, no nesting)"]
@@ -3245,6 +3418,154 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 </pre>
 
 <p>For most Proxmox setups running unattended agents, the recommended default is <strong>Option 1</strong>: one VM per agent, linked-cloned from a template, with nesting off, the nftables firewall dropping all outbound traffic except to an egress proxy VM, and credentials held only by that proxy. It gives a full kernel boundary, uses only supported Proxmox features, and avoids the nested-virtualization attack surface. Add <strong>Option 2</strong> inside the VM when you need more sandboxes per VM or a second boundary. Choose <strong>Option 3</strong> only when micro-VM start-up and density matter more than the nested-virtualization risk, and then only on a dedicated, patched node.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="agent-identity-with-tailscale"><a class="header" href="#agent-identity-with-tailscale">Agent Identity with Tailscale</a></h1>
+<p><a href="#network-layer-agent-identity">Security § Network-layer agent identity</a> explains how a network layer can decide which services an agent may reach, independently of the tokens the agent holds. This chapter applies that idea with one product. <strong>Tailscale</strong> is a mesh VPN based on WireGuard with a hosted control plane. Its private network, the <strong>tailnet</strong>, connects laptops, servers, CI runners and sandboxes under one access policy.</p>
+<p>Tailscale is a realistic option for small teams and small to mid-size companies, because it needs no network hardware, no Kubernetes cluster and no identity infrastructure of its own. It covers one half of the problem: it identifies <em>the agent</em> and limits <em>what that agent can reach</em>. It does not identify the human the agent works for, and it does not control what the agent does at GitHub or in a cloud account. The token-based measures from <a href="#integrating-agent-identity-in-a-small-company">Integrating agent identity in a small company</a> remain necessary.</p>
+<h2 id="one-tag-per-agent"><a class="header" href="#one-tag-per-agent">One tag per agent</a></h2>
+<p>A device in a tailnet belongs either to a user or to one or more <strong>tags</strong>. Tailscale describes <a href="https://tailscale.com/kb/1068/tags">tags</a> as “essentially service accounts, but with more flexibility”. They are its form of <a href="#agent-identity">non-human identity</a>.</p>
+<p>Two rules follow for agents:</p>
+<ul>
+<li><strong>Use one tag per agent role</strong>, for example <code>tag:agent-pr-review</code> and <code>tag:agent-deploy</code>. A single <code>tag:agent</code> for everything would be a shared service account again.</li>
+<li><strong>Restrict who may assign the tag.</strong> The <code>tagOwners</code> section of the policy file controls this. It determines who can create a node with that agent’s permissions.</li>
+</ul>
+<p>Tagging a device <em>removes</em> its user identity. This has consequences for delegation, described in <a href="#limits">Limits</a>.</p>
+<h2 id="joining-without-a-stored-secret"><a class="header" href="#joining-without-a-stored-secret">Joining without a stored secret</a></h2>
+<p>An agent’s node must join the tailnet without an interactive login. Three methods are available:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Method</th><th>Stored secret</th><th>Suitable for</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Workload identity federation</strong></td><td>None</td><td>CI jobs and cloud workloads whose platform issues OIDC tokens</td></tr>
+<tr><td><strong>OAuth client</strong> that creates auth keys</td><td>Client secret, which never expires</td><td>An orchestrator that starts sandboxes on your own server</td></tr>
+<tr><td><strong>Auth key</strong> created by hand</td><td>The key, valid for up to 90 days</td><td>Experiments</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="https://tailscale.com/docs/features/workload-identity-federation">Workload identity federation</a> has been <a href="https://tailscale.com/blog/workload-identity-ga">generally available</a> on all plans since February 2026. It accepts OIDC tokens from GitHub Actions, AWS, Google Cloud, Azure and any other issuer that is publicly accessible. An agent in GitHub Actions therefore joins with the same kind of token that the <a href="#identity-provisioning-and-standards">Security chapter</a> recommends for cloud access:</p>
+<pre><code class="language-yaml">permissions:
+  id-token: write   # lets the job request an OIDC token from GitHub
+
+steps:
+  - name: Join the tailnet
+    uses: tailscale/github-action@v4
+    with:
+      oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      audience: ${{ secrets.TS_AUDIENCE }}
+      tags: tag:agent-pr-review
+</code></pre>
+<p>The two values are identifiers, not credentials. Tailscale checks the token’s issuer and subject against a <em>federated identity</em> that you configure once, and that identity also fixes the permitted tags. Restrict the subject to the repository and branch that may run the agent. The <a href="https://tailscale.com/kb/1276/tailscale-github-action">GitHub Action</a> creates an ephemeral node and logs it out when the workflow ends.</p>
+<p>Outside GitHub Actions, the Tailscale client accepts the token directly:</p>
+<pre><code class="language-bash">tailscale up --client-id="${CLIENT_ID}" --id-token="${IDENTITY_TOKEN}" \
+  --advertise-tags=tag:agent-pr-review
+</code></pre>
+<p>Sandboxes on your own server often have no OIDC issuer that Tailscale can reach. In that case, let the orchestrator hold an <a href="https://tailscale.com/kb/1215/oauth-clients">OAuth client</a> and create one <strong>single-use, ephemeral, tagged</strong> key per sandbox. The client secret stays with the orchestrator and never enters a sandbox.</p>
+<h2 id="limiting-what-each-agent-can-reach"><a class="header" href="#limiting-what-each-agent-can-reach">Limiting what each agent can reach</a></h2>
+<p>Access rules are written as <a href="https://tailscale.com/kb/1324/grants">grants</a> in one policy file. Once you replace the initial allow-all rule, everything that no grant permits is blocked. The following example lets the review agent reach one internal API and nothing else:</p>
+<pre><code class="language-json">{
+  "groups": { "group:platform": ["alice@example.com"] },
+  "tagOwners": {
+    "tag:agent-pr-review": ["group:platform"],
+    "tag:internal-api":    ["group:platform"],
+    "tag:prod-db":         ["group:platform"]
+  },
+  "grants": [
+    {
+      "src": ["tag:agent-pr-review"],
+      "dst": ["tag:internal-api"],
+      "ip":  ["tcp:443"],
+      "app": { "example.com/cap/internal-api": [{ "actions": ["read"] }] }
+    }
+  ],
+  "tests": [
+    {
+      "src":    "tag:agent-pr-review",
+      "accept": ["tag:internal-api:443"],
+      "deny":   ["tag:prod-db:5432"]
+    }
+  ]
+}
+</code></pre>
+<ul>
+<li><strong><code>ip</code></strong> sets the reachable protocol and port.</li>
+<li><strong><code>app</code></strong> carries <a href="#letting-internal-services-recognize-the-agent">application permissions</a> for the target service.</li>
+<li><strong><code>tests</code></strong> works like a unit test for the policy. Tailscale <a href="https://tailscale.com/kb/1337/policy-syntax">rejects a policy change</a> that breaks a test, which is useful if agents or scripts may propose changes to the file.</li>
+</ul>
+<p>Instead of a tag, a grant can also point at a <a href="https://tailscale.com/kb/1552/tailscale-services">Tailscale Service</a>, a stable name such as <code>svc:internal-api</code>. The rule then stays valid when the service moves to another machine.</p>
+<p>Agents cannot reach back into developer machines over <a href="https://tailscale.com/kb/1193/tailscale-ssh">Tailscale SSH</a>, because a tagged node can never open a Tailscale SSH session to a user-owned device. A regular SSH server on such a machine is governed by the grants like any other service. In the other direction, <em>check mode</em> can force developers to re-authenticate before they open a session in an agent’s sandbox.</p>
+<p>Research Note: the policy above is an illustrative example assembled from the documented syntax. It has not been tested against a live tailnet.</p>
+<h2 id="letting-internal-services-recognize-the-agent"><a class="header" href="#letting-internal-services-recognize-the-agent">Letting internal services recognize the agent</a></h2>
+<p>A service inside the tailnet can ask its local Tailscale client who is calling (<em>WhoIs</em>). The answer contains the node, its user or tags, and the permissions from the <code>app</code> field of the matching grant. Because it comes from the control plane and not from the request, the caller cannot forge it.</p>
+<p>This allows the check recommended in the <a href="#rules-for-agent-workloads">Security chapter</a>: the service accepts a request only if the token is valid <strong>and</strong> the connection comes from the expected tag.</p>
+<pre class="mermaid">sequenceDiagram
+    participant A as Agent node&lt;br/&gt;tag:agent-pr-review
+    participant S as Internal service
+    participant T as Local Tailscale client&lt;br/&gt;(on the service's host)
+    A-&gt;&gt;S: request + token (agent acts for Alice)
+    Note over A,S: the connection exists only if a grant allows it
+    S-&gt;&gt;T: WhoIs(caller address)
+    T-&gt;&gt;S: tag:agent-pr-review, actions: read
+    S-&gt;&gt;S: tag expected? token valid? action permitted by both?
+    S-&gt;&gt;A: result, logged with agent and human
+</pre>
+
+<p>The permissions in the <code>app</code> field are called <a href="https://tailscale.com/kb/1537/grants-app-capabilities">app capabilities</a>. Tailscale only transports them; the service has to enforce them. In the terms of <a href="#role-management-and-access-control">Role Management and Access Control</a>, the policy file supplies the decision and the service is the enforcement point. A Tailscale engineer <a href="https://tailscale.com/blog/model-for-mcp-connectivity-lee-briggs">uses this for MCP servers</a>: the grant lists the tools a caller may use, and the server offers only those. Standard software such as PostgreSQL does not read app capabilities. For it, Tailscale controls only whether a connection is possible.</p>
+<p><strong>A common mistake:</strong> <a href="https://tailscale.com/kb/1312/serve"><code>tailscale serve</code></a> adds headers such as <code>Tailscale-User-Login</code> to requests that it forwards to a web application. These headers “are not populated for traffic originating from tagged devices”. An application that relies on them does not recognize an agent. Use WhoIs, or start Serve with <code>--accept-app-caps</code>, which also forwards the granted app capabilities of tagged callers.</p>
+<h2 id="where-to-run-the-tailscale-client"><a class="header" href="#where-to-run-the-tailscale-client">Where to run the Tailscale client</a></h2>
+<p>Run the client <strong>outside</strong> the sandbox, with one client per sandbox. An agent that can read the node key holds the network identity itself, and traffic in the encrypted tunnel bypasses the sandbox’s egress proxy. The <a href="#when-the-extra-layer-is-worth-it">Security chapter</a> explains the reasons and alternatives.</p>
+<p>In GitHub Actions this separation does not exist: the agent and the Tailscale client run on the same runner. There, the short life of the node and a narrow grant are the main protection.</p>
+<h2 id="aperture-keeping-provider-keys-away-from-agents"><a class="header" href="#aperture-keeping-provider-keys-away-from-agents">Aperture: keeping provider keys away from agents</a></h2>
+<p><a href="https://tailscale.com/docs/aperture/how-aperture-works">Aperture</a> is Tailscale’s AI gateway, <a href="https://tailscale.com/blog/aperture-ga">generally available</a> since August 2026. It holds the API keys of the LLM providers and the credentials of connected MCP and HTTP services. Agents call the gateway without a key, and Aperture identifies them by their tailnet identity. For a tagged node, the caller name is built from its tags.</p>
+<p>This gives LLM and MCP traffic the <a href="#sandbox-tools-eclipse-enclave-and-comparable-tools">credentials-outside-the-sandbox</a> property without a separate proxy. It also provides quotas per user, agent or run, and hooks that can remove <a href="#privacy-gateways">personal data</a> before a request leaves the company. The drawback is concentration: all provider keys are held in one place.</p>
+<p>If your sandbox platform already injects credentials, Aperture mainly adds usage attribution and quotas.</p>
+<h2 id="privileged-access-management"><a class="header" href="#privileged-access-management">Privileged Access Management</a></h2>
+<p><a href="https://tailscale.com/blog/tailscale-pam-beta">Tailscale PAM</a> grants time-limited access after an approval in Slack and records sessions. It is a possible tool for the <a href="#role-management-and-access-control">just-in-time elevation</a> described in the Security chapter.</p>
+<p>Research Note: PAM has been in beta with a waitlist since August 2026. The announcement does not mention AI agents, so using it for agents is untested.</p>
+<h2 id="default-settings-to-change"><a class="header" href="#default-settings-to-change">Default settings to change</a></h2>
+<p>Four defaults work against the rule “one identity per agent, scoped narrowly, expiring soon”:</p>
+<ul>
+<li><strong>Tagged nodes do not expire.</strong> Key expiry is switched off when a device is tagged at its first login. Use ephemeral nodes for agents, or switch expiry on again for long-running agent hosts.</li>
+<li><strong>An expired auth key does not remove nodes.</strong> <a href="https://tailscale.com/kb/1085/auth-keys">Devices that joined with it</a> stay connected. To cut off an agent, delete its node.</li>
+<li><strong>Ephemeral nodes are removed with a delay</strong> of <a href="https://tailscale.com/kb/1111/ephemeral-nodes">30 to 60 minutes</a> after their last activity. Run <code>tailscale logout</code> at the end of a job, or start the client with <code>--state=mem:</code>, to remove the node immediately.</li>
+<li><strong>OAuth client secrets never expire.</strong> They stay valid even after their creator leaves the company. Prefer workload identity federation, and rotate the secrets you cannot avoid.</li>
+</ul>
+<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<ul>
+<li><strong>No link to the human.</strong> A node has a user <em>or</em> a tag. An agent on a developer’s laptop acts with that developer’s full network access; an agent on a tagged node has no connection to a person. The human must be named in an application token, such as a GitHub App user token. Tailscale’s own OIDC server <a href="https://tailscale.com/docs/features/tsidp">tsidp</a> offers token exchange, but is labelled experimental.</li>
+<li><strong>No control over public services.</strong> GitHub, AWS and other SaaS products see only the token the agent presents. <a href="https://tailscale.com/kb/1281/app-connectors">App connectors</a> can route such traffic through a fixed IP address, but add no identity. Aperture is the exception for the services connected to it.</li>
+<li><strong>Trust in the hosted control plane.</strong> Tailscale’s servers distribute the public keys and could in principle add a node. <a href="https://tailscale.com/kb/1226/tailnet-lock">Tailnet Lock</a> prevents this by requiring a signature from your own nodes. It cannot be combined with device approval, and auth keys for unattended nodes must be signed in advance.</li>
+</ul>
+<p>Research Note: the Tailnet Lock documentation lists only the Personal and Enterprise plans and does not mention OAuth clients or workload identity federation. Whether it works with the enrollment methods recommended above could not be confirmed. The same applies to tagged nodes requesting tokens from tsidp.</p>
+<h2 id="pricing"><a class="header" href="#pricing">Pricing</a></h2>
+<p>As of December 2026, the <a href="https://tailscale.com/pricing">list prices</a> are:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Plan</th><th>Price per user and month</th><th>Ephemeral minutes per month</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Personal</strong></td><td>Free, up to 6 users</td><td>1,000</td></tr>
+<tr><td><strong>Standard</strong></td><td>$8</td><td>1,000</td></tr>
+<tr><td><strong>Premium</strong></td><td>$18</td><td>10,000</td></tr>
+<tr><td><strong>Enterprise</strong></td><td>Custom</td><td>Custom</td></tr>
+</tbody>
+</table>
+</div>
+<p>Agents on tagged nodes do not occupy a user seat. The pricing page lists 50 tagged devices as included and $1 per month for each additional one. An ephemeral node uses the minute allowance instead, and counts as a normal tagged device once it is connected for more than four hours. 1,000 minutes correspond to about 100 agent runs of ten minutes. Tailscale states that it does not currently enforce these limits. Aperture and PAM are separate extensions without a published price.</p>
+<h2 id="headscale-the-self-hosted-alternative"><a class="header" href="#headscale-the-self-hosted-alternative">Headscale: the self-hosted alternative</a></h2>
+<p><a href="https://headscale.net/stable/about/features/">Headscale</a> is an independent open-source control server that works with the normal Tailscale clients. It removes the dependency on Tailscale’s control plane and the price per user. Tags, grants, ephemeral nodes and Tailscale SSH are available.</p>
+<p>The main disadvantage for agents is enrollment. Workload identity federation and OAuth clients are not documented, so nodes join with pre-authentication keys that you have to protect and rotate. App capabilities are documented only for some built-in functions, and Tailscale Services, Aperture and PAM are not part of it. If enrollment without a stored secret matters <em>and</em> the control plane must be self-hosted, compare OpenZiti in <a href="#on-premise-solutions">Security § On-premise solutions</a>.</p>
+<h2 id="recommended-starting-point"><a class="header" href="#recommended-starting-point">Recommended starting point</a></h2>
+<ol>
+<li>Define one tag per agent role and replace the allow-all rule with grants.</li>
+<li>Add <code>tests</code> that assert which systems agents must <em>not</em> reach, for example production databases.</li>
+<li>Let CI agents join through workload identity federation, as ephemeral nodes.</li>
+<li>Start one sandbox per agent, with the Tailscale client outside it.</li>
+<li>Keep using GitHub Apps and short-lived cloud credentials for everything outside the tailnet.</li>
+<li>In your own services, check the caller’s tag in addition to the token.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="glossary"><a class="header" href="#glossary">Glossary</a></h1>
 <h4 id="accessibility-tree-a11y-tree"><a class="header" href="#accessibility-tree-a11y-tree">Accessibility tree (a11y tree)</a></h4>
@@ -3265,6 +3586,10 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <p>the harness (system prompt, tool set, control loop, step budget) wrapped around a model to run a benchmark like SWE-bench, which only grades the resulting patch. The same model scores very differently across scaffolds (mini-SWE-agent, OpenHands, Claude Code), so a benchmark number is a property of <em>(model × scaffold × settings)</em>, not the model alone. See <a href="#benchmarks">Local Models § Benchmarks</a>.</p>
 <h4 id="aider-polyglot"><a class="header" href="#aider-polyglot">Aider polyglot</a></h4>
 <p>a benchmark of the 225 hardest Exercism exercises across six languages that scores both whether the model solves the problem (after one retry) and whether it emits a diff the harness can apply — i.e. it tests editing existing code, not just writing it. See <a href="#benchmarks">Local Models § Benchmarks</a>.</p>
+<h4 id="aperture"><a class="header" href="#aperture">Aperture</a></h4>
+<p>Tailscale’s AI gateway: it holds the API keys of LLM providers and connected MCP services, and identifies calling agents by their <a href="#tailnet">tailnet</a> identity instead of a key, so provider credentials never reach the agent. See <a href="#aperture-keeping-provider-keys-away-from-agents">Agent Identity with Tailscale § Aperture</a>.</p>
+<h4 id="app-capability"><a class="header" href="#app-capability">App capability</a></h4>
+<p>an application-specific permission, written as JSON in a Tailscale access rule (<em>grant</em>), that the receiving service reads from its local client and enforces itself — for example, the list of MCP tools a caller may use. See <a href="#letting-internal-services-recognize-the-agent">Agent Identity with Tailscale § Letting internal services recognize the agent</a>.</p>
 <h4 id="artificial-analysis"><a class="header" href="#artificial-analysis">Artificial Analysis</a></h4>
 <p>an independent benchmarking firm (artificialanalysis.ai) that runs its own evaluations into a composite Intelligence Index and, separately, independently measures output speed, latency and price for each hosted model endpoint across providers. See <a href="#benchmarks">Local Models § Benchmarks</a>.</p>
 <h4 id="attention-heads-multi-head-attention"><a class="header" href="#attention-heads-multi-head-attention">Attention heads (Multi-Head Attention)</a></h4>
@@ -3326,7 +3651,7 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <h4 id="data-classification-routing-1"><a class="header" href="#data-classification-routing-1">Data-classification routing</a></h4>
 <p>a hybrid routing rule that maps each request to a sensitivity tier from the files or repository it touches (path globs, a <code>CODEOWNERS</code>-style manifest, a git-remote allow-list) and lets that tier, not the task’s difficulty, decide local-only versus cloud-eligible. Governance expressed as routing. See <a href="#data-classification-routing">Hybrid Setups § Data-classification routing</a>.</p>
 <h4 id="daytona"><a class="header" href="#daytona">Daytona</a></h4>
-<p>a hosted agent-sandbox runtime (“infrastructure for running AI-generated code”), marketed on sub-90 ms sandbox creation, with stateful snapshots and a declarative image builder; container isolation by default, Kata micro-VMs opt-in. Began as an open-source self-hosted dev-environment manager; that repo is now maintenance-only. See <a href="#sandbox-primitives-e2b-daytona-modal">Local Models § Sandbox primitives: E2B, Daytona, Modal</a>.</p>
+<p>a hosted agent-sandbox runtime (“infrastructure for running AI-generated code”), marketed on sub-90 ms sandbox creation, with stateful snapshots and a declarative image builder; container isolation by default, Kata micro-VMs opt-in. Began as an open-source self-hosted dev-environment manager; that repo was archived in October 2026. See <a href="#sandbox-primitives-e2b-daytona-modal">Local Models § Sandbox primitives: E2B, Daytona, Modal</a>.</p>
 <h4 id="decentralized-identifier-did"><a class="header" href="#decentralized-identifier-did">Decentralized identifier (DID)</a></h4>
 <p>a W3C identifier scheme (paired with Verifiable Credentials) proposed as a substrate for agent-to-agent trust across organisations where no shared identity provider spans both parties; each agent controls its own DID and presents third-party credentials. Active research, no production adoption as of late 2026, and — despite the “distributed ledger” association — the common methods (<code>did:web</code>, <code>did:key</code>) need no blockchain. See <a href="#identity-provisioning-and-standards">Security § Identity Provisioning and Standards</a>.</p>
 <h4 id="deepagents"><a class="header" href="#deepagents">DeepAgents</a></h4>
@@ -3348,7 +3673,7 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <h4 id="dynamic-memory-skills"><a class="header" href="#dynamic-memory-skills">Dynamic memory (skills)</a></h4>
 <p>a harness component that abstracts a successfully completed task’s trajectory into a reusable “skill” file, then retrieves and injects relevant past skills into the system prompt on later runs instead of re-solving the same problem from scratch. See <a href="#main-components-of-a-harness">Agentic Coding Harnesses § Main Components of a Harness</a>.</p>
 <h4 id="e2b-environment-to-business"><a class="header" href="#e2b-environment-to-business">E2B (“Environment to Business”)</a></h4>
-<p>an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker micro-VM per sandbox, with Python/JavaScript SDKs (plus Code Interpreter and Desktop variants) and a documented self-hosting path via the <code>e2b-dev/runtime</code> repo (formerly <code>e2b-dev/infra</code>), including the single-host E2B Embed package for bare metal or a nested-virtualization VM. See <a href="#sandbox-primitives-e2b-daytona-modal">Local Models § Sandbox primitives: E2B, Daytona, Modal</a>.</p>
+<p>an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker micro-VM per sandbox, with Python/JavaScript SDKs (plus Code Interpreter and Desktop variants) and a documented single-machine self-hosting path: the E2B Embed package in the <code>e2b-dev/runtime</code> repo (formerly <code>e2b-dev/infra</code>), for bare metal or a nested-virtualization VM. See <a href="#sandbox-primitives-e2b-daytona-modal">Local Models § Sandbox primitives: E2B, Daytona, Modal</a>.</p>
 <h4 id="early-fusion--cross-attention-fusion"><a class="header" href="#early-fusion--cross-attention-fusion">Early fusion / cross-attention fusion</a></h4>
 <p>the two dominant ways a <a href="#vision-encoder-vit">vision encoder</a>’s output is combined with a language model. <em>Early fusion</em> splices the projected image vectors into the same token sequence as the text, as <a href="#visual-token">visual tokens</a> handled by ordinary self-attention (LLaVA, Qwen-VL, Llama 4 — the mainstream 2026 design); <em>cross-attention fusion</em> keeps image features outside the sequence and interleaves gated cross-attention layers into an otherwise frozen text model (Flamingo, Llama 3.2 Vision). See <a href="#how-they-differ-from-text-only-models">Basics § How they differ from text-only models</a>.</p>
 <h4 id="eclipse-enclave"><a class="header" href="#eclipse-enclave">Eclipse Enclave</a></h4>
@@ -3414,7 +3739,9 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <h4 id="just-in-time-jit-privilege-elevation"><a class="header" href="#just-in-time-jit-privilege-elevation">Just-in-time (JIT) privilege elevation</a></h4>
 <p>running an agent on a minimal standing permission set and granting a scoped, time-boxed elevation only when a specific task needs it, approved by a human or a policy; keeps the baseline blast radius small without blocking legitimate work. See <a href="#role-management-and-access-control">Security § Role Management and Access Control</a>.</p>
 <h4 id="kata-containers"><a class="header" href="#kata-containers">Kata Containers</a></h4>
-<p>an OCI-compatible container runtime that transparently boots a lightweight KVM virtual machine (with its own guest kernel) per pod, at roughly 50–100 ms boot and 100–200 MiB overhead; VMM backends include QEMU, Firecracker and Cloud Hypervisor. Daytona’s opt-in stronger-isolation mode. See <a href="#agent-sandboxing">Local Models § Agent sandboxing</a>.</p>
+<p>an OCI-compatible container runtime that transparently boots a lightweight KVM virtual machine (with its own guest kernel) per pod, at roughly 50–100 ms to boot the VM (a ready pod takes seconds) and 100–200 MiB overhead; VMM backends include QEMU, Firecracker and Cloud Hypervisor. Daytona’s opt-in stronger-isolation mode. See <a href="#agent-sandboxing">Local Models § Agent sandboxing</a>.</p>
+<h4 id="kernel-samepage-merging-ksm"><a class="header" href="#kernel-samepage-merging-ksm">Kernel Samepage Merging (KSM)</a></h4>
+<p>a Linux kernel feature that merges identical memory pages across processes or VMs, so that many similar VMs need less RAM. Enabled by default in Proxmox VE, but a documented side channel between VMs; it can be switched off per VM. See <a href="#comparison">Self-Hosted Sandboxes with Proxmox § Comparison</a>.</p>
 <h4 id="k-quant--i-quant"><a class="header" href="#k-quant--i-quant">K-quant / i-quant</a></h4>
 <p>llama.cpp’s two families of GGUF weight quantization: K-quants (<code>Q2_K</code>–<code>Q6_K</code>, with <code>_S</code>/<code>_M</code>/<code>_L</code> mixes) spend more bits on the tensors that matter most; i-quants (<code>IQ1</code>–<code>IQ4</code>) use codebook quantization for very low bit rates but need an importance matrix to hold quality. <code>Q4_K_M</code> and <code>Q5_K_M</code> are the common sweet spots. See <a href="#quantization">Local Models § Quantization</a>.</p>
 <h4 id="kv-cache-key-value-cache--token-cache"><a class="header" href="#kv-cache-key-value-cache--token-cache">KV cache (Key-Value cache / token cache)</a></h4>
@@ -3461,6 +3788,10 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <p>an attack that plants false entries in an autonomous agent’s persistent memory store — for example via a coordinated set of fake social-media posts — which the agent later trusts as historical context, bypassing ordinary prompt-injection defenses since the exploited trust boundary is the memory layer rather than the immediate prompt; demonstrated against ElizaOS agents, capable of hijacking privileged actions such as a token transfer. See <a href="#elizaos">Public DLT leveraged SW Factories § ElizaOS</a>.</p>
 <h4 id="merge-queue"><a class="header" href="#merge-queue">Merge queue</a></h4>
 <p>a CI mechanism (GitHub’s built-in one, Graphite, Mergify, Trunk) that serializes merges and tests each change against an up-to-date base before fast-forwarding; matters more under agents because many agent PRs on the same base produce semantic conflicts that each pass in isolation. See <a href="#cicd-as-the-enforcement-layer">Quality § CI/CD as the enforcement layer</a>.</p>
+<h4 id="mesh-vpn-identity-based-overlay"><a class="header" href="#mesh-vpn-identity-based-overlay">Mesh VPN (identity-based overlay)</a></h4>
+<p>an encrypted overlay network in which every node holds its own key pair and a control plane distributes public keys and access rules based on tags or groups instead of IP addresses; examples are Tailscale, Headscale, NetBird, Nebula and OpenZiti. See <a href="#building-blocks">Security § Building blocks</a>.</p>
+<h4 id="microsegmentation"><a class="header" href="#microsegmentation">Microsegmentation</a></h4>
+<p>enforcing network access rules per workload (VM, pod or service) instead of per subnet, so that a compromised agent cannot move freely to neighbouring systems. See <a href="#building-blocks">Security § Building blocks</a>.</p>
 <h4 id="micro-vm"><a class="header" href="#micro-vm">micro-VM</a></h4>
 <p>a lightweight virtual machine with a minimal emulated-device model and fast boot (tens to ~125 ms), giving each workload its own guest kernel behind a hardware (KVM/VT-x) boundary; the strongest per-agent sandbox rung. Implementations: Firecracker, Cloud Hypervisor, libkrun, and the Kata Containers runtime. See <a href="#agent-sandboxing">Local Models § Agent sandboxing</a>.</p>
 <h4 id="mixture-of-experts-moe"><a class="header" href="#mixture-of-experts-moe">Mixture-of-Experts (MoE)</a></h4>
@@ -3487,6 +3818,10 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <p>introducing small deliberate faults (“mutants”) into source code; a test suite that stays green under a mutant is not actually verifying that behaviour. Tools: Stryker (JS/TS), PIT (Java), <code>mutmut</code> (Python), <code>cargo-mutants</code> (Rust). The historical bottleneck — interpreting the report — is work an agent can now do, making it the practical defense against high-coverage/weak-assertion agent-written tests. See <a href="#mutation-testing-and-property-based-testing-as-defenses">Quality § Mutation testing and property-based testing as defenses</a>.</p>
 <h4 id="nested-virtualization"><a class="header" href="#nested-virtualization">Nested virtualization</a></h4>
 <p>running a hypervisor inside a virtual machine (L0 host → L1 VM → L2 guest), needed to use micro-VM sandbox tools such as Firecracker or Kata inside a VM. Cheap for CPU-bound work, potentially very slow for memory-management-heavy concurrent work, and an attack surface for the L0 host. See <a href="#the-nested-virtualization-question">Self-Hosted Sandboxes with Proxmox § The nested-virtualization question</a>.</p>
+<h4 id="network-access-control-8021x"><a class="header" href="#network-access-control-8021x">Network access control (802.1X)</a></h4>
+<p>a standard by which a device must authenticate, ideally with a certificate (EAP-TLS), before a switch forwards its traffic; a RADIUS server can then assign the VLAN that belongs to the device. It identifies the agent’s host, not the agent. See <a href="#building-blocks">Security § Building blocks</a>.</p>
+<h4 id="network-layer-agent-identity-1"><a class="header" href="#network-layer-agent-identity-1">Network-layer agent identity</a></h4>
+<p>giving each agent its own network node, so that the network can decide which services it may reach independently of the tokens it holds. It complements application tokens, because it normally cannot express for which human the agent acts. See <a href="#network-layer-agent-identity">Security § Network-layer agent identity</a>.</p>
 <h4 id="neural-accelerator-apple-gpu"><a class="header" href="#neural-accelerator-apple-gpu">Neural Accelerator (Apple GPU)</a></h4>
 <p>dedicated matrix-multiplication hardware inside every GPU core of Apple’s M5- and M6-generation chips, exposed through the Metal 4 TensorOps API; it speeds up compute-bound <a href="#prefill-and-decode-time-to-first-token">prefill</a> (Apple reports 3–4.6x faster time to first token than the previous generation) but not bandwidth-bound decode, and only helps if the inference engine uses it (MLX does; llama.cpp partially). See <a href="#apple-metal">Local Models § Apple Metal</a>.</p>
 <h4 id="non-human-identity-nhi"><a class="header" href="#non-human-identity-nhi">Non-human identity (NHI)</a></h4>
@@ -3502,7 +3837,7 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <h4 id="openrouter"><a class="header" href="#openrouter">OpenRouter</a></h4>
 <p>a cloud aggregation API exposing 500+ models behind one OpenAI-compatible (and Anthropic-compatible) endpoint with automatic provider routing and failover; no markup on inference, a percentage fee on credit purchases, and per-request privacy controls including <code>zdr: true</code>. See <a href="#open-router">Local Models § Open Router</a>.</p>
 <h4 id="opensandbox"><a class="header" href="#opensandbox">OpenSandbox</a></h4>
-<p>an Apache-2.0 sandbox platform for AI agents (Agentic AI Foundation project, from Alibaba’s GitHub organisation): a server with multi-language SDKs on Docker or Kubernetes, per-sandbox choice of container, Kata, PeerPods or Firecracker isolation, per-sandbox egress policy and a Credential Vault that injects credentials into outbound TLS. See <a href="#sandbox-tools-eclipse-enclave-and-comparable-tools">Security § Sandbox tools: Eclipse Enclave and comparable tools</a>.</p>
+<p>an Apache-2.0 sandbox platform for AI agents (Agentic AI Foundation project, from Alibaba’s GitHub organisation): a server with multi-language SDKs on Docker or Kubernetes, a choice of container, gVisor, Kata, PeerPods or Firecracker isolation, per-sandbox egress policy and a Credential Vault that injects credentials into outbound TLS (both not available with gVisor). Running it on more than one machine requires Kubernetes. See <a href="#sandbox-tools-eclipse-enclave-and-comparable-tools">Security § Sandbox tools: Eclipse Enclave and comparable tools</a> and <a href="#proxmox-or-a-dedicated-micro-vm-fleet">Self-Hosted Sandboxes with Proxmox § Proxmox or a dedicated micro-VM fleet?</a>.</p>
 <h4 id="opentelemetry-genai-semantic-conventions"><a class="header" href="#opentelemetry-genai-semantic-conventions">OpenTelemetry GenAI semantic conventions</a></h4>
 <p>the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invocations, model generations, tool calls, and guardrail checks, with prompt and response <strong>content capture as a separate opt-in mechanism</strong> (structured log events correlated to the span) so it can be filtered or dropped at the collector without changing application code. See <a href="#audit-logs">Security § Audit Logs</a>.</p>
 <h4 id="oracle-test-oracle"><a class="header" href="#oracle-test-oracle">Oracle (test oracle)</a></h4>
@@ -3611,6 +3946,10 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <p>the standard “resolve a real GitHub issue” benchmark: given a repo state and an issue, produce a patch that makes the hidden failing tests pass. <em>Verified</em> is a 500-task human-filtered Python subset (OpenAI, 2024) and the de-facto headline agentic-coding number; <em>Pro</em> (Scale AI) adds longer-horizon tasks and held-out/commercial repos to resist contamination. See <a href="#benchmarks">Local Models § Benchmarks</a>.</p>
 <h4 id="sycl--oneapi"><a class="header" href="#sycl--oneapi">SYCL / oneAPI</a></h4>
 <p>Intel’s open, Khronos-standard GPU-compute programming model (SYCL) and its surrounding toolkit (oneAPI); the backend llama.cpp uses for Intel Arc GPUs and integrated graphics. The smallest and least mature of the four vendor stacks. See <a href="#intel--sycl">Local Models § Intel + SYCL</a>.</p>
+<h4 id="tagged-node"><a class="header" href="#tagged-node">Tagged node</a></h4>
+<p>a device in a Tailscale network that belongs to a tag instead of a user, comparable to a service account; tagging removes the user identity. Used to give an agent its own <a href="#non-human-identity-nhi">non-human identity</a>. See <a href="#one-tag-per-agent">Agent Identity with Tailscale § One tag per agent</a>.</p>
+<h4 id="tailnet"><a class="header" href="#tailnet">Tailnet</a></h4>
+<p>the private network formed by all devices of one Tailscale account, governed by a single access policy. See <a href="#agent-identity-with-tailscale">Agent Identity with Tailscale</a>.</p>
 <h4 id="tamper-evident-audit-log"><a class="header" href="#tamper-evident-audit-log">Tamper-evident audit log</a></h4>
 <p>an agent action log engineered so modification is detectable and hard: append-only / WORM storage against casual overwriting, hash-chaining (each entry commits to the previous one’s hash) against a privileged insider, and real-time shipping off-host so a copy exists beyond the agent’s reach. Distinct from observability tracing, which is sampled, mutable, and short-retention. See <a href="#audit-logs">Security § Audit Logs</a>.</p>
 <h4 id="task-tier-routing-1"><a class="header" href="#task-tier-routing-1">Task-tier routing</a></h4>
@@ -3661,6 +4000,8 @@ Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent
 <p>using a vision-language model to grade a rendered result (“does this look right?”). Useful as a triage signal inside the agent’s loop, but non-deterministic, hallucination-prone, and blind to sub-pixel error — so not a merge gate; deterministic <a href="#visual-regression-testing">visual regression testing</a> stays the gate. The visual analogue of LLM-as-judge and of the <a href="#test-oracle-problem">test oracle problem</a>. See <a href="#multi-modal-models-1">Quality § Multi Modal Models</a>.</p>
 <h4 id="vulkan-backend"><a class="header" href="#vulkan-backend">Vulkan backend</a></h4>
 <p>llama.cpp’s vendor-neutral GPU compute backend, running on any GPU with a conformant Vulkan driver and no vendor SDK; slower than CUDA on NVIDIA but now close to ROCm/SYCL and far easier to set up, especially for AMD on Windows or Intel integrated graphics. See <a href="#vulkan">Local Models § Vulkan</a>.</p>
+<h4 id="warm-pool"><a class="header" href="#warm-pool">Warm pool</a></h4>
+<p>a set of sandboxes or sandbox resources prepared in advance, so that a new sandbox is handed out or restored instead of started from zero. Start-up figures measured with a warm pool are not comparable with cold-start figures. See <a href="#proxmox-or-a-dedicated-micro-vm-fleet">Self-Hosted Sandboxes with Proxmox § Proxmox or a dedicated micro-VM fleet?</a>.</p>
 <h4 id="warp-oz"><a class="header" href="#warp-oz">Warp Oz</a></h4>
 <p>Warp’s cloud agent-orchestration platform (launched February 2026): runs many coding agents in parallel, each in its own container, across multiple harnesses (Claude Code, Codex, Warp Agent), cloud-hosted or self-hosted for enterprise. See <a href="#warp-and-oz">Local Models § Warp and Oz</a>.</p>
 <h4 id="workload-identity-federation"><a class="header" href="#workload-identity-federation">Workload identity federation</a></h4>
