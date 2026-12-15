@@ -118,9 +118,9 @@ A model gateway such as [LiteLLM](./local-models.md#litellm--langfuse) and an eg
 
 | | Model gateway (LiteLLM) | Injecting egress proxy |
 |---|---|---|
-| Credential in the sandbox | A [virtual key](./local-models.md#api-key-hygiene): a real credential, but revocable, budgeted and limited to certain models | A placeholder, or no value at all |
-| Decides based on | Model, token usage, cost | Destination host |
-| Covers | Model calls, to cloud and local models | HTTP(S) requests to any approved host: model APIs, SaaS APIs, on-premise services |
+| Credential in the sandbox | A [virtual key](./local-models.md#api-key-hygiene): a real credential, but revocable, and it can be limited to a budget and to certain models | A placeholder, or no value at all |
+| Decides based on | Model, token usage, cost; for MCP also server and tool | Destination host |
+| Covers | Model calls, to cloud and local models; optionally [MCP tool calls](#when-the-gateway-also-fronts-mcp-servers) | HTTP(S) requests to any approved host: model APIs, SaaS APIs, on-premise services |
 | Main purpose | Budgets, routing, fallbacks, cost attribution | Keeping secrets out of the sandbox, restricting destinations |
 
 The egress proxy is therefore not limited to services *other than* the model. The agent's own model key is a typical use case: Docker Sandboxes injects AI-service credentials, and Matchlock's documented example binds `ANTHROPIC_API_KEY` to `api.anthropic.com`. The gateway, in turn, also helps with local models. Inference servers have [no authentication by default](./local-models.md#inference-servers-have-no-authentication-by-default), and the gateway can provide it, as long as clients can reach the inference port only through the gateway.
@@ -128,7 +128,7 @@ The egress proxy is therefore not limited to services *other than* the model. Th
 For model traffic, there are three possible setups:
 
 * **Egress proxy only.** The proxy inserts the provider key directly. This is sufficient for a single developer, but provides no budgets, routing or cost attribution.
-* **Gateway only.** The sandbox holds a virtual key. A subverted agent can read and leak it, and anyone who can reach the gateway can then use it until it is revoked or its budget is spent. Without separate egress control, the agent can also send data to any other host.
+* **Gateway only.** The sandbox holds a virtual key. A subverted agent can read and leak it, and anyone who can reach the gateway can then use it until it is revoked or, for model calls, its budget is spent. Set the budget and the permitted models explicitly: a key without a model list [can use all models](https://github.com/BerriAI/litellm/issues/21540), unless its team restricts them. Without separate egress control, the agent can also send data to any other host.
 * **Both.** The sandbox holds a placeholder, the egress proxy replaces it with the virtual key, and the gateway calls the model with the provider key. This suits teams that run unattended agents.
 
 ```mermaid
@@ -149,6 +149,81 @@ In the combined setup, set the agent's model base URL to the gateway, and put th
 Two limits remain. The proxy can insert a credential only into traffic it can decrypt and rewrite, which in practice means HTTP(S). SSH keys and database passwords need a different mechanism, such as [short-lived credentials](#agent-identity). In addition, a subverted agent can still *use* every injected credential against its approved host.
 
 Research Note: no source was found in the research for this book that documents the combined setup end to end. It is derived from the documented behaviour of the individual tools.
+
+### When the gateway also fronts MCP servers
+
+LiteLLM can also act as an [MCP gateway](https://docs.litellm.ai/docs/mcp). It offers the tools of many MCP servers through one endpoint, controls access to them by key, team and tool, and stores the credentials for the servers behind it. This feature is part of the open-source version. It changes the picture above in three ways:
+
+* **The virtual key authorizes actions, not only model calls.** A leaked key can be used to call tools, for example to change a ticket or read a database. A budget limits this only if you [configure a price](https://docs.litellm.ai/docs/mcp_cost) for the tool calls.
+* **Service credentials move into the gateway.** It then holds tokens for systems such as the Git host or the ticket system next to the model provider keys.
+* **The gateway opens connections to remote MCP servers itself.** The egress proxy of the sandbox sees only requests to the gateway, not the final destination.
+
+The egress proxy is still necessary. Git, package registries, command-line tools and plain REST calls do not pass through an MCP gateway.
+
+```mermaid
+flowchart LR
+    subgraph SB["Sandbox"]
+        AG["Agent and MCP client<br/>(placeholders only)"]
+    end
+    AG -->|"all outbound traffic"| PX["Egress proxy of the sandbox<br/>holds virtual keys and service tokens"]
+    PX -->|"virtual key"| GW["LiteLLM<br/>models, MCP servers, tool permissions<br/>holds provider keys and MCP credentials"]
+    PX -->|"service token"| SV["Git host, registries, REST APIs"]
+    PX --x|"blocked"| OT["Any other host"]
+    GW --> EP["Egress policy of the gateway"]
+    EP -->|"provider key"| CM["Cloud model API"]
+    EP -->|"MCP credential"| RM["Remote MCP servers"]
+    GW --> OM["Own MCP servers<br/>in separate containers"]
+```
+
+#### Which credential stays in the sandbox
+
+With an MCP gateway, real tokens do not automatically stay outside the sandbox. This depends on how the gateway [authenticates to the MCP server](https://docs.litellm.ai/docs/auth_overview):
+
+| Authentication to the MCP server | What the MCP client in the sandbox holds | Real MCP server token in the sandbox? |
+|---|---|---|
+| Fixed API key or token, or OAuth client credentials | Virtual key | No |
+| Per-user credential or OAuth login, stored in LiteLLM beforehand | Virtual key | No |
+| OAuth login at LiteLLM's combined `/mcp` endpoint | Session token of the gateway | No |
+| Token exchange on behalf of a user ([RFC 8693](https://docs.litellm.ai/docs/mcp_obo_auth)) | Credential for LiteLLM and the user's own identity token | No, but the user's token is |
+| OAuth login for a single server, started by the client | Virtual key and the access and refresh token of the MCP server | **Yes** |
+| `oauth_delegate` (without its `dcr_bridge` option), `true_passthrough`, or credentials sent in client headers | The token of the MCP server, in most cases plus the virtual key | **Yes** |
+
+As in the setup without MCP, an egress proxy can replace the virtual key with a placeholder. For sandboxed agents, use one of the first two rows. Complete OAuth logins outside the sandbox, in the LiteLLM user interface or through its API, and do not let the agent start them.
+
+#### Remote MCP servers as an exfiltration path
+
+Suppose the sandbox may connect only to the gateway. A subverted agent can still call a permitted tool and pass the contents of a file as an argument. The gateway then sends this data to the remote MCP server, and the egress proxy of the sandbox records only a normal request to the gateway. Tools that load a URL, write a comment or send a message have the same effect. LiteLLM's [deployment guide](https://docs.litellm.ai/docs/mcp_deployment) also points out that remote servers mean "data leaving the perimeter".
+
+The server and tool permissions in the gateway are therefore part of your egress control, and the gateway needs its own outbound allow-list.
+
+#### Recommendations
+
+* **Grant access explicitly.** Give each key only the servers and tools it needs. A granted server exposes [all its tools](https://docs.litellm.ai/docs/mcp_control) unless you restrict them. The setting `allowed_params` checks parameter *names*, not values, so it cannot express "only this repository". Enforce such limits through the scope of the upstream credential.
+* **Use separate keys for models and for MCP.** A leaked model key then cannot call tools, and a leaked MCP key cannot spend the model budget.
+* **Consider separate gateways.** LiteLLM recommends one gateway for everything, but also documents a setup with [separate LLM and MCP gateways](https://docs.litellm.ai/docs/mcp_deployment), in which a compromised MCP gateway does not expose the model keys.
+* **Keep stdio servers disabled.** LiteLLM starts them as child processes, so third-party code runs directly next to all stored credentials. They have been [off by default](https://docs.litellm.ai/blog/october-townhall-updates) since version 1.104.0 (October 2026). Run such servers in their own containers and connect them through HTTP.
+* **Pin tool definitions and enable guardrails.** LiteLLM can [freeze tool names, descriptions and input schemas](https://docs.litellm.ai/docs/mcp_control) against rug-pull attacks, and [scan tool descriptions and arguments](https://docs.litellm.ai/docs/mcp_guardrail). Both must be configured.
+
+Other MCP gateways set different priorities. [Docker MCP Gateway](https://docs.docker.com/ai/mcp-catalog-and-toolkit/mcp-gateway/) runs the MCP servers in isolated containers, [Envoy AI Gateway](https://theagentrouter.ai/docs/capabilities/mcp/) supports rules on argument values, and [Aperture](./special-use-cases/agent-identity-with-tailscale.md#aperture-keeping-provider-keys-away-from-agents) identifies agents by their network identity, so they need no key for the gateway.
+
+Research Note: the sources disagree on which MCP servers a key can reach if no permissions are set. LiteLLM's [permission documentation](https://docs.litellm.ai/docs/mcp_control) says every server. The source code of version 1.113.5 and its [end-to-end test](https://github.com/BerriAI/litellm/blob/v1.113.5/tests/e2e/mcp/test_mcp_key_access_e2e.py) say none, except for servers that are explicitly open to all keys. Test this with a new key before you rely on it.
+
+Research Note: the credential table is based on LiteLLM's documentation and source code (version 1.113.5, December 2026), not on tests with a running instance. For the combined `/mcp` login, a single [open issue](https://github.com/BerriAI/litellm/issues/48168) reports that the budget and tool permissions of the user's key do not apply to such sessions. No source was found that documents an MCP gateway together with a sandbox and an injecting egress proxy; the exfiltration path and the combined setup are derived from how the components work.
+
+### The gateway as a target
+
+A gateway protects credentials from the agent, but it also collects them in one place. An attacker who controls the gateway process can read all of them, because the process must be able to decrypt them. LiteLLM shows that this risk is real. In 2026 it was affected in two ways:
+
+* **Exploited vulnerabilities.** CISA lists four LiteLLM vulnerabilities in its [catalogue of known exploited vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). [CVE-2026-42208](https://github.com/BerriAI/litellm/security/advisories/GHSA-r75f-5x8p-qvmc) allowed SQL injection without a login. Two concern the MCP feature: [CVE-2026-42271](https://github.com/BerriAI/litellm/security/advisories/GHSA-v4p8-mg3p-g94g) allowed command execution with any valid key, and [CVE-2026-59822](https://github.com/BerriAI/litellm/security/advisories/GHSA-7488-6r32-c95q) allowed attackers to bypass MCP authentication. The fourth, [CVE-2026-40217](https://github.com/BerriAI/litellm/security/advisories/GHSA-wxxx-gvqv-xp7p), affected custom guardrail code. All four are fixed since version 1.84.0, but later versions had [further critical vulnerabilities](https://github.com/BerriAI/litellm/security/advisories), so use a current version.
+* **Compromised releases.** On 24 March 2026, the PyPI versions [1.82.7 and 1.82.8](https://docs.litellm.ai/blog/security-update-march-2026) contained malware that steals credentials. On 21 October 2026, version [1.107.0](https://docs.litellm.ai/blog/security-incident-oct-21-2026) was malicious on PyPI and as a container image, including the `latest` tag. It had a valid signature, because it came from the real release pipeline, and it [read the stored provider credentials](https://socket.dev/blog/litellm-compromise) from the LiteLLM database.
+
+This is not an argument against gateways: without one, the same keys are spread over many machines. But operate the gateway like a secret store:
+
+* Install security updates quickly, but do not install other new releases on the day they appear. Pin the container image by digest instead of using `latest`.
+* Make the gateway reachable only from the networks that need it, and restrict its outbound traffic.
+* Give every stored credential the smallest possible scope.
+* Set a separate `LITELLM_SALT_KEY`, which encrypts the stored credentials. Without it, LiteLLM [uses the master key](https://docs.litellm.ai/docs/proxy/security_encryption_faq).
+* Prepare for a compromise: you need to be able to replace all provider keys, virtual keys and MCP credentials at short notice.
 
 ## Agent Identity
 
@@ -432,7 +507,7 @@ The containment layer applies zero-trust principles per *tool call*, not per ses
 * egress stays on the workspace allow-list ([Workspace Containers](#workspace-containers));
 * **irreversible or outward-facing actions — merge, deploy, publish, send, pay — pass through a human approval gate.**
 
-This is also where **MCP** needs care. The MCP authorization spec (2025 revisions) makes the server an OAuth 2.1 resource server, requires PKCE, and uses **Resource Indicators ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707))** to bind a token to one audience so it cannot be replayed elsewhere. The MCP-specific attacks the runtime must assume: **tool poisoning** (a hidden instruction inside a tool's description), **rug-pull** (a tool's definition changes after the user approved it), **confused-deputy** proxy flows, and hidden-text concealment in tool metadata the approval UI does not render. NSA and CISA published MCP-security guidance in 2026.
+This is also where **MCP** needs care. The [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) (current revision: 2026-07-28) makes the server an OAuth 2.1 resource server, requires PKCE, and uses **Resource Indicators ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707))** to bind a token to one audience so it cannot be replayed elsewhere. An MCP server must not pass the token it received from the client on to another service. The 2026-07-28 revision also deprecates dynamic client registration in favour of Client ID Metadata Documents. The MCP-specific attacks the runtime must assume: **tool poisoning** (a hidden instruction inside a tool's description), **rug-pull** (a tool's definition changes after the user approved it), **confused-deputy** proxy flows, and hidden-text concealment in tool metadata the approval UI does not render. NSA and CISA published MCP-security guidance in 2026.
 
 Research Note: government guidance for agentic AI is still early. CISA and its Five Eyes partners published agentic-AI security guidance in May 2026, and NIST launched an AI-agent standards initiative in February 2026 — but the latter is an initiative announcement, not a finished framework, and both were read here through secondary summaries rather than the primary documents.
 

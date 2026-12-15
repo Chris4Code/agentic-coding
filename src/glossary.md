@@ -295,7 +295,7 @@ a software factory model that retains full human review but compresses and front
 a Proxmox VM created from a read-only template whose disk is shared copy-on-write, so creation is nearly instantaneous and initially uses no extra space; requires snapshot-capable storage (ZFS, LVM-thin, Ceph RBD, qcow2). The basis of the VM-per-agent sandbox pattern. See [Self-Hosted Sandboxes with Proxmox § Option 1: One Proxmox VM per agent](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#option-1-one-proxmox-vm-per-agent).
 
 #### LiteLLM
-an open-source LLM gateway that sits between agents and model providers, issuing per-tenant virtual API keys with hard budget caps and rate limits and routing each call onward to a self-hosted or cloud model; ships as both a Python SDK and a standalone proxy server, with a native Langfuse tracing callback. MIT core, paid Enterprise tier. See [SW Factories § Agentic Business Workflows](./sw-factories.md#agentic-business-workflows) and [Local Models § LiteLLM + Langfuse](./local-models.md#litellm--langfuse).
+an open-source LLM gateway that sits between agents and model providers, issuing per-tenant virtual API keys with hard budget caps and rate limits and routing each call onward to a self-hosted or cloud model; ships as both a Python SDK and a standalone proxy server, with a native Langfuse tracing callback. Can also act as an [MCP gateway](#mcp-gateway). MIT core, paid Enterprise tier. See [SW Factories § Agentic Business Workflows](./sw-factories.md#agentic-business-workflows) and [Local Models § LiteLLM + Langfuse](./local-models.md#litellm--langfuse).
 
 #### llama.cpp
 a C/C++ inference engine built on the `ggml` tensor library; the reference engine for local, resource-constrained inference, using the GGUF format, wide hardware backend support, and CPU+GPU hybrid layer offload. See [Local Models § llama.cpp](./local-models.md#llamacpp).
@@ -320,6 +320,9 @@ OS-level containers that share the host kernel; Proxmox VE's lightweight guest t
 
 #### Maintainability sensors
 deterministic checks (type-checking, linting with custom messages, Semgrep, layered-architecture rules, coverage, mutation testing) plus inferential LLM reviews, packaged into a sidecar an agent queries before yielding and a human reads as a dashboard; Birgitta Böckeler's framing for wiring structural-quality feedback into the agent loop. See [Quality § Static analysis and linters as the agent's first gate](./quality.md#static-analysis-and-linters-as-the-agents-first-gate).
+
+#### MCP gateway
+a proxy that offers the tools of several MCP servers through one endpoint, controls access by key, team or tool, and can hold the credentials for the servers behind it. Because the gateway itself connects to remote MCP servers, a sandbox's egress allow-list does not see that traffic. Examples: LiteLLM, Docker MCP Gateway, Pomerium. Not to be confused with an MCP translation layer, which converts another protocol to MCP. See [Security § When the gateway also fronts MCP servers](./security.md#when-the-gateway-also-fronts-mcp-servers).
 
 #### MCP translation layer (bridge / gateway)
 a proxy that discovers an existing service's own interface definition (a `.proto` file, a GraphQL schema, an OpenAPI spec) and dynamically exposes it as MCP tools, so the backend doesn't need to be rewritten to become agent-accessible; often served over both stdio (local) and HTTP/SSE (cloud) from the same code. See [Agentic Coding Harnesses § MCP Translation Layers for Webservices](./agentic-coding-harnesses.md#mcp-translation-layers-for-webservices).
