@@ -11,6 +11,6 @@ The following special use cases are discussed
 * [Splunk](splunk.md)<br>
   Cisco's September 2026 Splunk AI announcements — self-hosted AI infrastructure, MCP-based coding-agent access, agent cost/behavior observability, and an "agentic SOC" — compared against this book's existing MCP, agent-identity, and autonomy-level concepts.
 * [Self-Hosted Sandboxes with Proxmox](self-hosted-sandboxes-with-proxmox.md)<br>
-  Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent, gVisor, nested micro-VM tools, and LXC compared for isolation, performance and egress control.
+  Running coding-agent sandboxes on an on-premise Proxmox VE host — VM per agent, gVisor, nested micro-VM tools, and LXC compared for isolation, performance and egress control, and when a dedicated bare-metal micro-VM fleet is the better choice.
 * [Agent Identity with Tailscale](agent-identity-with-tailscale.md)<br>
   Giving each agent its own identity and access rules in a small team's network with a mesh VPN — keyless enrollment from CI, tags and grants, identity-aware internal services, limits, pricing, and Headscale as the self-hosted alternative.

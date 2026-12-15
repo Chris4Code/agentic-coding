@@ -2,7 +2,7 @@
 
 [Security § Sandbox tools](../security.md#sandbox-tools-eclipse-enclave-and-comparable-tools) and [Local Models § Agent sandboxing](../local-models.md#agent-sandboxing) describe the sandbox tools for coding agents and the isolation spectrum they sit on: in-process syscall restriction → shared-kernel container → user-space kernel (gVisor) → micro-VM per agent. Those chapters assume a developer workstation, a Kubernetes cluster or a hosted service. Many teams and home labs, however, already run their on-premise compute on **Proxmox VE**, an open-source virtualization platform based on Debian that manages KVM/QEMU virtual machines and LXC containers through one web UI and REST API.
 
-This chapter answers one question: **which sandbox setups work well on Proxmox and give good performance together with strong isolation?** The short answer is that Proxmox's own VM is already a strong sandbox, and that the popular micro-VM tools need *nested virtualization* inside a Proxmox VM — which costs performance on some workloads and, since July 2026, is a documented attack surface for the Proxmox host. The sections below explain the building blocks, the nested-virtualization trade-off, five setup options in order of recommendation, and how to build egress control and credential isolation with Proxmox's own firewall and SDN.
+This chapter answers one question: **which sandbox setups work well on Proxmox and give good performance together with strong isolation?** The short answer is that Proxmox's own VM is already a strong sandbox, and that the popular micro-VM tools need *nested virtualization* inside a Proxmox VM — which costs performance on some workloads and, since July 2026, is a documented attack surface for the Proxmox host. The sections below explain the building blocks, the nested-virtualization trade-off, five setup options in order of recommendation, and how to build egress control and credential isolation with Proxmox's own firewall and SDN. If you do not run Proxmox yet and plan hardware only for agent sandboxes, read [Proxmox or a dedicated micro-VM fleet?](#proxmox-or-a-dedicated-micro-vm-fleet) first.
 
 The threat model is the one from [Security § The threat model is exfiltration, not kernel escape](../security.md#the-threat-model-is-exfiltration-not-kernel-escape): for a human-reviewed agent, egress control and keeping credentials out of the sandbox matter more than the isolation level. The stronger isolation options become important when agents run unattended, especially against a local model without provider-side moderation.
 
@@ -65,7 +65,7 @@ Nested virtualization adds extra transitions between the guest hypervisor and th
 
 Typical coding-agent work — compilers, package installs and test runners that fork many short-lived processes — is closer to the second case than the first.
 
-Research Note: no current benchmark of nested virtualization on Proxmox or on modern x86 hardware was found. The figures above come from a 2010 paper, a 2023 paper measured in Alibaba's cloud, and older or Arm-specific vendor examples (see the raw research). The direction — small cost for CPU-bound work, large cost for memory-intensive concurrent work — is consistent across them; no single number should be taken as the overhead of a Proxmox setup. Measure on your own hardware before committing to a nested design.
+Research Note: no current benchmark of memory-heavy or build workloads under nested virtualization on Proxmox was found. One experimental project measured only start-up: a restored Firecracker snapshot answered its first command in 29 ms inside a Proxmox VM and in 20 ms on bare metal ([kjj6198/agent-sandbox](https://github.com/kjj6198/agent-sandbox), single source). The figures above come from a 2010 paper, a 2023 paper measured in Alibaba's cloud, and older or Arm-specific vendor examples (see the raw research). The direction — small cost for CPU-bound work, large cost for memory-intensive concurrent work — is consistent across them; no single number should be taken as the overhead of a Proxmox setup. Measure on your own hardware before committing to a nested design.
 
 ### Security cost: Januscape and Zapscape
 
@@ -127,17 +127,17 @@ All micro-VM sandbox tools from [Security § Sandbox tools](../security.md#sandb
 
 E2B's self-hosting story changed recently: the `e2b-dev/infra` repository now redirects to `e2b-dev/runtime`, and the new **E2B Embed** package runs the complete stack on one Linux host via Docker Compose. A Proxmox VM with nesting, Ubuntu 24.04 and enough RAM meets its documented requirements.
 
-What these tools add over Option 1 is millisecond start-up, small per-sandbox overhead and, for Matchlock, E2B and OpenSandbox, built-in egress policies and credential injection. What they cost is the nested-virtualization overhead and attack surface described above. If you choose this option:
+What these tools add over Option 1 is faster start-up (milliseconds for the Firecracker- and libkrun-based tools, seconds for a Kata pod), small per-sandbox overhead and, for Matchlock, E2B and OpenSandbox, built-in egress policies and credential injection. What they cost is the nested-virtualization overhead and attack surface described above. If you choose this option:
 
 * Use a **dedicated** Proxmox node or at least a dedicated VM for agents, and enable nesting only for that VM, preferably with the `nested-virt` flag instead of CPU type `host`.
 * Run a Proxmox kernel that contains the Januscape fix (July 2026 or later), and track Zapscape.
 * Expect slower builds and test runs than the bare-metal figures suggest, and accept that the VM cannot be live-migrated.
 
-Research Note: no report was found of Matchlock, Docker Sandboxes, microsandbox, Kata or E2B Embed actually running inside a Proxmox VM. The combinations above should work according to each tool's documented requirements, but they have not been reported. Kata's own CI has historically run on nested VMs in the cloud, and Firecracker and Cloud Hypervisor have been run as nested hypervisors by public playground and cloud providers, which supports the general feasibility.
+Research Note: two single-source reports show micro-VMs running inside a Proxmox VM. One benchmark ran Kata 4.3.1 with QEMU on k3s: a pod took 4.76 s to become ready and used about 180 MiB when idle; its author advises treating the figures "as a ranking, not bare-metal values" ([computingforgeeks](https://computingforgeeks.com/gvisor-vs-kata-containers-vs-runc/)). The experimental Firecracker project [kjj6198/agent-sandbox](https://github.com/kjj6198/agent-sandbox) was also measured in a Proxmox VM. No such report was found for Matchlock, Docker Sandboxes, microsandbox, E2B Embed or OpenSandbox; they should work according to their documented requirements. Kata's own CI has historically run on nested VMs in the cloud, and Firecracker and Cloud Hypervisor have been run as nested hypervisors by public playground and cloud providers, which supports the general feasibility.
 
 ## Option 4: Micro-VMs next to Proxmox on the host
 
-Running a micro-VM tool directly on the Proxmox host (or on a separate bare-metal node) avoids nesting entirely and follows Firecracker's bare-metal recommendation. Two community projects do this:
+Running a micro-VM tool directly on the Proxmox host (or on a separate bare-metal node) avoids nesting entirely and follows Firecracker's bare-metal recommendation. For several dedicated nodes, see [Proxmox or a dedicated micro-VM fleet?](#proxmox-or-a-dedicated-micro-vm-fleet). On the Proxmox host itself, two community projects do this:
 
 * **pve-microvm** patches Proxmox's `qemu-server` so that `machine: microvm` uses QEMU's minimal *microvm* machine type. These micro-VMs appear in the Proxmox web UI and work with Proxmox storage, firewall, `qm`, `vzdump` and snapshots, and they can boot Firecracker root filesystem images. The author built it for agent sandboxes. The project calls itself "highly experimental" and answers "Can I use this in production?" with "Not yet". Every `qemu-server` upgrade can break the patch.
 * **firecracker-farm** installs Firecracker and its jailer on a KVM host and attaches micro-VMs to a Proxmox bridge. Proxmox has "no awareness of Firecracker processes", and its network isolation features are listed as planned, not implemented.
@@ -212,18 +212,80 @@ The limits from [Security § Where the container does not help](../security.md#w
 
 Research Note: no published design of a Proxmox egress-proxy VM as the only route out of an agent network was found. Each building block (simple zone, SNAT, Isolate Ports, VNet forward rules, dedicated VRF) is documented by Proxmox, but the combination described here is a synthesis and has not been reported as tested. The default values of the per-VM `policy_in`/`policy_out` settings could not be verified from the Proxmox documentation, which is why setting them explicitly is recommended above.
 
+## Proxmox or a dedicated micro-VM fleet?
+
+The options above assume that Proxmox is already in place. If you buy or free up hardware only for agent sandboxes, there is an alternative: run a sandbox platform directly on several bare-metal machines, without Proxmox. Micro-VMs then use the host's `/dev/kvm` directly, so the nested-virtualization cost and attack surface disappear.
+
+**OpenSandbox** is the main open-source candidate. It was the only actively maintained open-source platform found that runs agent sandboxes across several machines *and* has egress control and credential injection built in. The other tools each lack one part:
+
+* **E2B Embed** is "one machine, by design" ([E2B Embed](https://github.com/e2b-dev/runtime/blob/main/embed/README.md)). Larger E2B installations go through its commercial offers.
+* **Matchlock** and **microsandbox** describe only single-host use.
+* **Kata Containers** and the Kubernetes project [`agent-sandbox`](https://github.com/kubernetes-sigs/agent-sandbox) run on many nodes, but you add egress policy and credential injection yourself.
+
+### What OpenSandbox requires
+
+* **Kubernetes for more than one machine.** The documentation describes Docker mode as "single-host development and testing" ([architecture](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/index.md)). Multi-tenancy and the native Firecracker backend, called *Fast Sandbox*, also need Kubernetes.
+* **Prepared nodes.** Fast Sandbox needs Linux 5.10 or later, `/dev/kvm`, cgroup v2 and an XFS file system with reflink support. Pausing and resuming with full memory also needs identical CPU models within a pool ([node requirements](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/fast-sandbox/firecracker.md)).
+* **The right runtime.** Sandboxes that use gVisor cannot use OpenSandbox's egress policy or Credential Vault ([runtime matrix](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md)). Because egress control is the most important control in this book's threat model, use Kata or Fast Sandbox instead.
+* **Tolerance for a young project.** OpenSandbox was published in March 2026 and releases often. Its server runs as a single replica: "General multi-replica Server HA is not yet supported" ([deployment](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/deployment/index.md)). The README also states a "signing and provenance gap" in current releases.
+
+### Comparison
+
+| | Proxmox, one VM per agent | OpenSandbox on bare-metal Kubernetes |
+|---|---|---|
+| **Isolation boundary** | Own kernel; KVM + full QEMU device model | Own kernel; KVM + Firecracker (minimal device model), or Kata |
+| **Nested virtualization** | No | No |
+| **Start-up** | Seconds to tens of seconds | About 65 ms with pre-warmed pools (Fast Sandbox, self-reported); seconds for a Kata pod |
+| **Memory overhead per sandbox** | A full guest OS in reserved RAM | About 10 MiB (Fast Sandbox, self-reported); about 180 MiB (Kata with QEMU, measured nested) |
+| **Guest systems** | Any OS, including Windows and desktops; GPU passthrough | Linux; GPU passthrough with Kata on QEMU, not with Kata on Firecracker |
+| **Egress and credentials** | Built from firewall, SDN and a proxy VM | Built in: egress policy per sandbox, Credential Vault |
+| **Interface for the agent harness** | VM-level REST API | Sandbox SDKs: create, execute, pause, snapshot |
+| **Node failure** | Cluster with built-in HA (three or more nodes) | Running micro-VMs on the node go offline; paused checkpoints resume on other nodes |
+| **Software to operate** | One product; about 3 years of support per major version | Kubernetes (about 1 year of patches per minor version), network plugin, VM runtime, OpenSandbox |
+
+The isolation boundary is of the same kind on both sides: a separate kernel behind KVM. Firecracker's smaller device model reduces the attack surface, but moving from a Proxmox VM to a micro-VM does not add a new boundary. Both designs also use only one level of virtualization, so there is no reason to expect a large difference in build or test speed for a single agent. What differs is **start-up time, density and operational effort**.
+
+Density on Proxmox can be improved with **Kernel Samepage Merging (KSM)**, which is on by default and merges identical memory pages across VMs. Proxmox warns that KSM "can expose VMs to side-channel attacks" ([Proxmox wiki](https://pve.proxmox.com/wiki/Kernel_Samepage_Merging_(KSM))). For VMs that run unattended agents, consider switching it off with `qm set <vmid> --allow-ksm 0`.
+
+Research Note: the OpenSandbox figures are the project's own ([benchmark](https://github.com/opensandbox-group/OpenSandbox/blob/main/benchmark/README.md)). They were measured on two bare-metal servers with 192 vCPUs and about 755 GiB RAM each, with pre-warmed storage pools; about 2,000 sandboxes ran at the same time across both. The 65 ms is the time until the API confirms the creation, so it cannot be compared directly with the time until a Proxmox VM is ready. No benchmark was found that runs the same agent workload on both designs, and no neutral comparison of their operational effort. The statements on build speed and operational effort are inferences from the documentation of the components.
+
+### When each one fits
+
+**Stay with Proxmox** (Option 1, optionally with Option 2) if one or more of these apply:
+
+* The hardware also runs other workloads.
+* Agents need a complete operating system, a desktop, Windows or a passed-through GPU.
+* Agents run for hours or days, or people log in to their environments. Start-up time is then irrelevant, and snapshots and backups matter more.
+* Only a handful of agents run at the same time.
+* Nobody on the team operates Kubernetes. Learning it only to sandbox a few agents is out of proportion.
+
+**Build a dedicated micro-VM fleet** if the sandboxes are a platform of their own:
+
+* Many short-lived sandboxes are created, for example one per task, test run or evaluation.
+* Hundreds of sandboxes run at the same time.
+* An agent harness creates and controls sandboxes through an SDK.
+* Several teams or customers share the installation.
+
+### Combining both
+
+* **Split by machine.** Keep long-lived and full-OS agents on Proxmox, and dedicate separate machines to short-lived sandboxes. To convert a Proxmox node, remove it from the cluster with `pvecm delnode` and reinstall it; Proxmox does not recommend separating a node without reinstalling. Reliable quorum needs at least three nodes, so a three-node cluster that gives one up needs an external vote (QDevice) ([Proxmox cluster manager](https://pve.proxmox.com/pve-docs/chapter-pvecm.html)).
+* **Kubernetes nodes as Proxmox VMs.** With Kata or Fast Sandbox, this is Option 3 again, with the same nested-virtualization cost and attack surface. It is useful for trying out OpenSandbox before buying hardware, but not recommended for production.
+
 ## Choosing an option
 
 | Option on Proxmox | Isolation boundary | Nested virtualization | Start-up | Main caveats |
 |---|---|---|---|---|
 | **1. VM per agent** (linked clone) | Own kernel, KVM + full QEMU device model | No | Clone near-instant; seconds to tens of seconds to ready | Most RAM per agent; slowest start; best Proxmox integration |
 | **2. gVisor inside a VM** | User-space kernel inside a VM | No | Container-like | Syscall-heavy and small-file I/O slower |
-| **3. Micro-VM tool inside a VM** | Micro-VM inside a VM | **Yes** | Milliseconds (bare-metal figures; nested not measured) | Memory-heavy work can slow down sharply; host exposed to nested-KVM bugs; no live migration; not reported on Proxmox |
+| **3. Micro-VM tool inside a VM** | Micro-VM inside a VM | **Yes** | Milliseconds (Firecracker snapshot) to seconds (Kata pod) | Memory-heavy work can slow down sharply; host exposed to nested-KVM bugs; no live migration; few reports on Proxmox |
 | **4. Micro-VMs beside Proxmox** | Micro-VM on bare-metal KVM | No | Milliseconds to seconds | Outside Proxmox management or patches Proxmox internals; experimental |
 | **5. LXC per agent** | Shared host kernel | No | Fastest | Hypervisor kernel is the boundary; Docker in LXC discouraged and breaks on upgrades |
 
 ```mermaid
 flowchart TD
+    H{"Hardware only for sandboxes,<br/>many short-lived or SDK-driven,<br/>and Kubernetes skills?"} -->|yes| K["Dedicated micro-VM fleet:<br/>OpenSandbox on bare-metal<br/>Kubernetes, no Proxmox"]
+    H -->|no| S
+    K --> EK["Always: default-deny egress policy<br/>+ Credential Vault"]
     S{"Does a human review<br/>every agent action?"} -->|yes| L["Option 5: LXC or Option 1<br/>+ egress allow-list"]
     S -->|"no (unattended)"| N{"Need many short-lived<br/>sandboxes per host?"}
     N -->|no| V["Option 1: VM per agent<br/>(linked clone, no nesting)"]

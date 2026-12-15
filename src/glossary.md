@@ -258,6 +258,9 @@ running an agent on a minimal standing permission set and granting a scoped, tim
 #### Kata Containers
 an OCI-compatible container runtime that transparently boots a lightweight KVM virtual machine (with its own guest kernel) per pod, at roughly 50–100 ms boot and 100–200 MiB overhead; VMM backends include QEMU, Firecracker and Cloud Hypervisor. Daytona's opt-in stronger-isolation mode. See [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing).
 
+#### Kernel Samepage Merging (KSM)
+a Linux kernel feature that merges identical memory pages across processes or VMs, so that many similar VMs need less RAM. Enabled by default in Proxmox VE, but a documented side channel between VMs; it can be switched off per VM. See [Self-Hosted Sandboxes with Proxmox § Comparison](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#comparison).
+
 #### K-quant / i-quant
 llama.cpp's two families of GGUF weight quantization: K-quants (`Q2_K`–`Q6_K`, with `_S`/`_M`/`_L` mixes) spend more bits on the tensors that matter most; i-quants (`IQ1`–`IQ4`) use codebook quantization for very low bit rates but need an importance matrix to hold quality. `Q4_K_M` and `Q5_K_M` are the common sweet spots. See [Local Models § Quantization](./local-models.md#quantization).
 
@@ -400,7 +403,7 @@ a self-hosted, ChatGPT-style web frontend that ships no models of its own and co
 a cloud aggregation API exposing 500+ models behind one OpenAI-compatible (and Anthropic-compatible) endpoint with automatic provider routing and failover; no markup on inference, a percentage fee on credit purchases, and per-request privacy controls including `zdr: true`. See [Local Models § Open Router](./local-models.md#open-router).
 
 #### OpenSandbox
-an Apache-2.0 sandbox platform for AI agents (Agentic AI Foundation project, from Alibaba's GitHub organisation): a server with multi-language SDKs on Docker or Kubernetes, per-sandbox choice of container, Kata, PeerPods or Firecracker isolation, per-sandbox egress policy and a Credential Vault that injects credentials into outbound TLS. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
+an Apache-2.0 sandbox platform for AI agents (Agentic AI Foundation project, from Alibaba's GitHub organisation): a server with multi-language SDKs on Docker or Kubernetes, per-sandbox choice of container, Kata, PeerPods or Firecracker isolation, per-sandbox egress policy and a Credential Vault that injects credentials into outbound TLS. Running it on more than one machine requires Kubernetes. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools) and [Self-Hosted Sandboxes with Proxmox § Proxmox or a dedicated micro-VM fleet?](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#proxmox-or-a-dedicated-micro-vm-fleet).
 
 #### OpenTelemetry GenAI semantic conventions
 the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invocations, model generations, tool calls, and guardrail checks, with prompt and response **content capture as a separate opt-in mechanism** (structured log events correlated to the span) so it can be filtered or dropped at the collector without changing application code. See [Security § Audit Logs](./security.md#audit-logs).
@@ -644,6 +647,9 @@ using a vision-language model to grade a rendered result ("does this look right?
 
 #### Vulkan backend
 llama.cpp's vendor-neutral GPU compute backend, running on any GPU with a conformant Vulkan driver and no vendor SDK; slower than CUDA on NVIDIA but now close to ROCm/SYCL and far easier to set up, especially for AMD on Windows or Intel integrated graphics. See [Local Models § Vulkan](./local-models.md#vulkan).
+
+#### Warm pool
+a set of sandboxes or sandbox resources prepared in advance, so that a new sandbox is handed out or restored instead of started from zero. Start-up figures measured with a warm pool are not comparable with cold-start figures. See [Self-Hosted Sandboxes with Proxmox § Proxmox or a dedicated micro-VM fleet?](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#proxmox-or-a-dedicated-micro-vm-fleet).
 
 #### Warp Oz
 Warp's cloud agent-orchestration platform (launched February 2026): runs many coding agents in parallel, each in its own container, across multiple harnesses (Claude Code, Codex, Warp Agent), cloud-hosted or self-hosted for enterprise. See [Local Models § Warp and Oz](./local-models.md#warp-and-oz).
