@@ -237,6 +237,9 @@ feeding a high-resolution image to a fixed-input [vision encoder](#vision-encode
 #### Inference engine
 the software that loads model weights, manages the KV cache and runs the token-generation loop, exposing an API (usually OpenAI-compatible) for a harness to call; llama.cpp, Ollama and vLLM are the main choices for local use. See [Local Models § Local inference engines](./local-models.md#local-inference-engines).
 
+#### Injecting egress proxy
+a proxy outside an agent sandbox through which all outbound traffic passes; it enforces a host allow-list and inserts the real credential into HTTP(S) requests to approved hosts, so the agent never holds it. Covers model APIs as well as other cloud and on-premise services, and can be combined with a model gateway such as LiteLLM. See [Security § Model gateway or injecting egress proxy?](./security.md#model-gateway-or-injecting-egress-proxy).
+
 #### Inner harness
 the core runtime loop built directly into an agent tool and shipped by its AI vendor (tool execution, sandboxing, the ReAct loop); low to no modifiability for the end user. See [Agentic Coding Harnesses § Inner harness vs. outer harness](./agentic-coding-harnesses.md#inner-harness-vs-outer-harness).
 
@@ -427,7 +430,7 @@ detecting personal data, secrets, and internal identifiers in a prompt and repla
 writing a CI/CD pipeline as a real program (a typed SDK such as Dagger, or a statically-typed DSL such as TeamCity's Kotlin DSL) instead of YAML. For an agent this means the pipeline runs identically in its local sandbox and in CI (so a CI failure can be reproduced and fixed without a push), and pipeline edits get compile-time type feedback in the same inner loop as application code. See [Quality § Pipelines as code, not YAML](./quality.md#pipelines-as-code-not-yaml).
 
 #### Placeholder secret
-a sandbox credential pattern in which the agent sees only a stand-in value (e.g. `SANDBOX_SECRET_a1b2`) and a proxy outside the sandbox swaps in the real key or token only on requests to a host approved for it, so a subverted agent can use the credential against that host but cannot read or exfiltrate it. Used by Eclipse Enclave, Sandcat, Matchlock and Anthropic's sandbox-runtime; Docker Sandboxes and OpenSandbox inject headers without a placeholder. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
+a sandbox credential pattern in which the agent sees only a stand-in value (e.g. `SANDBOX_SECRET_a1b2`) and a proxy outside the sandbox swaps in the real key or token only on requests to a host approved for it, so a subverted agent can use the credential against that host but cannot read or exfiltrate it. Used by Eclipse Enclave, Sandcat, Matchlock and Anthropic's sandbox-runtime; Docker Sandboxes and OpenSandbox inject headers without a placeholder. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools) and [Security § Model gateway or injecting egress proxy?](./security.md#model-gateway-or-injecting-egress-proxy).
 
 #### Policy Decision Point / Policy Enforcement Point (PDP/PEP)
 the split that keeps authorization out of agent-written code: the runtime (PEP) intercepts every proposed tool call and asks a separate policy engine (PDP — Cedar, OPA, or OpenFGA) for an allow/deny, passing the agent, the action, and the resource. See [Security § Role Management and Access Control](./security.md#role-management-and-access-control).
@@ -619,7 +622,7 @@ a single pool of RAM shared by CPU and GPU with no PCIe copy and no separate VRA
 a database specialized for storing embeddings and performing similarity search over them, used to retrieve relevant chunks in a RAG pipeline. See [RAGs § Context management](./rags.md#context-management).
 
 #### Virtual key
-a revocable, budgeted, model-scoped API token issued by a gateway (LiteLLM, OpenRouter) that clients use instead of a real provider key; the real upstream keys stay server-side, so a leaked virtual key is contained and cheaply rotated. See [Local Models § API key hygiene](./local-models.md#api-key-hygiene).
+a revocable, budgeted, model-scoped API token issued by a gateway (LiteLLM, OpenRouter) that clients use instead of a real provider key; the real upstream keys stay server-side, so a leaked virtual key is contained and cheaply rotated. See [Local Models § API key hygiene](./local-models.md#api-key-hygiene) and [Security § Model gateway or injecting egress proxy?](./security.md#model-gateway-or-injecting-egress-proxy).
 
 #### Vision encoder (ViT)
 the separate network — almost always a Vision Transformer, often CLIP- or SigLIP-pretrained — that splits an image into fixed patches and turns each into a feature vector, before a [projector](#projector-multimodal-connector) maps it into the language model's embedding space. Quantization-sensitive, so kept at FP16/8-bit when run locally. See [Basics § How they differ from text-only models](./basics.md#how-they-differ-from-text-only-models) and [Local Models § Multi Modal Modells](./local-models.md#multi-modal-modells).

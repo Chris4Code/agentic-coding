@@ -112,6 +112,44 @@ Research Note: Docker Sandboxes is described as closed source based on one indep
 
 Research Note: the list of agents that Eclipse Enclave supports out of the box differs between the project homepage, the EclipseSource blog, the press release and InfoWorld's coverage. InfoWorld also reports rootless Docker support, but the project's own security documentation says rootless Docker is not supported. The text above follows the project documentation. Sandcat's repository carries a VirtusLab copyright, while one secondary source attributes it to SoftwareMill.
 
+### Model gateway or injecting egress proxy?
+
+A model gateway such as [LiteLLM](./local-models.md#litellm--langfuse) and an egress proxy that injects credentials both keep real keys away from the agent. They work at different levels, and one does not replace the other:
+
+| | Model gateway (LiteLLM) | Injecting egress proxy |
+|---|---|---|
+| Credential in the sandbox | A [virtual key](./local-models.md#api-key-hygiene): a real credential, but revocable, budgeted and limited to certain models | A placeholder, or no value at all |
+| Decides based on | Model, token usage, cost | Destination host |
+| Covers | Model calls, to cloud and local models | HTTP(S) requests to any approved host: model APIs, SaaS APIs, on-premise services |
+| Main purpose | Budgets, routing, fallbacks, cost attribution | Keeping secrets out of the sandbox, restricting destinations |
+
+The egress proxy is therefore not limited to services *other than* the model. The agent's own model key is a typical use case: Docker Sandboxes injects AI-service credentials, and Matchlock's documented example binds `ANTHROPIC_API_KEY` to `api.anthropic.com`. The gateway, in turn, also helps with local models. Inference servers have [no authentication by default](./local-models.md#inference-servers-have-no-authentication-by-default), and the gateway can provide it, as long as clients can reach the inference port only through the gateway.
+
+For model traffic, there are three possible setups:
+
+* **Egress proxy only.** The proxy inserts the provider key directly. This is sufficient for a single developer, but provides no budgets, routing or cost attribution.
+* **Gateway only.** The sandbox holds a virtual key. A subverted agent can read and leak it, and anyone who can reach the gateway can then use it until it is revoked or its budget is spent. Without separate egress control, the agent can also send data to any other host.
+* **Both.** The sandbox holds a placeholder, the egress proxy replaces it with the virtual key, and the gateway calls the model with the provider key. This suits teams that run unattended agents.
+
+```mermaid
+flowchart LR
+    subgraph SB["Sandbox"]
+        AG["Agent<br/>(placeholders only)"]
+    end
+    AG -->|"all outbound traffic"| PX["Egress proxy<br/>host allow-list<br/>holds virtual key and service tokens"]
+    PX -->|"virtual key"| GW["Model gateway (LiteLLM)<br/>budgets, routing<br/>holds provider keys"]
+    PX -->|"service token"| SV["Approved services<br/>(Git host, SaaS API, on-premise API)"]
+    PX --x|"blocked"| OT["Any other host"]
+    GW -->|"provider key"| CM["Cloud model API"]
+    GW --> LM["Local inference server<br/>(private interface)"]
+```
+
+In the combined setup, set the agent's model base URL to the gateway, and put the gateway on the egress allow-list *instead of* the provider's API host. Otherwise the agent can reach the provider directly, for example with a key it found in the repository, and bypass budgets and logging.
+
+Two limits remain. The proxy can insert a credential only into traffic it can decrypt and rewrite, which in practice means HTTP(S). SSH keys and database passwords need a different mechanism, such as [short-lived credentials](#agent-identity). In addition, a subverted agent can still *use* every injected credential against its approved host.
+
+Research Note: no source was found in the research for this book that documents the combined setup end to end. It is derived from the documented behaviour of the individual tools.
+
 ## Agent Identity
 
 An agent that only reads and writes files inside its [workspace sandbox](#workspace-containers) needs no identity of its own. The moment it calls a service — an internal API, a database, a CI system, the Git host, a cloud account — that service has to decide whether to answer, and that decision needs a subject to attach the answer to. Reusing a human developer's credentials, a shared "automation" service account, or a static API key is the path of least resistance, and each option fails a different way:

@@ -641,7 +641,7 @@ The correct posture is to treat the inference server like an unauthenticated dat
 
 Every tool in this chapter reads keys from environment variables. Those leak easily — into shell history (`export KEY=sk-…`), into `.env` files committed to git, into MCP and agent config files (`mcp.json`, `~/.aider.conf.yml`) that are then committed or synced, and into CI logs. Mitigations, in rough order of adoption: `.gitignore` the `.env`; inject keys at runtime from a secret manager (1Password's `op run`, HashiCorp Vault, a cloud secret manager, or `sops` with `age`/KMS); enable push protection and secret scanning (GitHub push protection, `gitleaks`, `trufflehog`); and use short-lived, per-project keys so a leak is contained. Because git history is permanent, a key committed once is compromised even after the commit is removed — the only correct response is to **revoke and rotate**, then scrub history.
 
-Gateways reduce the blast radius directly: [LiteLLM virtual keys](#litellm--langfuse) and OpenRouter provisioning keys keep the real provider keys in one place, so a developer's leaked token is revocable, budgeted and useless outside the gateway.
+Gateways reduce the blast radius directly: [LiteLLM virtual keys](#litellm--langfuse) and OpenRouter provisioning keys keep the real provider keys in one place, so a developer's leaked token is revocable, budgeted and useless outside the gateway. For agents in a sandbox, a gateway can be combined with a proxy that injects credentials from outside; see [Security § Model gateway or injecting egress proxy?](./security.md#model-gateway-or-injecting-egress-proxy).
 
 ### The local-model privacy argument and its caveats
 
