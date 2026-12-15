@@ -27,6 +27,12 @@ the harness (system prompt, tool set, control loop, step budget) wrapped around 
 #### Aider polyglot
 a benchmark of the 225 hardest Exercism exercises across six languages that scores both whether the model solves the problem (after one retry) and whether it emits a diff the harness can apply — i.e. it tests editing existing code, not just writing it. See [Local Models § Benchmarks](./local-models.md#benchmarks).
 
+#### Aperture
+Tailscale's AI gateway: it holds the API keys of LLM providers and connected MCP services, and identifies calling agents by their [tailnet](#tailnet) identity instead of a key, so provider credentials never reach the agent. See [Agent Identity with Tailscale § Aperture](./special-use-cases/agent-identity-with-tailscale.md#aperture-keeping-provider-keys-away-from-agents).
+
+#### App capability
+an application-specific permission, written as JSON in a Tailscale access rule (*grant*), that the receiving service reads from its local client and enforces itself — for example, the list of MCP tools a caller may use. See [Agent Identity with Tailscale § Letting internal services recognize the agent](./special-use-cases/agent-identity-with-tailscale.md#letting-internal-services-recognize-the-agent).
+
 #### Artificial Analysis
 an independent benchmarking firm (artificialanalysis.ai) that runs its own evaluations into a composite Intelligence Index and, separately, independently measures output speed, latency and price for each hosted model endpoint across providers. See [Local Models § Benchmarks](./local-models.md#benchmarks).
 
@@ -321,6 +327,12 @@ an attack that plants false entries in an autonomous agent's persistent memory s
 #### Merge queue
 a CI mechanism (GitHub's built-in one, Graphite, Mergify, Trunk) that serializes merges and tests each change against an up-to-date base before fast-forwarding; matters more under agents because many agent PRs on the same base produce semantic conflicts that each pass in isolation. See [Quality § CI/CD as the enforcement layer](./quality.md#cicd-as-the-enforcement-layer).
 
+#### Mesh VPN (identity-based overlay)
+an encrypted overlay network in which every node holds its own key pair and a control plane distributes public keys and access rules based on tags or groups instead of IP addresses; examples are Tailscale, Headscale, NetBird, Nebula and OpenZiti. See [Security § Building blocks](./security.md#building-blocks).
+
+#### Microsegmentation
+enforcing network access rules per workload (VM, pod or service) instead of per subnet, so that a compromised agent cannot move freely to neighbouring systems. See [Security § Building blocks](./security.md#building-blocks).
+
 #### micro-VM
 a lightweight virtual machine with a minimal emulated-device model and fast boot (tens to ~125 ms), giving each workload its own guest kernel behind a hardware (KVM/VT-x) boundary; the strongest per-agent sandbox rung. Implementations: Firecracker, Cloud Hypervisor, libkrun, and the Kata Containers runtime. See [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing).
 
@@ -359,6 +371,12 @@ introducing small deliberate faults ("mutants") into source code; a test suite t
 
 #### Nested virtualization
 running a hypervisor inside a virtual machine (L0 host → L1 VM → L2 guest), needed to use micro-VM sandbox tools such as Firecracker or Kata inside a VM. Cheap for CPU-bound work, potentially very slow for memory-management-heavy concurrent work, and an attack surface for the L0 host. See [Self-Hosted Sandboxes with Proxmox § The nested-virtualization question](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#the-nested-virtualization-question).
+
+#### Network access control (802.1X)
+a standard by which a device must authenticate, ideally with a certificate (EAP-TLS), before a switch forwards its traffic; a RADIUS server can then assign the VLAN that belongs to the device. It identifies the agent's host, not the agent. See [Security § Building blocks](./security.md#building-blocks).
+
+#### Network-layer agent identity
+giving each agent its own network node, so that the network can decide which services it may reach independently of the tokens it holds. It complements application tokens, because it normally cannot express for which human the agent acts. See [Security § Network-layer agent identity](./security.md#network-layer-agent-identity).
 
 #### Neural Accelerator (Apple GPU)
 dedicated matrix-multiplication hardware inside every GPU core of Apple's M5- and M6-generation chips, exposed through the Metal 4 TensorOps API; it speeds up compute-bound [prefill](#prefill-and-decode-time-to-first-token) (Apple reports 3–4.6x faster time to first token than the previous generation) but not bandwidth-bound decode, and only helps if the inference engine uses it (MLX does; llama.cpp partially). See [Local Models § Apple Metal](./local-models.md#apple-metal).
@@ -545,6 +563,12 @@ the standard "resolve a real GitHub issue" benchmark: given a repo state and an 
 
 #### SYCL / oneAPI
 Intel's open, Khronos-standard GPU-compute programming model (SYCL) and its surrounding toolkit (oneAPI); the backend llama.cpp uses for Intel Arc GPUs and integrated graphics. The smallest and least mature of the four vendor stacks. See [Local Models § Intel + SYCL](./local-models.md#intel--sycl).
+
+#### Tagged node
+a device in a Tailscale network that belongs to a tag instead of a user, comparable to a service account; tagging removes the user identity. Used to give an agent its own [non-human identity](#non-human-identity-nhi). See [Agent Identity with Tailscale § One tag per agent](./special-use-cases/agent-identity-with-tailscale.md#one-tag-per-agent).
+
+#### Tailnet
+the private network formed by all devices of one Tailscale account, governed by a single access policy. See [Agent Identity with Tailscale](./special-use-cases/agent-identity-with-tailscale.md).
 
 #### Tamper-evident audit log
 an agent action log engineered so modification is detectable and hard: append-only / WORM storage against casual overwriting, hash-chaining (each entry commits to the previous one's hash) against a privileged insider, and real-time shipping off-host so a copy exists beyond the agent's reach. Distinct from observability tracing, which is sampled, mutable, and short-retention. See [Security § Audit Logs](./security.md#audit-logs).

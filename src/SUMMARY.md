@@ -19,5 +19,6 @@
   * [Public DLT leveraged SW Factories](./special-use-cases/dlt-sw-factories.md)
   * [Splunk](./special-use-cases/splunk.md)
   * [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md)
+  * [Agent Identity with Tailscale](./special-use-cases/agent-identity-with-tailscale.md)
 
 * [Glossary](./glossary.md)

@@ -145,6 +145,119 @@ A small team usually has no formal NHI governance and no IdP-driven provisioning
 
 The rule is the same at both scales: **one identity per agent, scoped narrowly, expiring soon.**
 
+### Network-layer agent identity
+
+The identities described so far live in application tokens: the receiving service checks a credential that arrives with the request. A second, independent control sits one layer below. If each agent runs on its own network node, the *network* can decide which services that node may reach, before any token is presented. This section describes how VLANs, software-defined networking (SDN) and mesh VPNs implement that control, and which products exist for on-premise and cloud use. [Agent Identity with Tailscale](./special-use-cases/agent-identity-with-tailscale.md) works through one solution in detail.
+
+#### What the network layer can decide
+
+The network layer answers **"which node may reach which service?"**. It normally does not answer "for which human?" or "for which action?". NIST draws the same line for cloud-native applications in [SP 800-207A](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf). Network-tier policies "are insufficient" on their own, but purely identity-based policies are not recommended either. NIST asks for both tiers, with an authenticated service *and* an authenticated end user.
+
+| IAM function | What the network layer contributes | What it cannot provide |
+|---|---|---|
+| **Identification** | Node name, certificate, tag or label | The human behind the request, or the task |
+| **Authentication** | Strong if the node proves possession of a private key; weak if only an IP address or VLAN is checked | Proof that the agent still behaves as intended |
+| **Authorization** | Reachable destinations and ports | Permissions such as "may open a pull request but not merge it" |
+| **Revocation** | Remove the node, or let its certificate expire | Revocation of application tokens the agent already holds |
+| **Audit** | Which node connected where, and when | What happened inside an encrypted session |
+
+The main benefit for agents is that this control still works after a successful [prompt injection](#handling-prompt-injection). A subverted agent with a valid token cannot use it against a system it has no network path to.
+
+The main precondition is **one agent per node**. Five agents in one VM share one network identity, and no network rule can tell them apart.
+
+#### Building blocks
+
+**VLANs and 802.1X.** A VLAN separates a physical network into segments. A hypervisor can assign each VM to a VLAN from outside the guest, so root inside the VM cannot change the assignment, provided the port is not a trunk that carries several VLANs. Membership in a VLAN proves nothing about the sender, however. It is containment, not identity. Adding **IEEE 802.1X** with certificates (EAP-TLS) changes this: a device must authenticate before the switch forwards its traffic, and a RADIUS server (backend server that checks credentials and enforces access rules) can then [assign the VLAN](https://www.rfc-editor.org/rfc/rfc3580) that belongs to that identity. What is authenticated is the agent *host*, not the individual agent. VLANs therefore suit a separation by class, such as "agents with internet access" and "agents with access to internal services".
+
+**SDN and microsegmentation.** Here the platform enforces rules per VM or per pod instead of per subnet. The tools differ in what they treat as an identity:
+
+* Kubernetes [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/) selects pods by label. [Cilium](https://docs.cilium.io/en/stable/security/network/identity/) derives a security identity from those labels and adds domain-based egress rules. Labels are not cryptographic: whoever may set pod labels can grant network access.
+* Service meshes such as [Istio](https://istio.io/latest/docs/concepts/security/) and [Linkerd](https://linkerd.io/2/features/automatic-mtls/) give each workload a short-lived certificate and authenticate every connection with mutual TLS.
+
+Check the defaults before relying on them. The Kubernetes project [agent-sandbox](https://github.com/kubernetes-sigs/agent-sandbox) creates a network policy for each sandbox template that blocks private address ranges, the cloud metadata address and the cluster DNS, but leaves the **public internet open**. That protects the internal network, not against exfiltration.
+
+**Mesh VPNs and identity-based overlays.** Each node holds its own key pair, and a control plane distributes public keys and access rules. Policies refer to tags or groups instead of IP addresses, and traffic between nodes is encrypted. The overlay works across sites, clouds and home networks, which VLANs and cluster policies do not. The products differ mainly in how a machine without a human login joins, and in whether its identity expires.
+
+| | Identity basis | Granularity | Expiry | Encryption | Effort | Best fit |
+|---|---|---|---|---|---|---|
+| **VLAN** | None, location only | VM port, subnet | None | No | Low | Baseline separation, any size |
+| **VLAN + 802.1X** | Device certificate | Host | Certificate, session | Only with MACsec | Medium to high | Companies with managed switches |
+| **Kubernetes policy** | Pod label, service account | Pod | With the pod | Optional | Medium | Teams already on Kubernetes |
+| **Service mesh** | Workload certificate | Pod, service account | Short, automatic | Mutual TLS | High | Platform teams |
+| **Mesh VPN** | Node key or certificate, tag | Node | Depends on the product | Yes | Low to medium | Small teams, several locations |
+
+Research Note: the effort and best-fit ratings in this table are this book's own assessment. They are not taken from a published comparison.
+
+#### Rules for agent workloads
+
+1. **Enforce outside the sandbox.** An agent with a shell can change routes, environment variables and local firewall rules. The [enforcement point](#role-management-and-access-control) belongs on the hypervisor, the node kernel, a gateway or the target. Istio's documentation gives a concrete example: a pod can [bypass its own sidecar](https://istio.io/latest/docs/ops/best-practices/security/), so the sidecar alone does not secure outbound traffic.
+2. **Enroll without a stored secret where possible.** A reusable enrollment key is a shared static credential again. [Workload identity federation](#identity-provisioning-and-standards) avoids it, if the product supports it.
+3. **Let the identity expire.** Machine nodes are often exempt from expiry by default. Use ephemeral nodes or short-lived certificates.
+4. **Require both identities to match.** The connection must come from the expected agent node, *and* the request must carry a token that names the human and the permitted scope. A token stolen from the sandbox is then useless from any other node. [Red Hat](https://next.redhat.com/2026/06/10/wiring-zero-trust-identity-for-ai-agents-spiffe-token-exchange-and-kagenti/) demonstrates the pattern with mutual TLS for the service and a JWT for the user: "a compromised service can't forge the JWT, and a stolen JWT can't bypass mTLS".
+
+```mermaid
+flowchart LR
+    subgraph N["Node: one agent per sandbox"]
+        A["Agent"]
+    end
+    A -->|"connection + user-bound token"| E{"Network enforcement<br/>(outside the sandbox)<br/>may this node reach<br/>this service?"}
+    E -->|"no"| X["Dropped and logged"]
+    E -->|"yes"| S{"Target service<br/>is the token valid for<br/>this agent AND this human?"}
+    S -->|"no"| R["Rejected"]
+    S -->|"yes"| OK["Action executed,<br/>both identities logged"]
+```
+
+The last rule also closes the gap that the network layer leaves open. A connection usually represents a machine *or* a user, never an agent acting for a user, so the [second subject](#the-agent-and-its-principal-are-two-subjects) has to travel in the token. Cloudflare states this limit openly for its own product: when a local coding agent reaches an internal service, "Gateway sees your device identity but not the agent's" ([Cloudflare Mesh](https://blog.cloudflare.com/mesh/)). Matching both identities still does not stop an injected agent that misuses its valid identity and valid token from its own node. Narrow scopes and approval gates remain necessary.
+
+#### When the extra layer is worth it
+
+Sandbox platforms such as [OpenSandbox](#sandbox-tools-eclipse-enclave-and-comparable-tools) already provide an egress policy per sandbox and inject credentials from outside. Whether a further network layer adds anything depends on where the agents run:
+
+* **Worth it** if agents run in several environments (a cluster, CI runners, workstations, an on-premise server) and need one policy across all of them, if they must reach private services in another network without exposing those services publicly, or if an internal service must distinguish one agent from another.
+* **Mostly redundant** if all sandboxes and the services they call run in one cluster. The platform's egress policy, Kubernetes network policies and service-account tokens already cover that case, and an overlay would be a second policy system to maintain.
+* **Not needed** for a single developer whose agents run on one workstation behind an egress proxy.
+
+If you combine a mesh VPN with a sandbox, the placement of the VPN client matters. *Inside* the sandbox, the node key sits within the agent's reach, and the encrypted tunnel hides the real destinations from the egress proxy. The VPN's access rules then become the only egress control for that traffic. *Outside* the sandbox, on the host or a gateway, the key is safe and the egress policy stays effective, but all sandboxes behind one client share one identity. The clean solution is one client per sandbox, running outside it. For the same reason, a sandbox's egress allow-list should not include the relay and control servers of VPN products the agent is not supposed to use.
+
+Research Note: no source was found that documents a mesh VPN bypassing the egress proxy of an agent sandbox, or the combination of OpenSandbox with a mesh VPN. Both follow from how the tools work: overlay relays forward traffic they [cannot decrypt](https://docs.netbird.io/about-netbird/how-netbird-works), and clients can run [without a TUN device](https://tailscale.com/kb/1112/userspace-networking).
+
+#### On-premise solutions
+
+**FOSS.** The network components are mature and permissively licensed or GPL. The overlays and access proxies need a closer look at their licences:
+
+| Category | Solutions | Notes |
+|---|---|---|
+| **802.1X and firewall** | [FreeRADIUS](https://github.com/FreeRADIUS/freeradius-server), [PacketFence](https://www.packetfence.org/), [OPNsense](https://github.com/opnsense/core) | FreeRADIUS is the RADIUS server; PacketFence is a complete network access control suite; OPNsense routes and filters between VLANs |
+| **SDN** | [Open vSwitch](https://www.openvswitch.org/) with [OVN](https://www.ovn.org/en/releases/), [Cilium](https://github.com/cilium/cilium), [Calico](https://github.com/projectcalico/calico) | OVN serves VMs, Cilium and Calico serve Kubernetes. For Proxmox's built-in SDN see [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#sdn) |
+| **Service mesh** | [Istio](https://github.com/istio/istio), [Linkerd](https://github.com/linkerd/linkerd2) | The Linkerd project itself publishes only edge releases |
+| **Overlay, fully open** | [OpenZiti](https://github.com/openziti/ziti), [Nebula](https://github.com/slackhq/nebula), [Headscale](https://github.com/juanfont/headscale) | OpenZiti can enroll nodes with [tokens from an external OIDC issuer](https://netfoundry.io/docs/openziti/active/learn/core-concepts/security/authentication/external-jwt-signers). Nebula signs groups into expiring certificates from your own CA. Headscale is a self-hosted control server for Tailscale clients |
+| **Overlay, open core** | [NetBird](https://github.com/netbirdio/netbird) | Server parts are AGPLv3. Self-hosted [traffic event logging](https://docs.netbird.io/about-netbird/self-hosted-vs-cloud) needs a commercial licence, which weakens the audit function. [Agent Network](https://docs.netbird.io/agent-network) (beta) keeps the LLM provider key on the server side |
+| **Identity-aware proxy** | [Pomerium](https://github.com/pomerium/pomerium), [Teleport Community](https://github.com/gravitational/teleport) | Pomerium can proxy [MCP servers with policies per tool](https://www.pomerium.com/docs/capabilities/mcp), but service accounts are a paid feature. Teleport's free binaries are [limited](https://goteleport.com/docs/feature-matrix/) to companies with fewer than 100 employees and under 10 million USD revenue |
+
+Two products that are often listed as open source are not, for a company that hosts them itself. The [ZeroTier](https://github.com/zerotier/ZeroTierOne) controller is source-available for non-commercial use only, and [HashiCorp Boundary](https://github.com/hashicorp/boundary) uses the Business Source License.
+
+Research Note: OpenZiti documents enrollment with external tokens as a general mechanism. No official guide for CI jobs or coding agents was found, so test it before planning around it. For Nebula, Headscale and NetBird, no enrollment of machines through OIDC was found in the documentation, which does not prove that it is missing.
+
+**Commercial.** These products can be operated on premise:
+
+* **[Teleport Enterprise](https://goteleport.com/docs/feature-matrix/)** issues short-lived certificates and includes an agent identity that is linked to a human owner. It is realistic for small teams as well as large ones.
+* **NetFoundry** is the commercial offering behind OpenZiti, with gateways for [MCP](https://netfoundry.io/docs/mcp-gateway/intro) and [LLM](https://netfoundry.io/docs/llm-gateway/intro) traffic.
+* **[VMware vDefend](https://www.vmware.com/docs/vmw-vdefend-ds)** (Broadcom) enforces segmentation in the hypervisor, based on tags and VM attributes. It is an add-on to VMware Cloud Foundation and therefore mainly relevant for companies that already run it.
+* **Cisco ISE** assigns network access and security groups based on 802.1X identities. Cisco's agent-specific functions, announced in [March 2026](https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2026/m03/cisco-reimagines-security-for-the-agentic-workforce.html), belong to its cloud services.
+
+Research Note: the evidence for commercial products consists mostly of vendor statements. Illumio, Akamai Guardicore, Zero Networks, Elisity and Tigera also advertise segmentation for AI agents, but it could not be confirmed that their agent features run fully on premise. Broadcom [announced](https://community.broadcom.com/blogs/michelle-plato/2026/09/02/agentic-zero-trust-and-threat-defense-new-vmware-v) its "Agentic Zero Trust" functions in September 2026 as a plan. The description of Cisco ISE rests on search excerpts, because the product pages could not be read.
+
+#### Cloud solutions
+
+In a cloud, the provider already knows each workload's identity. The relevant question is whether its *network* controls can use that identity:
+
+* **Google Cloud** connects the two most completely. [Agent Identity](https://docs.cloud.google.com/iam/docs/agent-identity-overview) gives each agent a SPIFFE-based identity with a certificate that is valid for 24 hours. [VPC Service Controls](https://docs.cloud.google.com/vpc-service-controls/docs/release-notes), which put a perimeter around Google APIs, have accepted agent identities in their rules since June 2026. [Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview) blocks every connection that no IAM policy allows.
+* **AWS** evaluates IAM policies on the network path. [VPC Lattice auth policies](https://docs.aws.amazon.com/vpc-lattice/latest/ug/auth-policies.html) decide per service which IAM principal may call it, and VPC endpoint policies do the same for AWS services. Security groups, by contrast, express membership only. A separate [IAM identity per agent](https://aws.amazon.com/blogs/security/aws-iam-now-gives-each-ai-agent-and-workload-its-own-identity-preview/) is available as a preview.
+* **Microsoft Azure** has a strong agent identity in [Entra Agent ID](#integrating-agent-identity-into-an-enterprise-iam), but the link to network control is limited. [Global Secure Access](https://learn.microsoft.com/en-us/entra/global-secure-access/concept-secure-web-ai-gateway-agents) filters the traffic of Copilot Studio agents with one baseline policy per tenant, not per agent.
+* **Cloudflare** is the most relevant provider-neutral service. [Mesh](https://blog.cloudflare.com/mesh/) connects headless nodes, devices and Cloudflare Workers. Distinct identities for nodes and agents are an announced goal without a date.
+
+Research Note: several of these functions are new. AWS's agent identity is a preview, and Agent Gateway is in preview or limited preview for Google Kubernetes Engine, Cloud Run and cross-cloud use. Check the current status before building on them.
+
 ### Identity Provisioning and Standards
 
 Issuing an identity per agent only scales if creating, updating, and destroying those identities is automated and standardised. Four mechanisms matter, in rough order of maturity.
@@ -155,7 +268,7 @@ Research Note: this SCIM agent extension is sometimes described as "the new IETF
 
 **OAuth for agents — Cross-App Access.** Okta's [Cross-App Access](https://www.okta.com/newsroom/press-releases/okta-introduces-cross-app-access-to-help-secure-ai-agents-in-the/) (announced June 2025), formally the *Identity Assertion Authorization Grant*, is an OAuth extension for the case where an agent in one application needs to call a second application on the user's behalf. The client exchanges a user-identity assertion at the IdP for an intermediate token (an **ID-JAG**), which the target application's authorization server validates before issuing a short-lived, narrowly-scoped access token. The value is that every agent-to-app and app-to-app hop is visible to, and policy-controlled by, the central IdP rather than mediated by opaque stored tokens. It builds on two in-progress IETF drafts for cross-domain identity chaining.
 
-**Workload identity federation.** Exchange a platform-native identity token — a GitHub Actions OIDC token, a Kubernetes service-account token, a cloud instance identity document — for a cloud credential, with no long-lived secret stored anywhere. This is already standard practice for CI and applies directly to agents running in those same environments.
+**Workload identity federation.** Exchange a platform-native identity token — a GitHub Actions OIDC token, a Kubernetes service-account token, a cloud instance identity document — for a cloud credential, with no long-lived secret stored anywhere. This is already standard practice for CI and applies directly to agents running in those same environments. Some mesh VPNs accept the same tokens to enroll an agent as a network node (see [Network-layer agent identity](#network-layer-agent-identity)).
 
 **SPIFFE / SPIRE.** The [SPIFFE](https://spiffe.io/docs/latest/spire-about/spire-concepts/) standard and its SPIRE reference implementation (both CNCF-graduated) give every workload a **SPIFFE ID** delivered as a short-lived **SVID** (an X.509 certificate or JWT). Before issuing one, SPIRE performs *node attestation* and *workload attestation* — checking properties such as the Kubernetes namespace, service account, and container image — so identity is bound to *what the workload is and where it runs* rather than to a shared secret. HashiCorp and others argue this is [the right foundation for agent identity](https://www.hashicorp.com/en/blog/spiffe-securing-the-identity-of-agentic-ai-and-non-human-actors) precisely because agents are workloads that call other agents, tools, and model providers and need mutually-authenticated, secret-less identity between them.
 
@@ -352,6 +465,7 @@ flowchart LR
 * **Skyflow LLM Privacy Vault** — deterministic tokenization: sensitive values are swapped for format-preserving tokens with no mathematical relation to the original; the plaintext stays in the vault, and detokenization on the response is gated by the vault's own access control.
 * **Secret scanning at the gateway** — `gitleaks` / `trufflehog`-style regex and entropy checks for API keys and private keys on the outbound prompt, to block or redact before egress. The gateway is a natural enforcement point because every call passes through it.
 * Commercial gateways in this space include Private AI, Nightfall, Protecto, and the DLP features of Cloudflare's AI Gateway.
+
 
 ### Trade-offs
 
