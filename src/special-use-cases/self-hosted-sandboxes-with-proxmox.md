@@ -1,6 +1,6 @@
 # Self-Hosted Sandboxes with Proxmox
 
-[Security § Sandbox tools](../security.md#sandbox-tools-eclipse-enclave-and-comparable-tools) and [Local Models § Agent sandboxing](../local-models.md#agent-sandboxing) describe the sandbox tools for coding agents and the isolation spectrum they sit on: in-process syscall restriction → shared-kernel container → user-space kernel (gVisor) → micro-VM per agent. Those chapters assume a developer workstation, a Kubernetes cluster or a hosted service. Many teams and home labs, however, already run their on-premise compute on **Proxmox VE**, an open-source virtualization platform based on Debian that manages KVM/QEMU virtual machines and LXC containers through one web UI and REST API.
+[Security § Sandbox tools](../security.md#sandbox-tools-eclipse-enclave-and-comparable-tools) and [Security § The isolation spectrum](../security.md#the-isolation-spectrum) describe the sandbox tools for coding agents and the isolation spectrum they sit on: in-process syscall restriction → shared-kernel container → user-space kernel (gVisor) → micro-VM per agent. Those sections assume a developer workstation, a Kubernetes cluster or a hosted service. Many teams and home labs, however, already run their on-premise compute on **Proxmox VE**, an open-source virtualization platform based on Debian that manages KVM/QEMU virtual machines and LXC containers through one web UI and REST API.
 
 This chapter answers one question: **which sandbox setups work well on Proxmox and give good performance together with strong isolation?** The short answer is that Proxmox's own VM is already a strong sandbox, and that the popular micro-VM tools need *nested virtualization* inside a Proxmox VM — which costs performance on some workloads and, since July 2026, is a documented attack surface for the Proxmox host. The sections below explain the building blocks, the nested-virtualization trade-off, five setup options in order of recommendation, and how to build egress control and credential isolation with Proxmox's own firewall and SDN. If you do not run Proxmox yet and plan hardware only for agent sandboxes, read [Proxmox or a dedicated micro-VM fleet?](#proxmox-or-a-dedicated-micro-vm-fleet) first.
 
@@ -108,7 +108,7 @@ In this setup, the agent VM runs Docker or containerd with `runsc` as the contai
 * **Defense in depth:** the VM protects the Proxmox host, and gVisor protects the VM's kernel from the agent's code.
 * **Density:** one larger VM hosts many short-lived agent sandboxes that start like containers, instead of one VM per agent.
 
-The performance profile is the one described in [Local Models § Agent sandboxing](../local-models.md#agent-sandboxing): no cost for CPU-bound work and raw memory access, a small and mostly fixed memory overhead per sandbox, but slower system-call-heavy work and small-file operations.
+The performance profile is the one described in [Security § The isolation spectrum](../security.md#the-isolation-spectrum): no cost for CPU-bound work and raw memory access, a small and mostly fixed memory overhead per sandbox, but slower system-call-heavy work and small-file operations.
 
 Research Note: no 2025–2026 benchmark of gVisor systrap inside a KVM guest compared with bare metal was found. Whether container-based sandbox tools such as Sandcat or agent-sandbox work unchanged with `runsc` as the runtime (for example, Sandcat's WireGuard routing) has not been verified.
 
@@ -159,7 +159,7 @@ Running container-based sandbox tools inside LXC brings additional problems:
 
 One project, **AI-sandbox**, provides single-use LXC sandboxes for coding agents on Proxmox with host-side firewall policies (`lan-block`, `strict`). It copies the real credentials into the container on each rebuild, so it does not follow the "credentials stay outside" pattern.
 
-Use LXC only for **human-reviewed** agents, where the main risk is exfiltration and a container plus egress allow-list is enough (see [Local Models § Agent sandboxing](../local-models.md#agent-sandboxing)), not for unattended agents running untrusted code.
+Use LXC only for **human-reviewed** agents, where the main risk is exfiltration and a container plus egress allow-list is enough (see [Security § The isolation spectrum](../security.md#the-isolation-spectrum)), not for unattended agents running untrusted code.
 
 Research Note: no report was found of Firecracker, Kata, Matchlock or Docker Sandboxes running inside a Proxmox LXC, or of Claude Code's bubblewrap sandbox inside a Proxmox LXC. The `/dev/kvm` passthrough reports date from 2019–2022 and use cgroup v1 syntax, which no longer applies to Proxmox VE 9 (cgroup v2 only).
 

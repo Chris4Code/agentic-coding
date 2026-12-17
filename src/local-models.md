@@ -549,85 +549,36 @@ Recurring frictions: the `/v1` path (whether the tool appends it or expects it i
 
 ## Agent Sandboxes
 
-Running an autonomous agent against a local model raises a containment question the cloud sidesteps: the agent has shell, network and file-write access, driven by a model with no provider-side moderation layer. The answer is to run the agent inside an isolated environment and present it through a terminal. This section covers the products that supply that environment — the orchestration platform **Warp Oz**, then the sandbox primitives **E2B**, **Daytona** and **Modal** and the wider field around them — followed by the terminal emulators an agent runs inside (Ghostty, Alacritty, WezTerm) and the isolation spectrum underneath.
+An agent sandbox is the isolated boundary that an agent's shell commands, network calls and file writes run inside. [Security § Workspace Containers](./security.md#workspace-containers) explains the isolation technologies, the available products and the controls a sandbox should apply. All of this applies regardless of where the model runs. This section covers only what changes when the agent is driven by a local model: the isolation level you need, the connection between sandbox and inference server, and the sandbox platforms that fit a self-hosted setup.
 
-### Warp and Oz
+### Isolation level without provider-side moderation
 
-**Warp** is a Rust, GPU-accelerated terminal that has repositioned itself as an "agentic development environment" — a blocks-based UI with AI command suggestions and an in-terminal coding agent. **Oz**, launched 10 February 2026, is Warp's cloud **agent-orchestration platform**: it runs, manages and governs hundreds of coding agents in parallel — launched interactively or programmatically, with scheduled and recurring workflows — without the team building its own sandboxing and tracking infrastructure.
+A cloud provider can run a moderation layer in front of its model. A local model has none, so there is no external filter between a [prompt-injected instruction](#prompt-injection-and-excessive-agency) and the agent's tools. The sandbox has to contain what such a filter might have stopped:
 
-* **Execution model.** Each agent runs in its own **Docker container** in a cloud environment that bundles the container, the git repositories and startup commands; multi-repo environments allow cross-repo changes. Agents can also run locally via the CLI with automatic session tracking.
-* **Multi-harness.** Oz is marketed as a control plane that runs **Claude Code, OpenAI Codex and Warp's own agent side by side**, with cross-harness persistent memory.
-* **Deployment.** Cloud-hosted by default; **self-hosted for enterprise**; local via CLI.
-* **Local and self-hosted models.** Per [Warp's pricing page](https://www.warp.dev/pricing), the **Business tier ($50/user/month)** is the entry point for "bring your own API keys and custom inference endpoints"; the **Enterprise tier** adds "route inference through your own cloud (BYOLLM)" — Warp handling routing, orchestration, governance and observability over the customer's own model — plus self-hosted cloud agents on the customer's infrastructure and enforced zero data retention. So Warp can be driven by a self-hosted model, but only from the Business tier up, and only Enterprise runs Oz itself on-premise.
+* **A human reviews the agent's actions:** a rootless container with an egress allow-list is a practical baseline, as with a cloud model.
+* **The agent runs unattended:** use a gVisor or micro-VM boundary per agent, keep the egress allow-list, and keep cloud credentials out of the sandbox.
+
+[Security § The isolation spectrum](./security.md#the-isolation-spectrum) describes these levels and their overhead.
+
+### Connecting the sandbox to the inference server
+
+The inference server normally runs outside the sandbox. It needs the GPU and is often shared by several agents, while the agent needs only its HTTP endpoint. This has three consequences:
+
+* **Allow-list the local endpoint.** A default-deny egress policy also blocks the local model until its address is on the list. In return, a setup without cloud models needs no cloud model API on the list, which removes one possible exfiltration channel.
+* **Check the bind address.** Inside a container with its own network namespace, or inside a VM, `127.0.0.1` refers to the sandbox itself. A server bound to the host's loopback address is therefore not directly reachable from there. Bind it to a private interface that the sandboxes can reach, not to `0.0.0.0` on a routable host.
+* **Put a gateway in front.** Inference servers have [no authentication by default](#inference-servers-have-no-authentication-by-default). A gateway such as [LiteLLM](#litellm--langfuse) can provide it, if the sandboxes can reach the inference port only through the gateway. [Security § Model gateway or injecting egress proxy?](./security.md#model-gateway-or-injecting-egress-proxy) shows the complete setup.
+
+### Sandbox platforms with a self-hosted model
+
+A hosted sandbox weakens the main reason for a local model: the model runs on your hardware, but the repository is in the sandbox provider's cloud. The sandbox also needs a network path back to your inference server. For a local setup, the first question about a platform is therefore whether it runs on your own infrastructure:
+
+* **Self-hostable:** [E2B](./security.md#sandbox-primitives-e2b-daytona-modal) on a single machine, microsandbox and Arrakis for one machine or a lab, and Coder and Northflank for larger installations ([Security § The wider field](./security.md#the-wider-field)). For a workstation, see [Security § Sandbox tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
+* **Hosted only, or self-hosted only by arrangement:** Modal is cloud-only. It can also host the model on its GPUs, but then the model is no longer local. Daytona offers self-hosting only as an undocumented Enterprise arrangement.
+* **Depends on the pricing tier:** [Warp Oz](./security.md#warp-and-oz), an orchestration platform that runs many agents in parallel.
+
+According to [Warp's pricing page](https://www.warp.dev/pricing), the **Business tier ($50/user/month)** is the entry point for "bring your own API keys and custom inference endpoints"; the **Enterprise tier** adds "route inference through your own cloud (BYOLLM)" — Warp handling routing, orchestration, governance and observability over the customer's own model — plus self-hosted cloud agents on the customer's infrastructure and enforced zero data retention. So Warp can be driven by a self-hosted model, but only from the Business tier up, and only Enterprise runs Oz itself on-premise.
 
 Research Note: Warp's tier structure for these features changed after Oz's launch — bring-your-own-key was initially described as a Build/Max feature and moved to the newer Business tier. The mapping above reflects the pricing page as of August 2026 and should be re-checked against the live page.
-
-### Sandbox primitives: E2B, Daytona, Modal
-
-Oz is one point in a broader market. Where Oz is an **orchestration platform** — a fleet manager, scheduler, multi-harness runner, memory store and governance UI that happens to put each agent in a container — **E2B**, **Daytona** and **Modal** sell the layer beneath it: a **sandbox primitive**, an SDK plus an isolated runtime that a `create()` / `exec()` / snapshot API drives. With a primitive, the orchestration, the fleet view, the cross-agent memory and the harness integration are code the adopter writes. The trade is control and isolation strength for build effort.
-
-* **E2B** ("Environment to Business") is an open-source (Apache-2.0) runtime that boots one **Firecracker micro-VM per sandbox**, each with its own kernel — a hardware-virtualization boundary ([e2b-dev/runtime](https://github.com/e2b-dev/runtime), formerly `e2b-dev/infra`). Python and JavaScript SDKs, plus dedicated Code Interpreter and Desktop (Xfce + VNC, for computer-use agents) SDKs. Both the SDK and the runtime repos are Apache-2.0, and **self-hosting is documented for a single machine**. The runtime gives each sandbox a per-sandbox nftables egress firewall with SNI/Host-based domain allow and deny lists, and keeps secret values off the control plane. The **E2B Embed** package runs the whole stack, Firecracker sandboxes included, on a single Linux host with KVM, deployed via Docker Compose, Terraform (GCP, AWS, Azure) or a Kubernetes manifest. Embed is "one machine, by design"; for larger installations, E2B refers to its commercial offers, and its "Private cloud" option is still in development ([Embed README](https://github.com/e2b-dev/runtime/blob/main/embed/README.md)). On your own hardware this means bare metal or a VM with nested virtualization enabled; Ubuntu 24.04 and 12 GiB RAM are recommended, and each sandbox reserves its full guest memory in hugepages ([e2b-dev/runtime](https://github.com/e2b-dev/runtime); [Embed Compose guide](https://github.com/e2b-dev/runtime/blob/main/embed/compose/README.md)). [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#option-3-micro-vm-sandbox-tools-inside-a-proxmox-vm) discusses what running it nested inside a VM costs. E2B markets sandbox start at roughly 150 ms. Pricing is a monthly plan plus per-second compute; Perplexity and Manus are named users ([E2B docs](https://docs.e2b.dev/)).
-
-* **Daytona** repositioned from an open-source self-hosted dev-environment manager into "secure and elastic infrastructure for running AI-generated code" ([daytona.io](https://www.daytona.io/)). Its headline claim is sub-90 ms sandbox creation. It offers stateful snapshots and a declarative image builder, with Python and TypeScript SDKs. The core repo is dual-licensed AGPL-3.0 / Apache-2.0, but **it was archived on 3 October 2026** and "will receive no further updates, fixes, or releases"; core development had moved to a private codebase by June 2026 ([daytonaio/daytona](https://github.com/daytonaio/daytona)). The open-source Daytona is therefore a frozen artifact and the live product is the hosted service. Self-hosting the agent runtime ("Bring Your Own Compute") is an undocumented Enterprise arrangement, unlike E2B's public single-machine path. Pricing is a signup credit plus per-second CPU/memory/GPU billing.
-
-  Research Note: Daytona's sub-90 ms figure is a vendor claim; one independent benchmark measured roughly 197 ms end-to-end (create, exec, cleanup) and characterised 90 ms as a best case with the image already cached. A reported \$24M Series A in early 2026 is single-source and unconfirmed against a primary announcement.
-
-* **Modal** is a general-purpose serverless compute platform (Python functions, cron jobs, GPU batch jobs); **Sandboxes are one primitive within it**, "secure containers for executing untrusted user or agent code." Modal Sandboxes are isolated with **gVisor**, a user-space kernel — weaker than a micro-VM, stronger than a plain container. The API is `Sandbox.create()` / `sandbox.exec()` with a default 5-minute lifetime configurable to 24 hours; sandboxes take Modal's code-defined Images, Volumes and Secrets, support inbound tunnels and egress filtering, and can request GPUs. **Filesystem snapshots** (stored as a diff, 30-day default TTL) and **experimental memory snapshots** (a full RAM + filesystem clone with running processes, 7-day TTL) support save-and-restore of agent state ([Modal Sandboxes guide](https://modal.com/docs/guide/sandboxes)). Modal is **cloud-only — there is no self-hosted or on-premise option** — and the Sandbox CPU and memory rates are roughly 3× Modal's base compute rate ([Modal pricing](https://modal.com/pricing)).
-
-| Dimension | **Warp Oz** | **E2B** | **Daytona** | **Modal Sandboxes** |
-|---|---|---|---|---|
-| Category | Orchestration platform | Sandbox primitive | Sandbox primitive | Serverless platform; Sandbox is one primitive |
-| Per-agent isolation | Docker container | Firecracker micro-VM | Container (Kata micro-VM opt-in) | gVisor |
-| Isolation strength | Weakest here | Strongest | Weak default / strong opt-in | Middle |
-| You build the orchestration? | No — provided | Yes | Yes | Yes |
-| Native multi-harness | Yes (+ cross-harness memory) | Harness-agnostic | Harness-agnostic | Harness-agnostic |
-| Self-hostable | Enterprise (K8s / Docker / direct exec) | Yes, single machine (E2B Embed); larger via E2B | Enterprise only, undocumented | No |
-| Bring your own model | Business tier (key); Enterprise (BYOLLM) | Model-agnostic | Model-agnostic | Model-agnostic (can also host the model on GPU) |
-| Open source | No | Yes (SDK + infra) | Partial; repo archived October 2026 | No |
-| Target user | Enterprise running an agent fleet | Platform builders embedding code execution | Agent builders wanting fast cold start | Teams already on Modal |
-
-The isolation column is worth reading against the capability column: Oz's per-agent **Docker container is the weakest boundary of the four**, weaker than E2B's micro-VM or Modal's gVisor. Oz's value is the orchestration layer above the sandbox, not the sandbox itself — a security-conscious team can run Oz on a self-hosted cluster with a stronger runtime underneath.
-
-### The wider field
-
-Beyond the three primitives, the hosted-sandbox market includes **Vercel Sandbox** (a Firecracker-micro-VM primitive priced on active CPU, hosted-only), **Cloudflare Sandboxes** (an SDK over Cloudflare Containers driven from a Worker, GA April 2026, hosted-only), **Fly.io Sprites** (Firecracker VMs shaped specifically to isolate coding agents, scale-to-zero, hosted-only), **Runloop** and **Blaxel** (agent-tuned managed sandboxes), and **AWS Bedrock AgentCore**, **Koyeb** and **Deno Deploy** sandboxes. Two products stand out for genuine customer-infrastructure deployment: **[Northflank](https://northflank.com/)** offers self-serve bring-your-own-cloud down to bare-metal and on-premise, with per-workload choice of Kata, Firecracker or gVisor isolation, and **[Coder](https://coder.com/)** is a fully self-hosted (AGPL-3.0), Terraform-templated platform whose Coder Tasks feature runs each agent (Claude Code, Aider, Goose and others) in its own governed workspace on infrastructure the customer controls, including air-gapped. For a single machine or a lab, the open-source **microsandbox** (libkrun micro-VMs, boots in ~200 ms) and **Arrakis** (Cloud-Hypervisor micro-VMs with snapshot-based "backtracking") are self-hostable by design.
-
-Research Note: Cloudflare Sandboxes' isolation technology could not be corroborated — public sources split between a shared-kernel container and a Firecracker-like micro-VM, and Cloudflare has published no definitive statement. **hopx.ai** advertises Firecracker-grade sandboxes with a bring-your-own-cloud and on-premise option, which would make it unusual in the field, but the claim rests on the vendor's own site and one secondary round-up.
-
-### Ghostty, Alacritty, WezTerm
-
-The three open-source terminals below are pure terminals — the agent CLI runs inside them; they do not participate in it. Terminal choice matters for a terminal-first agent because agents stream large volumes of output (diffs, test logs, file dumps): a slow renderer becomes the bottleneck and can stall the PTY, long autonomous runs generate huge scrollback, and running several agents at once needs many PTYs side by side.
-
-* **Ghostty** — Mitchell Hashimoto's terminal, released as 1.0 in December 2024 under MIT, written in Zig with native platform UI (Swift/AppKit on macOS, GTK4 on Linux) and GPU rendering. Explicitly a fast, standards-compliant, zero-config terminal with **no built-in AI, no account and no telemetry** — positioned against Warp on exactly that basis. Multiplexing is via panes/splits or an external tmux.
-* **Alacritty** — a minimal, OpenGL-accelerated, cross-platform terminal in Rust, configured only through a TOML file, with **no tabs or splits by design**; multiplexing is delegated to tmux. The goal is the fastest possible bare rendering surface.
-* **WezTerm** — GPU-accelerated, cross-platform, Rust, configured in Lua. Its distinguishing feature is a **built-in multiplexer**: tabs, splits, workspaces and persistent remote "domains" over SSH — enough to replace tmux, which makes one WezTerm window a natural host for many parallel agent sessions.
-
-### Agent sandboxing
-
-"Sandbox" here means running the agent — shell, network, file write — inside an isolated boundary so a bad tool call or a prompt-injected instruction (see [Security](#security-and-key-management)) cannot reach the host. The options form a spectrum from weakest to strongest isolation:
-
-```mermaid
-flowchart LR
-    A["In-process<br/>syscall restriction<br/><i>seccomp · Landlock · Seatbelt</i>"] --> B["Shared-kernel<br/>container<br/><i>devcontainer · Docker</i>"]
-    B --> C["User-space kernel<br/><i>gVisor / runsc</i>"]
-    C --> D["Micro-VM<br/>per agent<br/><i>Firecracker · Kata · Cloud Hypervisor</i>"]
-
-    A -.-> A1["Claude Code default"]
-    B -.-> B1["Warp Oz · Daytona default"]
-    C -.-> C1["Modal · Cloud Run"]
-    D -.-> D1["E2B · Vercel Sandbox · Fly.io"]
-
-    E["weaker isolation · faster start · higher density"] ~~~ F["stronger isolation · slower start · own guest kernel"]
-```
-
-
-* **In-process command restriction** — a lighter local mode (seccomp on Linux, Landlock, macOS Seatbelt) that restricts what commands the agent may run, as shipped in Claude Code and similar tools. No process or kernel isolation, just a smaller syscall menu.
-* **Devcontainers / plain Docker** — a shared-kernel container; the common baseline (and what Daytona uses by default, and what Warp Oz gives each agent), but a kernel exploit escapes it.
-* **gVisor** — a user-space "application kernel" that intercepts the sandboxed workload's syscalls and services most of them itself, so only a small allow-listed set reaches the host kernel ([gVisor performance guide](https://gvisor.dev/docs/architecture_guide/performance/)). It imposes no cost on CPU-bound work but adds a structural per-syscall overhead (~10× for small syscalls) and slows I/O-heavy workloads. Used by **Modal Sandboxes** and Google Cloud Run. In a self-hosted Kubernetes cluster it is the common middle rung: `runsc` plus a `RuntimeClass` is stronger than a container and cheaper than a VM.
-* **Kata Containers** — an OCI-compatible runtime that boots a lightweight KVM VM (with its own guest kernel) per pod, at roughly 50–100 ms to boot the VM and 100–200 MiB overhead. The time until a container or pod is ready is longer: [1.9 s on bare metal](https://arxiv.org/pdf/2501.04580) in one vendor's test. Daytona's opt-in stronger-isolation mode; also selectable on Northflank.
-* **Firecracker / KVM micro-VMs** — a real VM boundary per agent, the strongest option. AWS's Firecracker boots to application code in under 125 ms with under 5 MiB of overhead per micro-VM ([USENIX NSDI '20](https://www.usenix.org/conference/nsdi20/presentation/agache)) and powers AWS Lambda; it is used by **E2B**, **Vercel Sandbox** and **Fly.io** (Machines and Sprites). Cloud Hypervisor is a similar Rust VMM with a richer device model.
-
-For a self-hosted setup where a human reviews the agent's actions, the practical baseline is a rootless devcontainer or Docker sandbox — non-root user, read-only mounts where possible — with an egress allow-list; at that trust level the dominant risk is credential or data exfiltration rather than kernel escape, so the egress control matters more than the isolation rung. When agents run fully unattended against a non-moderated local model, move up to a gVisor or micro-VM boundary per agent (via E2B's self-hosted runtime, Fly Machines, Kata on Kubernetes, microsandbox or Arrakis), keep the egress allow-list, and keep ambient cloud credentials out of the sandbox environment.
 
 ## Security and key management
 
@@ -650,7 +601,7 @@ Gateways reduce the blast radius directly: [LiteLLM virtual keys](#litellm--lang
 The reason regulated and offline teams want a local model is straightforward: no prompt, no code and no completion leaves the machine. The caveats are concrete:
 
 * **Routers with cloud fallback.** OpenRouter, LiteLLM fallback chains, claude-code-router and Warp Oz can all be configured to fall back to a cloud provider when the local model fails — silently sending code off-box unless fallbacks are disabled or restricted (`allow_fallbacks: false`, `zdr: true`, an allow-list).
-* **Telemetry.** Some frontends and agents send usage analytics by default; the three terminals above send none, Warp historically drew criticism for requiring an account.
+* **Telemetry.** Some frontends and agents send usage analytics by default; the terminals [Ghostty, Alacritty and WezTerm](./agentic-coding-harnesses.md#terminals-for-agent-sessions-ghostty-alacritty-wezterm) send none, Warp historically drew criticism for requiring an account.
 * **Observability stores.** A self-hosted [Langfuse or LiteLLM](#litellm--langfuse) trace database persists prompts and completions unless message logging is turned off — it is still a copy of all your code and secrets.
 
 ### Prompt injection and excessive agency
@@ -673,4 +624,4 @@ flowchart TD
     M -. isolated from .-> B5["Secrets excluded from the agent's environment"]
 ```
 
-Run the agent in a [sandbox](#agent-sandboxing); give it least-privilege tools (no shell, or a constrained one); require human approval on write and execute operations (LM Studio's tool-confirmation dialog, Claude Code's permission prompts); control network egress; and keep secrets out of the agent's environment, injecting only what a given task needs.
+Run the agent in a [sandbox](#agent-sandboxes); give it least-privilege tools (no shell, or a constrained one); require human approval on write and execute operations (LM Studio's tool-confirmation dialog, Claude Code's permission prompts); control network egress; and keep secrets out of the agent's environment, injecting only what a given task needs.

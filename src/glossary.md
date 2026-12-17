@@ -19,7 +19,7 @@ a security-operations center where named AI agents (detection building, triage, 
 an organizational architecture in which AI agents autonomously execute the actual SDLC work (planning, coding, testing, reviewing) rather than a pipeline merely automating steps humans still perform by hand; per Addy Osmani, "not a bigger agent; it is an org chart made of loops." See [SW Factories § Agentic SW Factories](./sw-factories.md#agentic-sw-factories).
 
 #### Agent sandbox
-an isolated boundary (in-process syscall restriction, a container, or a Firecracker-style micro-VM) that an autonomous agent's shell, network and file-write actions run inside, so a bad tool call or a prompt-injected instruction cannot reach the host. See [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing).
+an isolated boundary (in-process syscall restriction, a container, or a Firecracker-style micro-VM) that an autonomous agent's shell, network and file-write actions run inside, so a bad tool call or a prompt-injected instruction cannot reach the host. See [Security § The isolation spectrum](./security.md#the-isolation-spectrum).
 
 #### Agent scaffold
 the harness (system prompt, tool set, control loop, step budget) wrapped around a model to run a benchmark like SWE-bench, which only grades the resulting patch. The same model scores very differently across scaffolds (mini-SWE-agent, OpenHands, Claude Code), so a benchmark number is a property of *(model × scaffold × settings)*, not the model alone. See [Local Models § Benchmarks](./local-models.md#benchmarks).
@@ -124,7 +124,7 @@ a software factory model that removes human code review entirely, relying on aut
 a hybrid routing rule that maps each request to a sensitivity tier from the files or repository it touches (path globs, a `CODEOWNERS`-style manifest, a git-remote allow-list) and lets that tier, not the task's difficulty, decide local-only versus cloud-eligible. Governance expressed as routing. See [Hybrid Setups § Data-classification routing](./hybrid-setups.md#data-classification-routing).
 
 #### Daytona
-a hosted agent-sandbox runtime ("infrastructure for running AI-generated code"), marketed on sub-90 ms sandbox creation, with stateful snapshots and a declarative image builder; container isolation by default, Kata micro-VMs opt-in. Began as an open-source self-hosted dev-environment manager; that repo was archived in October 2026. See [Local Models § Sandbox primitives: E2B, Daytona, Modal](./local-models.md#sandbox-primitives-e2b-daytona-modal).
+a hosted agent-sandbox runtime ("infrastructure for running AI-generated code"), marketed on sub-90 ms sandbox creation, with stateful snapshots and a declarative image builder; container isolation by default, Kata micro-VMs opt-in. Began as an open-source self-hosted dev-environment manager; that repo was archived in October 2026. See [Security § Sandbox primitives: E2B, Daytona, Modal](./security.md#sandbox-primitives-e2b-daytona-modal).
 
 #### Decentralized identifier (DID)
 a W3C identifier scheme (paired with Verifiable Credentials) proposed as a substrate for agent-to-agent trust across organisations where no shared identity provider spans both parties; each agent controls its own DID and presents third-party credentials. Active research, no production adoption as of late 2026, and — despite the "distributed ledger" association — the common methods (`did:web`, `did:key`) need no blockchain. See [Security § Identity Provisioning and Standards](./security.md#identity-provisioning-and-standards).
@@ -157,7 +157,7 @@ a prompt-injection defence (Simon Willison, 2023): a *privileged* LLM that sees 
 a harness component that abstracts a successfully completed task's trajectory into a reusable "skill" file, then retrieves and injects relevant past skills into the system prompt on later runs instead of re-solving the same problem from scratch. See [Agentic Coding Harnesses § Main Components of a Harness](./agentic-coding-harnesses.md#main-components-of-a-harness).
 
 #### E2B ("Environment to Business")
-an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker micro-VM per sandbox, with Python/JavaScript SDKs (plus Code Interpreter and Desktop variants) and a documented single-machine self-hosting path: the E2B Embed package in the `e2b-dev/runtime` repo (formerly `e2b-dev/infra`), for bare metal or a nested-virtualization VM. See [Local Models § Sandbox primitives: E2B, Daytona, Modal](./local-models.md#sandbox-primitives-e2b-daytona-modal).
+an open-source (Apache-2.0) agent-sandbox runtime that boots one Firecracker micro-VM per sandbox, with Python/JavaScript SDKs (plus Code Interpreter and Desktop variants) and a documented single-machine self-hosting path: the E2B Embed package in the `e2b-dev/runtime` repo (formerly `e2b-dev/infra`), for bare metal or a nested-virtualization VM. See [Security § Sandbox primitives: E2B, Daytona, Modal](./security.md#sandbox-primitives-e2b-daytona-modal).
 
 #### Early fusion / cross-attention fusion
 the two dominant ways a [vision encoder](#vision-encoder-vit)'s output is combined with a language model. *Early fusion* splices the projected image vectors into the same token sequence as the text, as [visual tokens](#visual-token) handled by ordinary self-attention (LLaVA, Qwen-VL, Llama 4 — the mainstream 2026 design); *cross-attention fusion* keeps image features outside the sequence and interleaves gated cross-attention layers into an otherwise frozen text model (Flamingo, Llama 3.2 Vision). See [Basics § How they differ from text-only models](./basics.md#how-they-differ-from-text-only-models).
@@ -187,7 +187,7 @@ a runtime switch that decouples deploy from release, so agent-generated code can
 a code-completion prompt format that gives the model the text before *and* after the cursor and asks it to fill the gap, as opposed to left-to-right continuation; the format inline autocomplete assistants use. See [Local Models § Models](./local-models.md#models).
 
 #### Firecracker
-AWS's minimalist Rust KVM virtual-machine monitor (NSDI '20), which boots a micro-VM to application code in under 125 ms with under 5 MiB of overhead by emulating only ~5 devices and skipping the BIOS/firmware handshake. Powers AWS Lambda and Fargate; the isolation boundary behind E2B, Vercel Sandbox and Fly.io. See [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing).
+AWS's minimalist Rust KVM virtual-machine monitor (NSDI '20), which boots a micro-VM to application code in under 125 ms with under 5 MiB of overhead by emulating only ~5 devices and skipping the BIOS/firmware handshake. Powers AWS Lambda and Fargate; the isolation boundary behind E2B, Vercel Sandbox and Fly.io. See [Security § The isolation spectrum](./security.md#the-isolation-spectrum).
 
 #### Frequent intentional compaction
 Dex Horthy's umbrella term for deliberately structuring what enters an agent's context window at every step of a task — distilling the state so far into a clean artifact, then resuming from that artifact in a fresh session — rather than letting one conversation accumulate until it degrades. The [RPI](#rpi-research-plan-implement) workflow is one concrete instantiation. See [SW Factories § Research, Plan, Implement](./sw-factories.md#research-plan-implement-rpi).
@@ -204,11 +204,14 @@ building the MCP server first and auto-generating a human-facing CLI from its ty
 #### GGUF (GGML Universal Format)
 llama.cpp's single-file model container holding weights, tokenizer, chat template and quantization metadata in one memory-mappable blob; the format llama.cpp, Ollama and LM Studio consume. Contrast `safetensors`, which the original model labs publish and GPU engines consume. See [Local Models § Local inference engines](./local-models.md#local-inference-engines).
 
+#### Gondolin
+a local Linux micro-VM from the makers of the Pi coding agent. An example extension for Pi runs the built-in tools inside it, while Pi itself and other extensions stay on the host. See [Security § How current agents sandbox by default](./security.md#how-current-agents-sandbox-by-default).
+
 #### Grouped-Query Attention (GQA)
 an attention variant where several Query heads share one Key/Value pair instead of each head having its own, shrinking the KV cache 4–8x for a small quality cost. See [Basics § Key-Value store](./basics.md#key-value-store).
 
 #### gVisor
-Google's application kernel: a user-space process that intercepts a sandboxed workload's syscalls and services most of them itself, so only a small allow-listed set reaches the host kernel. No hardware virtualization required and no CPU-operation cost, but a structural per-syscall overhead; the common "stronger than a container, cheaper than a micro-VM" middle rung (`runsc` + a Kubernetes `RuntimeClass`). Used by Modal Sandboxes and Google Cloud Run. See [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing).
+Google's application kernel: a user-space process that intercepts a sandboxed workload's syscalls and services most of them itself, so only a small allow-listed set reaches the host kernel. No hardware virtualization required and no CPU-operation cost, but a structural per-syscall overhead; the common "stronger than a container, cheaper than a micro-VM" middle rung (`runsc` + a Kubernetes `RuntimeClass`). Used by Modal Sandboxes and Google Cloud Run. See [Security § The isolation spectrum](./security.md#the-isolation-spectrum).
 
 #### Harness
 the orchestration layer around an LLM (system prompt, tool definitions, and the loop deciding when to call the model and what to do with its output) that turns a raw model into an agent capable of taking actions. See [Basics § Harnesses](./basics.md#harnesses).
@@ -259,7 +262,7 @@ keeping only lightweight references (file paths, symbol structures) in context a
 running an agent on a minimal standing permission set and granting a scoped, time-boxed elevation only when a specific task needs it, approved by a human or a policy; keeps the baseline blast radius small without blocking legitimate work. See [Security § Role Management and Access Control](./security.md#role-management-and-access-control).
 
 #### Kata Containers
-an OCI-compatible container runtime that transparently boots a lightweight KVM virtual machine (with its own guest kernel) per pod, at roughly 50–100 ms to boot the VM (a ready pod takes seconds) and 100–200 MiB overhead; VMM backends include QEMU, Firecracker and Cloud Hypervisor. Daytona's opt-in stronger-isolation mode. See [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing).
+an OCI-compatible container runtime that transparently boots a lightweight KVM virtual machine (with its own guest kernel) per pod, at roughly 50–100 ms to boot the VM (a ready pod takes seconds) and 100–200 MiB overhead; VMM backends include QEMU, Firecracker and Cloud Hypervisor. Daytona's opt-in stronger-isolation mode. See [Security § The isolation spectrum](./security.md#the-isolation-spectrum).
 
 #### Kernel Samepage Merging (KSM)
 a Linux kernel feature that merges identical memory pages across processes or VMs, so that many similar VMs need less RAM. Enabled by default in Proxmox VE, but a documented side channel between VMs; it can be switched off per VM. See [Self-Hosted Sandboxes with Proxmox § Comparison](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#comparison).
@@ -343,7 +346,7 @@ an encrypted overlay network in which every node holds its own key pair and a co
 enforcing network access rules per workload (VM, pod or service) instead of per subnet, so that a compromised agent cannot move freely to neighbouring systems. See [Security § Building blocks](./security.md#building-blocks).
 
 #### micro-VM
-a lightweight virtual machine with a minimal emulated-device model and fast boot (tens to ~125 ms), giving each workload its own guest kernel behind a hardware (KVM/VT-x) boundary; the strongest per-agent sandbox rung. Implementations: Firecracker, Cloud Hypervisor, libkrun, and the Kata Containers runtime. See [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing).
+a lightweight virtual machine with a minimal emulated-device model and fast boot (tens to ~125 ms), giving each workload its own guest kernel behind a hardware (KVM/VT-x) boundary; the strongest per-agent sandbox rung. Implementations: Firecracker, Cloud Hypervisor, libkrun, and the Kata Containers runtime. See [Security § The isolation spectrum](./security.md#the-isolation-spectrum).
 
 #### Mixture-of-Experts (MoE)
 a transformer where each feed-forward block is replaced by many parallel expert FFNs plus a router that activates only the top-k per token; the model occupies memory for *all* parameters but spends bandwidth and compute on only the *active* ones, which makes it ideal for large, slow memory (unified-memory machines, CPU+RAM). See [Local Models § Mixture of Experts Modells](./local-models.md#mixture-of-experts-modells).
@@ -355,7 +358,7 @@ Apple's array/ML framework with a unified-memory model; its `mlx-lm` and `mlx-vl
 llama.cpp's multimodal path: `libmtmd` handles image and audio input, and an `mmproj-*.gguf` file (the vision encoder plus projector, loaded alongside the language-model GGUF) is what gives a local model vision. The vision encoder is quantization-sensitive and should stay at FP16 or 8-bit. See [Local Models § Multi Modal Modells](./local-models.md#multi-modal-modells).
 
 #### Modal Sandboxes
-the sandbox primitive inside Modal's general-purpose serverless platform: gVisor-isolated "secure containers for executing untrusted user or agent code," driven by `Sandbox.create()` / `exec()`, with filesystem snapshots (30-day TTL) and experimental full-memory snapshots (7-day TTL), GPU support, and no self-hosted option. See [Local Models § Sandbox primitives: E2B, Daytona, Modal](./local-models.md#sandbox-primitives-e2b-daytona-modal).
+the sandbox primitive inside Modal's general-purpose serverless platform: gVisor-isolated "secure containers for executing untrusted user or agent code," driven by `Sandbox.create()` / `exec()`, with filesystem snapshots (30-day TTL) and experimental full-memory snapshots (7-day TTL), GPU support, and no self-hosted option. See [Security § Sandbox primitives: E2B, Daytona, Modal](./security.md#sandbox-primitives-e2b-daytona-modal).
 
 #### Model Connector (Gateway Layer)
 the harness building block that translates the harness's internal state into a specific LLM provider's API format, enabling API translation, fallback to a secondary provider, and prompt/tool-call format normalization; distinct from the LLM provider itself, which sits outside the harness. See [Agentic Coding Harnesses § Main Components of a Harness](./agentic-coding-harnesses.md#main-components-of-a-harness).
@@ -410,6 +413,9 @@ a cloud aggregation API exposing 500+ models behind one OpenAI-compatible (and A
 
 #### OpenSandbox
 an Apache-2.0 sandbox platform for AI agents (Agentic AI Foundation project, from Alibaba's GitHub organisation): a server with multi-language SDKs on Docker or Kubernetes, a choice of container, gVisor, Kata, PeerPods or Firecracker isolation, per-sandbox egress policy and a Credential Vault that injects credentials into outbound TLS (both not available with gVisor). Running it on more than one machine requires Kubernetes. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools) and [Self-Hosted Sandboxes with Proxmox § Proxmox or a dedicated micro-VM fleet?](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#proxmox-or-a-dedicated-micro-vm-fleet).
+
+#### OpenShell
+NVIDIA's local or remote sandbox for agents, with policies for filesystem, process, network, credential and inference access. One of the isolation methods documented by the Pi coding agent. See [Security § How current agents sandbox by default](./security.md#how-current-agents-sandbox-by-default).
 
 #### OpenTelemetry GenAI semantic conventions
 the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invocations, model generations, tool calls, and guardrail checks, with prompt and response **content capture as a separate opt-in mechanism** (structured log events correlated to the span) so it can be filtered or dropped at the collector without changing application code. See [Security § Audit Logs](./security.md#audit-logs).
@@ -658,13 +664,13 @@ llama.cpp's vendor-neutral GPU compute backend, running on any GPU with a confor
 a set of sandboxes or sandbox resources prepared in advance, so that a new sandbox is handed out or restored instead of started from zero. Start-up figures measured with a warm pool are not comparable with cold-start figures. See [Self-Hosted Sandboxes with Proxmox § Proxmox or a dedicated micro-VM fleet?](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#proxmox-or-a-dedicated-micro-vm-fleet).
 
 #### Warp Oz
-Warp's cloud agent-orchestration platform (launched February 2026): runs many coding agents in parallel, each in its own container, across multiple harnesses (Claude Code, Codex, Warp Agent), cloud-hosted or self-hosted for enterprise. See [Local Models § Warp and Oz](./local-models.md#warp-and-oz).
+Warp's cloud agent-orchestration platform (launched February 2026): runs many coding agents in parallel, each in its own container, across multiple harnesses (Claude Code, Codex, Warp Agent), cloud-hosted or self-hosted for enterprise. See [Security § Warp and Oz](./security.md#warp-and-oz).
 
 #### Workload identity federation
 exchanging a platform-native identity token (a GitHub Actions OIDC token, a Kubernetes service-account token, a cloud instance identity document) for a cloud credential with no long-lived secret stored anywhere; standard practice for CI and directly applicable to agents running in those environments. See [Security § Agent Identity](./security.md#agent-identity).
 
 #### Workspace container
-the isolation boundary an agent's shell, file writes, and network run inside, scoped in a coding-agent setting against credential/data exfiltration and unwanted outward actions rather than kernel escape: writes limited to the working tree, a default-deny [egress allow-list](#egress-allow-list), and secrets kept out of the environment. The isolation-technology spectrum (container → gVisor → micro-VM) is in [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing). See [Security § Workspace Containers](./security.md#workspace-containers).
+the isolation boundary an agent's shell, file writes, and network run inside, scoped in a coding-agent setting against credential/data exfiltration and unwanted outward actions rather than kernel escape: writes limited to the working tree, a default-deny [egress allow-list](#egress-allow-list), and secrets kept out of the environment. The isolation-technology spectrum (container → gVisor → micro-VM) is in [Security § The isolation spectrum](./security.md#the-isolation-spectrum). See [Security § Workspace Containers](./security.md#workspace-containers).
 
 #### `x402`
 an open, chain-agnostic HTTP-native micropayment standard that revives the `402 Payment Required` status code: a server responds `402` with a price, the client (agent) attaches a signed on-chain stablecoin payment payload, and retries the request — no subscription, API key, or human approval needed. Originally contributed by Coinbase; governed since 2026 by the vendor-neutral `x402` Foundation under the Linux Foundation. See [Public DLT leveraged SW Factories § Relevant protocols and standards](./special-use-cases/dlt-sw-factories.md#x402).

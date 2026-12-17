@@ -1,8 +1,20 @@
 # Security
 
+A coding agent runs shell commands, changes files and calls services, and it decides what to do next based on text that it reads. Some of that text comes from untrusted sources, such as a dependency's README, an issue comment or a web page. The model cannot reliably distinguish data from instructions, so a manipulated text can turn the agent against its own user. This chapter therefore does not rely on the agent behaving correctly. It describes controls around the agent that limit the possible damage and make its actions traceable:
+
+* [Workspace Containers](#workspace-containers) – isolating the agent's commands, files and network access, and keeping credentials out of its reach.
+* [Agent Identity](#agent-identity) – giving each agent its own identity with limited, short-lived permissions for the services it calls.
+* [Handling Prompt Injection](#handling-prompt-injection) – why injected instructions cannot simply be filtered out, and which designs limit their effect.
+* [Audit Logs](#audit-logs) – recording what an agent was told, what it decided and what it did.
+* [Privacy Gateways](#privacy-gateways) – removing sensitive data from requests before they reach a cloud model.
+
+No single control is sufficient. A sandbox does not stop a prompt injection, and an agent with a narrowly scoped identity can still misuse the permissions it has. The controls are meant to be combined. Security aspects specific to self-hosted models, such as inference servers without authentication, are covered in [Local Models § Security and key management](./local-models.md#security-and-key-management).
+
 ## Workspace Containers
 
-A workspace container is the boundary the agent's shell commands, file writes, and network calls run inside. [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing) covers the isolation *technology* spectrum — in-process syscall filter → shared-kernel container → gVisor → micro-VM per agent. This section is about what that boundary is *for* in a coding-agent setting, and what it does and does not buy you.
+An autonomous coding agent has shell, network and file-write access. A **workspace container**, or **agent sandbox**, is the isolated boundary these actions run inside, so that a bad tool call or a prompt-injected instruction (see [Handling Prompt Injection](#handling-prompt-injection)) cannot reach the host. "Container" is used loosely here: the boundary can be anything from a syscall filter to a virtual machine.
+
+This section starts with the [threat model](#the-threat-model-is-exfiltration-not-kernel-escape) and the [controls](#what-a-coding-agent-sandbox-restricts) that follow from it. It then describes the [isolation technologies](#the-isolation-spectrum), what current agents [ship by default](#how-current-agents-sandbox-by-default), and the [limits](#where-the-container-does-not-help) of any sandbox. The product overview goes from light to heavy: [sandbox tools](#sandbox-tools-eclipse-enclave-and-comparable-tools) for a workstation, [sandbox primitives](#sandbox-primitives-e2b-daytona-modal) for building your own platform, and [orchestration platforms](#warp-and-oz) for a fleet of agents. The last part covers [gateways and proxies](#model-gateway-or-injecting-egress-proxy) that keep credentials outside the sandbox.
 
 ### The threat model is exfiltration, not kernel escape
 
@@ -15,10 +27,58 @@ The realistic attacker against a coding agent does not hold a kernel exploit. Th
 
 ### What a coding-agent sandbox restricts
 
+Four controls follow from these risks:
+
 * **Filesystem write scope** — ideally the repository working tree only; read scope is usually wider but should still exclude secret stores.
 * **Network egress** — default-deny with a small allow-list (the model API, the package registries the build needs, the Git host). This is the highest-value control, because exfiltration is the dominant risk.
 * **Secrets in the environment** — do not mount `~/.aws`, `~/.ssh`, or `.env`, or expose the cloud metadata endpoint, unless the task needs them; when it does, use short-lived scoped credentials (see [Agent Identity](#agent-identity)).
 * **Outbound repository actions** — `git push`, PR creation, and registry publish gated behind human review rather than granted ambiently.
+
+```mermaid
+flowchart TD
+    subgraph SB["Workspace sandbox"]
+      FS["Repository working tree"]
+      AG["Agent shell and tools"]
+      AG -->|"writes allowed"| FS
+    end
+    AG ---x|"blocked"| HF["Writes to other host files<br/>Secrets: ~/.ssh · ~/.aws · .env"]
+    AG --->|"push, PR, publish"| HR["Human review"]
+    AG --->|"other network traffic"| PX["Egress proxy<br/>(outside the sandbox)"]
+    HR -->|"approved"| PX
+    PX -->|"allowed"| OK["Model API, Git host<br/>package registry"]
+    PX --x|"blocked"| NO["Every other host"]
+```
+
+### The isolation spectrum
+
+The controls above define what the sandbox restricts. The isolation technology determines how hard it is to break out of it. The available technologies form a spectrum from weakest to strongest:
+
+```mermaid
+flowchart LR
+    A["In-process<br/>syscall restriction<br/><i>seccomp · Landlock · Seatbelt</i>"] --> B["Shared-kernel<br/>container<br/><i>devcontainer · Docker</i>"]
+    B --> C["User-space kernel<br/><i>gVisor / runsc</i>"]
+    C --> D["Micro-VM<br/>per agent<br/><i>Firecracker · Kata · Cloud Hypervisor</i>"]
+
+    A -.-> A1["Claude Code (opt-in) · Codex CLI"]
+    B -.-> B1["Warp Oz · Daytona default"]
+    C -.-> C1["Modal · Cloud Run"]
+    D -.-> D1["E2B · Vercel Sandbox · Fly.io"]
+
+    E["weaker isolation · faster start · higher density"] <-....-> F["stronger isolation · slower start · own guest kernel"]
+```
+
+* **In-process command restriction** — a light local mode that uses operating-system mechanisms (bubblewrap, seccomp and Landlock on Linux, Seatbelt on macOS) to restrict what the agent's commands may do. The commands still run directly on the host kernel, only with fewer permissions. Claude Code and Codex CLI ship this kind of sandbox; [How current agents sandbox by default](#how-current-agents-sandbox-by-default) compares them.
+* **Devcontainers / plain Docker** — a container that shares the host's kernel. This is the common baseline, but a kernel exploit escapes it. Daytona uses it by default, and Warp Oz gives each agent a Docker container.
+* **gVisor** — a user-space "application kernel" that intercepts the sandboxed workload's syscalls and services most of them itself, so only a small allow-listed set reaches the host kernel ([gVisor performance guide](https://gvisor.dev/docs/architecture_guide/performance/)). It imposes no cost on CPU-bound work but adds a structural per-syscall overhead (~10× for small syscalls) and slows I/O-heavy workloads. Used by **Modal Sandboxes** and Google Cloud Run. In a self-hosted Kubernetes cluster it is the common middle rung: `runsc` plus a `RuntimeClass` is stronger than a container and cheaper than a VM.
+* **Kata Containers** — an OCI-compatible runtime that boots a lightweight KVM VM (with its own guest kernel) per pod, at roughly 50–100 ms to boot the VM and 100–200 MiB overhead. The time until a container or pod is ready is longer: [1.9 s on bare metal](https://arxiv.org/pdf/2501.04580) in one vendor's test. Daytona's opt-in stronger-isolation mode; also selectable on Northflank.
+* **Firecracker / KVM micro-VMs** — a real VM boundary per agent, the strongest option. AWS's Firecracker boots to application code in under 125 ms with under 5 MiB of overhead per micro-VM ([USENIX NSDI '20](https://www.usenix.org/conference/nsdi20/presentation/agache)) and powers AWS Lambda; it is used by **E2B**, **Vercel Sandbox** and **Fly.io** (Machines and Sprites). Cloud Hypervisor is a similar Rust VMM with a richer device model.
+
+The products named here are described in the subsections on [sandbox tools](#sandbox-tools-eclipse-enclave-and-comparable-tools), [sandbox primitives](#sandbox-primitives-e2b-daytona-modal) and [the wider field](#the-wider-field).
+
+Which level is sufficient depends mainly on whether a human reviews the agent's actions:
+
+* **Human-reviewed agent, self-hosted setup.** The practical baseline is a rootless devcontainer or Docker sandbox — non-root user, read-only mounts where possible — with an egress allow-list. At this trust level the dominant risk is [credential or data exfiltration rather than kernel escape](#the-threat-model-is-exfiltration-not-kernel-escape), so the egress control matters more than the isolation level.
+* **Unattended agent.** Move up to a gVisor or micro-VM boundary per agent (via E2B's self-hosted runtime, Fly Machines, Kata on Kubernetes, microsandbox or Arrakis), keep the egress allow-list, and keep ambient cloud credentials out of the sandbox environment. This applies especially to agents driven by a [local model](./local-models.md#agent-sandboxes), which has no provider-side moderation layer.
 
 ### How current agents sandbox by default
 
@@ -28,36 +88,47 @@ The realistic attacker against a coding agent does not hold a kernel exploit. Th
 | **OpenAI Codex CLI** | Landlock + seccomp (Linux) / Seatbelt (macOS) / AppContainer (Windows) | blocked in `workspace-write` mode | **yes** |
 | **GitHub Copilot coding agent** | ephemeral GitHub Actions VM | built-in agent firewall, recommended allow-list | **yes** (firewall default-on) |
 | **Devin / Google Jules / Cursor background agents** | one cloud VM per session | open (Jules keeps egress for dependency installs) | VM boundary only |
+| **OpenCode** | none; permission rules only | unrestricted | no — no built-in sandbox |
+| **Pi** | none; no permission system either | unrestricted | no — no built-in sandbox |
 
 * **Claude Code.** The sandboxed Bash tool scopes writes to the working directory and routes network access only through a Unix-domain socket to a proxy running *outside* the sandbox, which enforces an allowed-domain list ([Claude Code sandboxing docs](https://code.claude.com/docs/en/sandboxing)). Anthropic reports the sandbox removes roughly 84% of permission prompts. The reference devcontainer ships an `init-firewall.sh` that builds the `iptables`/`ipset` allow-list from GitHub's published ranges plus the package and model endpoints. `--dangerously-skip-permissions` ("YOLO mode") disables the permission prompts and is safe only inside a credential-less container.
 * **OpenAI Codex CLI.** Sandboxed by default — per Simon Willison's [November 2025 investigation](https://simonwillison.net/2025/Nov/9/codex-sandbox-investigation/), the only major coding agent that is. Modes are read-only, `workspace-write` (writes to the working directory, no network), and `danger-full-access`.
 * **GitHub Copilot coding agent.** The agent firewall is default-on "to help protect against prompt injection and data exfiltration", with a recommended allow-list of OS and container registries. Documented gap: [the firewall does not apply to MCP servers or configured setup steps](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-firewall).
+* **OpenCode.** Its security policy states that OpenCode "does **not** sandbox the agent" and calls the permission system "a UX feature", not an isolation mechanism ([SECURITY.md](https://github.com/anomalyco/opencode/blob/dev/SECURITY.md)). The [default rules](https://opencode.ai/docs/permissions/) of version 2 are also permissive: only reading `.env` files triggers a prompt. Shell commands run with the user's full rights, and files outside the project can be read and edited without a prompt. Rules with the effect `ask` or `deny` can tighten this, but they do not replace a sandbox. For isolation, the project recommends a Docker container or a VM.
+* **Pi.** Pi "intentionally does not have a sandbox" ([SECURITY.md](https://github.com/earendil-works/pi/blob/main/SECURITY.md)), and it has no built-in permission system. It runs with the rights of the user who started it and does not ask before every tool call. Its *project trust* prompt controls only whether project settings, extensions and MCP servers are loaded from a folder, not what the agent can do afterwards ([security docs](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/security.md)). The project documents [four ways to isolate it](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/containerization.md): plain Docker, [Docker Sandboxes](#sandbox-tools-eclipse-enclave-and-comparable-tools), NVIDIA OpenShell, and the Gondolin extension. Gondolin runs only the built-in tools in a local micro-VM, while Pi itself and other extensions stay on the host.
+
+OpenCode and Pi therefore need an external sandbox before they run unattended. [Sandbox tools](#sandbox-tools-eclipse-enclave-and-comparable-tools) describes suitable options; Eclipse Enclave, for example, supports both.
+
+Research Note: OpenCode's security policy says that the permission system prompts before executing commands and writing files. The version 2 documentation and the source code (checked at v2.6.0, December 2026) allow both by default, and the text above follows them.
 
 Research Note: the "only major agent sandboxed by default" characterisation is Simon Willison's, from a single hands-on comparison in November 2025. It describes the tools' out-of-the-box configuration at that time, which each vendor revises frequently — verify against current defaults before relying on it.
 
 ### Where the container does not help
 
-* **The agent needs real credentials to do its job.** To push a branch or call an internal API it must hold a working token; a prompt-injected agent then holds it too. Short-lived, narrowly-scoped credentials ([Agent Identity](#agent-identity)) shrink this exposure but do not close it.
+* **The agent needs real credentials to do its job.** To push a branch or call an internal API it must hold a working token; a prompt-injected agent then holds it too. Short-lived, narrowly-scoped credentials ([Agent Identity](#agent-identity)) shrink this exposure but do not close it. [Placeholder credentials](#sandbox-tools-eclipse-enclave-and-comparable-tools) go one step further: the sandbox contains only a placeholder, and a proxy outside inserts the real token into requests to approved hosts. The agent then cannot leak the token, but it can still misuse it. Through the proxy, it can push a malicious commit, call the internal API, or send data to the approved host, which leads to the next point.
 * **The allow-list is itself an exfiltration channel.** Once the agent is subverted, its permitted outbound paths — the package registry, the telemetry endpoint, the Git remote — carry data out just as well as a blocked host would. Egress *filtering* raises the bar; it is not a wall.
 * **Supply-chain code runs with the agent's privileges** inside the sandbox, including its allowed egress.
 * **MCP servers and setup steps frequently run outside the sandbox** (explicit for Copilot, common elsewhere), reintroducing unrestricted network and filesystem.
-* **Containment is not prevention.** The sandbox bounds what a subverted agent can do; it does nothing to stop the agent being subverted. If a sandboxed agent still has private data, untrusted input, and any outbound path, the lethal trifecta ([next section](#handling-prompt-injection)) is intact.
+* **Containment is not prevention.** The sandbox bounds what a subverted agent can do; it does nothing to stop the agent being subverted. If a sandboxed agent still has private data, untrusted input, and any outbound path, the lethal trifecta (see [Handling Prompt Injection](#handling-prompt-injection)) is intact.
+
+The following diagram shows the paths that remain open in the same sandbox:
 
 ```mermaid
-flowchart LR
-    subgraph SB["Workspace sandbox (bubblewrap / Seatbelt)"]
-      AG["Agent shell / Bash tool"]
-      FS["writes: working tree only"]
-      AG --- FS
+flowchart TD
+    IN["Untrusted input<br/>README, issue, web page"] -->|"prompt injection"| AG
+    subgraph SB["Workspace sandbox"]
+      AG["Subverted agent"] -->|"runs with the<br/>agent's privileges"| SC["Supply-chain code<br/>(install scripts)"]
     end
-    AG -->|"network via Unix socket only"| PX["Egress proxy<br/>(outside the sandbox)"]
-    PX -->|allowed| OK["model API · package registry · Git host"]
-    PX -->|blocked| NO["every other host"]
+    AG --> PX["Egress proxy"]
+    SC --> PX
+    AG -->|"tool calls"| MCP["MCP servers, setup steps<br/>(outside the sandbox)"]
+    PX -->|"stolen data,<br/>misused credentials"| OK["Approved hosts"]
+    MCP -->|"unrestricted"| ANY["Host files<br/>any network host"]
 ```
 
 ### Sandbox tools: Eclipse Enclave and comparable tools
 
-The agents' built-in sandboxes (table above) differ from vendor to vendor, and most are off by default. A separate class of tools wraps *any* coding-agent CLI in a sandbox that already applies the controls described above. [Local Models § Agent Sandboxes](./local-models.md#agent-sandboxes) covers the hosted sandbox *primitives* (E2B, Daytona, Modal), the Warp Oz orchestration platform, and self-hosted fleet platforms (Coder, Northflank). This section covers the tools aimed at a **developer workstation** or a **self-hosted agent runner**. They address the same problem described there: you want to let an agent run unattended, and possibly drive it with a local model that has no provider-side moderation, without giving it the host.
+The agents' built-in sandboxes ([table above](#how-current-agents-sandbox-by-default)) differ from vendor to vendor, most are off by default, and OpenCode and Pi have none. A separate class of tools wraps *any* coding-agent CLI in a sandbox that already applies the controls described above. These tools are aimed at a **developer workstation** or a **self-hosted agent runner**, where you want to let an agent run unattended without giving it the host.
 
 Most of these tools share one mechanism beyond filesystem scope and egress filtering: **credentials never enter the sandbox.** Inside the sandbox, the agent sees a placeholder string or no value at all. A proxy *outside* the sandbox inserts the real key or token only into requests to a host that is approved for that credential. This narrows the first gap listed in [Where the container does not help](#where-the-container-does-not-help). A subverted agent can still *use* the credential against the approved host, but it can no longer read the credential and send it anywhere else.
 
@@ -81,7 +152,7 @@ sequenceDiagram
 * *Parallelism:* one session per git worktree, with `enclave ps` and `enclave attach` to manage several sessions.
 * *Limits stated by the project* ([security docs](https://github.com/eclipse-enclave/enclave/tree/main/docs/security)): Enclave is "not a hardened container-escape boundary". The default backend is rootful Docker, and the QEMU micro-VM backend is experimental and has no egress restriction. The allow-list is "destination policy, not content policy". Ports other than 80 and 443 bypass the proxy and the log, so SSH `git push` is not logged. Secrets without a release rule are visible inside the container with their real values. The agent can install Git hooks that later run on the host. Governing which MCP servers and plugins each session may use is listed as a goal, not as a shipped feature.
 
-**Docker Sandboxes** (`sbx`, [docker.com](https://www.docker.com/products/docker-sandboxes/)) is Docker's commercial counterpart. Each agent runs in a **micro-VM with its own Linux kernel** and its own private Docker Engine, so the agent can build and run containers without access to the host's daemon. A proxy on the host enforces a per-destination TCP policy, and UDP and ICMP are blocked by default. The proxy also injects AI-service credentials as request headers; according to Docker, "credential values are never stored inside the VM" ([isolation docs](https://docs.docker.com/ai/sandboxes/security/isolation/)). Three workspace modes are available: *mountless*, *direct mount* (read-write on the working tree) and *clone* (the agent works on a private clone of a read-only mount). It supports Claude Code, Codex, Gemini, Copilot, Cursor, Kiro and others, on macOS, Windows and Linux. Local use is free; cloud sandboxes are billed per second, from $0.07/h (1 vCPU / 2 GB) to $1.12/h (16 vCPU / 32 GB). Compared with Enclave, the micro-VM adds the kernel-escape protection that [Local Models](./local-models.md#agent-sandboxing) recommends for unattended agents. The documented gaps are similar: SSH-agent forwarding is on by default, local stdio MCP servers run on the host outside the VM (the MCP gap described above), and a direct mount lets the agent modify Git hooks and CI configuration.
+**Docker Sandboxes** (`sbx`, [docker.com](https://www.docker.com/products/docker-sandboxes/)) is Docker's commercial counterpart. Each agent runs in a **micro-VM with its own Linux kernel** and its own private Docker Engine, so the agent can build and run containers without access to the host's daemon. A proxy on the host enforces a per-destination TCP policy, and UDP and ICMP are blocked by default. The proxy also injects AI-service credentials as request headers; according to Docker, "credential values are never stored inside the VM" ([isolation docs](https://docs.docker.com/ai/sandboxes/security/isolation/)). Three workspace modes are available: *mountless*, *direct mount* (read-write on the working tree) and *clone* (the agent works on a private clone of a read-only mount). It supports Claude Code, Codex, Gemini, Copilot, Cursor, Kiro and others, on macOS, Windows and Linux. Local use is free; cloud sandboxes are billed per second, from $0.07/h (1 vCPU / 2 GB) to $1.12/h (16 vCPU / 32 GB). Compared with Enclave, the micro-VM adds the kernel-escape protection [recommended for unattended agents](#the-isolation-spectrum). The documented gaps are similar: SSH-agent forwarding is on by default, local stdio MCP servers run on the host outside the VM (the MCP gap described above), and a direct mount lets the agent modify Git hooks and CI configuration.
 
 **Anthropic sandbox-runtime** (`srt`, Apache-2.0, [GitHub](https://github.com/anthropic-experimental/sandbox-runtime)) is the bubblewrap/Seatbelt sandbox behind Claude Code's Bash tool, released as a standalone CLI and library. It is the lightest option: OS-level restriction with no container or VM. Network access is denied by default and goes through an HTTP/SOCKS proxy on the host that applies domain allow and deny lists. Reads are allowed everywhere, and writes are denied unless a path is allow-listed. Its credential configuration can withhold a variable or *mask* it (a placeholder inside the sandbox, substituted by the proxy for allowed hosts). Because `srt` wraps any process, it can also confine an MCP server or another agent, not only Claude Code. Its status is "Beta Research Preview", Windows support is alpha, and it gives no protection against kernel exploits.
 
@@ -91,7 +162,7 @@ sequenceDiagram
 
 **Matchlock** (MIT, Go, [GitHub](https://github.com/jingkaihe/matchlock)) runs each agent in an ephemeral **Firecracker micro-VM** on Linux, or under Apple's Virtualization.framework on macOS. It uses deny-by-default egress (`--allow-host`), placeholder secrets that are bound to a single host (`--secret ANTHROPIC_API_KEY@api.anthropic.com`), and a copy-on-write filesystem that is discarded on exit. On Linux, egress filtering is a transparent proxy on the host (nftables DNAT on ports 80/443), which inserts the real credentials in flight, and host directories are never shared with the guest ([README](https://github.com/jingkaihe/matchlock)). It is a lightweight way to combine micro-VM isolation with placeholder secrets on a single workstation, without running a sandbox server stack such as E2B's ([VirtusLab write-up](https://virtuslab.com/blog/ai/matchlock-your-agents-bulletproof-cage/)).
 
-**OpenSandbox** (Apache-2.0, [GitHub](https://github.com/alibaba/OpenSandbox)) started in Alibaba's GitHub organisation and is now a project of the Agentic AI Foundation. It operates at platform scale: a server with SDKs in Python, Java/Kotlin, TypeScript, C# and Go, on Docker or on Kubernetes. Docker mode is meant for "single-host development and testing" ([architecture](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/index.md)); running on several machines requires Kubernetes. The isolation runtime is configurable: plain container, gVisor, Kata, confidential PeerPods or Firecracker. The native Firecracker backend is available only on Kubernetes. It provides per-sandbox egress policies and a *Credential Vault* that injects credentials into outbound TLS traffic. Neither works for sandboxes that use gVisor ([runtime matrix](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md)). It is a self-hosted alternative to the hosted primitives in [Local Models](./local-models.md#sandbox-primitives-e2b-daytona-modal) for teams that run agents on their own cluster. [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#proxmox-or-a-dedicated-micro-vm-fleet) compares it with one Proxmox VM per agent.
+**OpenSandbox** (Apache-2.0, [GitHub](https://github.com/alibaba/OpenSandbox)) started in Alibaba's GitHub organisation and is now a project of the Agentic AI Foundation. It operates at platform scale: a server with SDKs in Python, Java/Kotlin, TypeScript, C# and Go, on Docker or on Kubernetes. Docker mode is meant for "single-host development and testing" ([architecture](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/index.md)); running on several machines requires Kubernetes. The isolation runtime is configurable: plain container, gVisor, Kata, confidential PeerPods or Firecracker. The native Firecracker backend is available only on Kubernetes. It provides per-sandbox egress policies and a *Credential Vault* that injects credentials into outbound TLS traffic. Neither works for sandboxes that use gVisor ([runtime matrix](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md)). It is a self-hosted alternative to the [hosted primitives](#sandbox-primitives-e2b-daytona-modal) for teams that run agents on their own cluster. [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#proxmox-or-a-dedicated-micro-vm-fleet) compares it with one Proxmox VM per agent.
 
 | Tool | Licence / model | Isolation | Egress control | Credentials stay outside | Best fit |
 |---|---|---|---|---|---|
@@ -102,9 +173,9 @@ sequenceDiagram
 | **agent-sandbox** | MIT, FOSS (early-stage) | Container / devcontainer | mitmproxy with method/path rules + iptables | Proxy-side injection | Request-level policy |
 | **Matchlock** | MIT, FOSS | Firecracker / Virtualization.framework micro-VM | Deny-by-default host allow-list | Placeholder bound to host | Micro-VM isolation on one machine |
 | **OpenSandbox** | Apache-2.0, FOSS | Container, gVisor, Kata, PeerPods, Firecracker | Per-sandbox outbound policy (not with gVisor) | Credential Vault (TLS injection; not with gVisor) | Self-hosted Kubernetes cluster, SDK-driven |
-| E2B, Daytona, Modal, Coder, Northflank | see [Local Models](./local-models.md#agent-sandboxes) | | | | Hosted or self-hosted fleets |
+| E2B, Daytona, Modal, Coder, Northflank | see [Sandbox primitives](#sandbox-primitives-e2b-daytona-modal) and [The wider field](#the-wider-field) | | | | Hosted or self-hosted fleets |
 
-Choosing between them follows the guidance in [Local Models § Agent sandboxing](./local-models.md#agent-sandboxing). When a human reviews the agent's output, the egress allow-list and the credentials-outside pattern matter more than the isolation rung, so a container-based tool (Enclave, Sandcat, agent-sandbox) is sufficient. When agents run unattended, especially with a non-moderated local model, choose a micro-VM tool (Docker Sandboxes, Matchlock, OpenSandbox with Firecracker or Kata). None of the tools removes the remaining limits from [Where the container does not help](#where-the-container-does-not-help). The allow-listed hosts remain an exfiltration channel. Supply-chain code runs with the agent's grants. Containment does not prevent prompt injection: Matchlock's author says that "the unsafe tool call/HTTP request problem probably needs to be solved at a different layer".
+Choosing between them follows the guidance in [The isolation spectrum](#the-isolation-spectrum). When a human reviews the agent's output, the egress allow-list and the credentials-outside pattern matter more than the isolation rung, so a container-based tool (Enclave, Sandcat, agent-sandbox) is sufficient. When agents run unattended, especially with a non-moderated local model, choose a micro-VM tool (Docker Sandboxes, Matchlock, OpenSandbox with Firecracker or Kata). None of the tools removes the remaining limits from [Where the container does not help](#where-the-container-does-not-help). The allow-listed hosts remain an exfiltration channel. Supply-chain code runs with the agent's grants. Containment does not prevent prompt injection: Matchlock's author says that "the unsafe tool call/HTTP request problem probably needs to be solved at a different layer".
 
 Research Note: Matchlock's own repository (checked December 2026, install example at version 0.2.4) confirms the Firecracker/Virtualization.framework design, the transparent egress proxy and the placeholder secrets, but marks the project as "Experimental". The copy-on-write filesystem discarded on exit is described only in the VirtusLab blog post (February 2026, version 0.1.6).
 
@@ -112,9 +183,55 @@ Research Note: Docker Sandboxes is described as closed source based on one indep
 
 Research Note: the list of agents that Eclipse Enclave supports out of the box differs between the project homepage, the EclipseSource blog, the press release and InfoWorld's coverage. InfoWorld also reports rootless Docker support, but the project's own security documentation says rootless Docker is not supported. The text above follows the project documentation. Sandcat's repository carries a VirtusLab copyright, while one secondary source attributes it to SoftwareMill.
 
+### Sandbox primitives: E2B, Daytona, Modal
+
+The tools above wrap an existing agent CLI. Teams that build their own agent platform need a lower-level building block that they can control from code. **E2B**, **Daytona** and **Modal** sell a **sandbox primitive**: an SDK plus an isolated runtime, driven by a `create()` / `exec()` / snapshot API. The adopter writes everything above that layer: the orchestration, the fleet view, the cross-agent memory and the harness integration.
+
+* **E2B** ("Environment to Business") is an open-source (Apache-2.0) runtime that boots one **Firecracker micro-VM per sandbox**, each with its own kernel — a hardware-virtualization boundary ([e2b-dev/runtime](https://github.com/e2b-dev/runtime), formerly `e2b-dev/infra`). Python and JavaScript SDKs, plus dedicated Code Interpreter and Desktop (Xfce + VNC, for computer-use agents) SDKs. Both the SDK and the runtime repos are Apache-2.0, and **self-hosting is documented for a single machine**. The runtime gives each sandbox a per-sandbox nftables egress firewall with SNI/Host-based domain allow and deny lists, and keeps secret values off the control plane.
+
+  For self-hosting, the **E2B Embed** package runs the whole stack, Firecracker sandboxes included, on a single Linux host with KVM, deployed via Docker Compose, Terraform (GCP, AWS, Azure) or a Kubernetes manifest. Embed is "one machine, by design"; for larger installations, E2B refers to its commercial offers, and its "Private cloud" option is still in development ([Embed README](https://github.com/e2b-dev/runtime/blob/main/embed/README.md)). On your own hardware this means bare metal or a VM with nested virtualization enabled; Ubuntu 24.04 and 12 GiB RAM are recommended, and each sandbox reserves its full guest memory in hugepages ([e2b-dev/runtime](https://github.com/e2b-dev/runtime); [Embed Compose guide](https://github.com/e2b-dev/runtime/blob/main/embed/compose/README.md)). [Self-Hosted Sandboxes with Proxmox](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#option-3-micro-vm-sandbox-tools-inside-a-proxmox-vm) discusses what running it nested inside a VM costs.
+
+  E2B markets sandbox start at roughly 150 ms. Pricing is a monthly plan plus per-second compute; Perplexity and Manus are named users ([E2B docs](https://docs.e2b.dev/)).
+
+* **Daytona** repositioned from an open-source self-hosted dev-environment manager into "secure and elastic infrastructure for running AI-generated code" ([daytona.io](https://www.daytona.io/)). Its headline claim is sub-90 ms sandbox creation. It offers stateful snapshots and a declarative image builder, with Python and TypeScript SDKs. The core repo is dual-licensed AGPL-3.0 / Apache-2.0, but **it was archived on 3 October 2026** and "will receive no further updates, fixes, or releases"; core development had moved to a private codebase by June 2026 ([daytonaio/daytona](https://github.com/daytonaio/daytona)). The open-source Daytona is therefore a frozen artifact and the live product is the hosted service. Self-hosting the agent runtime ("Bring Your Own Compute") is an undocumented Enterprise arrangement, unlike E2B's public single-machine path. Pricing is a signup credit plus per-second CPU/memory/GPU billing.
+
+  Research Note: Daytona's sub-90 ms figure is a vendor claim; one independent benchmark measured roughly 197 ms end-to-end (create, exec, cleanup) and characterised 90 ms as a best case with the image already cached. A reported \$24M Series A in early 2026 is single-source and unconfirmed against a primary announcement.
+
+* **Modal** is a general-purpose serverless compute platform (Python functions, cron jobs, GPU batch jobs); **Sandboxes are one primitive within it**, "secure containers for executing untrusted user or agent code." Modal Sandboxes are isolated with **gVisor**. The API is `Sandbox.create()` / `sandbox.exec()` with a default 5-minute lifetime configurable to 24 hours; sandboxes take Modal's code-defined Images, Volumes and Secrets, support inbound tunnels and egress filtering, and can request GPUs. **Filesystem snapshots** (stored as a diff, 30-day default TTL) and **experimental memory snapshots** (a full RAM + filesystem clone with running processes, 7-day TTL) support save-and-restore of agent state ([Modal Sandboxes guide](https://modal.com/docs/guide/sandboxes)). Modal is **cloud-only — there is no self-hosted or on-premise option** — and the Sandbox CPU and memory rates are roughly 3× Modal's base compute rate ([Modal pricing](https://modal.com/pricing)).
+
+### Warp and Oz
+
+An **orchestration platform** provides the layer that a primitive leaves to the adopter. **Warp** is a Rust, GPU-accelerated terminal that has repositioned itself as an "agentic development environment" — a blocks-based UI with AI command suggestions and an in-terminal coding agent. **Oz**, launched 10 February 2026, is Warp's cloud platform for running, managing and governing hundreds of coding agents in parallel. Agents are launched interactively or programmatically, with scheduled and recurring workflows, and the team does not build its own sandboxing and tracking infrastructure.
+
+* **Execution model.** Each agent runs in its own **Docker container** in a cloud environment that bundles the container, the git repositories and startup commands; multi-repo environments allow cross-repo changes. Agents can also run locally via the CLI with automatic session tracking.
+* **Multi-harness.** Oz is marketed as a control plane that runs **Claude Code, OpenAI Codex and Warp's own agent side by side**, with cross-harness persistent memory.
+* **Deployment.** Cloud-hosted by default; **self-hosted for enterprise**; local via CLI. Using Oz with your own model depends on the pricing tier; see [Local Models § Sandbox platforms with a self-hosted model](./local-models.md#sandbox-platforms-with-a-self-hosted-model).
+
+Compared with a primitive, Oz trades control and isolation strength for less build effort:
+
+| Dimension | **Warp Oz** | **E2B** | **Daytona** | **Modal Sandboxes** |
+|---|---|---|---|---|
+| Category | Orchestration platform | Sandbox primitive | Sandbox primitive | Serverless platform; Sandbox is one primitive |
+| Per-agent isolation | Docker container | Firecracker micro-VM | Container (Kata micro-VM opt-in) | gVisor |
+| Isolation strength | Weakest here | Strongest | Weak default / strong opt-in | Middle |
+| You build the orchestration? | No — provided | Yes | Yes | Yes |
+| Native multi-harness | Yes (+ cross-harness memory) | Harness-agnostic | Harness-agnostic | Harness-agnostic |
+| Self-hostable | Enterprise (K8s / Docker / direct exec) | Yes, single machine (E2B Embed); larger via E2B | Enterprise only, undocumented | No |
+| Bring your own model | Business tier (key); Enterprise (BYOLLM) | Model-agnostic | Model-agnostic | Model-agnostic (can also host the model on GPU) |
+| Open source | No | Yes (SDK + infra) | Partial; repo archived October 2026 | No |
+| Target user | Enterprise running an agent fleet | Platform builders embedding code execution | Agent builders wanting fast cold start | Teams already on Modal |
+
+Oz's per-agent **Docker container is the weakest boundary of the four**, weaker than E2B's micro-VM or Modal's gVisor. Oz's value is the orchestration layer above the sandbox, not the sandbox itself. A security-conscious team can run Oz on a self-hosted cluster with a stronger runtime underneath.
+
+### The wider field
+
+Beyond E2B, Daytona, Modal and Oz, the hosted-sandbox market includes **Vercel Sandbox** (a Firecracker-micro-VM primitive priced on active CPU, hosted-only), **Cloudflare Sandboxes** (an SDK over Cloudflare Containers driven from a Worker, GA April 2026, hosted-only), **Fly.io Sprites** (Firecracker VMs shaped specifically to isolate coding agents, scale-to-zero, hosted-only), **Runloop** and **Blaxel** (agent-tuned managed sandboxes), and **AWS Bedrock AgentCore**, **Koyeb** and **Deno Deploy** sandboxes. Two products stand out for genuine customer-infrastructure deployment: **[Northflank](https://northflank.com/)** offers self-serve bring-your-own-cloud down to bare-metal and on-premise, with per-workload choice of Kata, Firecracker or gVisor isolation, and **[Coder](https://coder.com/)** is a fully self-hosted (AGPL-3.0), Terraform-templated platform whose Coder Tasks feature runs each agent (Claude Code, Aider, Goose and others) in its own governed workspace on infrastructure the customer controls, including air-gapped. For a single machine or a lab, the open-source **microsandbox** (libkrun micro-VMs, boots in ~200 ms) and **Arrakis** (Cloud-Hypervisor micro-VMs with snapshot-based "backtracking") are self-hostable by design.
+
+Research Note: Cloudflare Sandboxes' isolation technology could not be corroborated — public sources split between a shared-kernel container and a Firecracker-like micro-VM, and Cloudflare has published no definitive statement. **hopx.ai** advertises Firecracker-grade sandboxes with a bring-your-own-cloud and on-premise option, which would make it unusual in the field, but the claim rests on the vendor's own site and one secondary round-up.
+
 ### Model gateway or injecting egress proxy?
 
-A model gateway such as [LiteLLM](./local-models.md#litellm--langfuse) and an egress proxy that injects credentials both keep real keys away from the agent. They work at different levels, and one does not replace the other:
+Independent of the product, the question remains how the agent uses credentials without holding them. Most of the [sandbox tools](#sandbox-tools-eclipse-enclave-and-comparable-tools) solve this with a proxy outside the sandbox. A model gateway such as [LiteLLM](./local-models.md#litellm--langfuse) and an egress proxy that injects credentials both keep real keys away from the agent. They work at different levels, and one does not replace the other:
 
 | | Model gateway (LiteLLM) | Injecting egress proxy |
 |---|---|---|
