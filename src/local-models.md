@@ -572,13 +572,15 @@ The inference server normally runs outside the sandbox. It needs the GPU and is 
 
 A hosted sandbox weakens the main reason for a local model: the model runs on your hardware, but the repository is in the sandbox provider's cloud. The sandbox also needs a network path back to your inference server. For a local setup, the first question about a platform is therefore whether it runs on your own infrastructure:
 
-* **Self-hostable:** [E2B](./security.md#sandbox-primitives-e2b-daytona-modal) on a single machine, microsandbox and Arrakis for one machine or a lab, and Coder and Northflank for larger installations ([Security § The wider field](./security.md#the-wider-field)). For a workstation, see [Security § Sandbox tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
+* **Self-hostable:** [E2B](./security.md#sandbox-primitives-e2b-daytona-modal) on a single machine, microsandbox for one machine or a lab, and [Coder](./security.md#coder) and [OpenHands](./security.md#openhands) as complete orchestration platforms. Both accept a self-hosted model directly. Northflank runs its sandboxes in your own cloud account. For a workstation, see [Security § Sandbox tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
 * **Hosted only, or self-hosted only by arrangement:** Modal is cloud-only. It can also host the model on its GPUs, but then the model is no longer local. Daytona offers self-hosting only as an undocumented Enterprise arrangement.
-* **Depends on the pricing tier:** [Warp Oz](./security.md#warp-and-oz), an orchestration platform that runs many agents in parallel.
+* **Depends on the pricing tier:** [Warp Oz](./security.md#warp-oz-and-warp-factories), an orchestration platform that runs many agents in parallel. Only the execution of the agents can be self-hosted; the control plane stays with Warp.
 
-According to [Warp's pricing page](https://www.warp.dev/pricing), the **Business tier ($50/user/month)** is the entry point for "bring your own API keys and custom inference endpoints"; the **Enterprise tier** adds "route inference through your own cloud (BYOLLM)" — Warp handling routing, orchestration, governance and observability over the customer's own model — plus self-hosted cloud agents on the customer's infrastructure and enforced zero data retention. So Warp can be driven by a self-hosted model, but only from the Business tier up, and only Enterprise runs Oz itself on-premise.
+According to [Warp's pricing page](https://www.warp.dev/pricing), individuals and organisations with up to 10 employees can use their own API keys and custom inference endpoints in the terminal on the Free plan. Larger organisations need the **Business plan ($50/user/month)** or **Enterprise**. For [Warp Factories](./security.md#warp-oz-and-warp-factories), team-managed keys and endpoints require the **Scale** or **Enterprise** plan. Self-hosted workers require Enterprise.
 
-Research Note: Warp's tier structure for these features changed after Oz's launch — bring-your-own-key was initially described as a Build/Max feature and moved to the newer Business tier. The mapping above reflects the pricing page as of August 2026 and should be re-checked against the live page.
+With Warp's own agent, the model requests come [from Warp's servers](https://docs.warp.dev/factories/security/), not from your worker. A private inference server must therefore accept connections from Warp, even if the agent runs in your network. Claude Code, Codex and Pi send their requests directly from the sandbox to the endpoint, but for this purpose the key is stored inside the sandbox.
+
+Research Note: Warp has changed its plans for these features several times since Oz's launch. The mapping above reflects the pricing page and documentation as of December 2026 and should be checked against the live pages.
 
 ## Security and key management
 

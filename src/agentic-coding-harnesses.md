@@ -43,10 +43,10 @@ The most common shape for an agent coding harness is the terminal-first dev agen
 **Commercial / managed:**
 
 * **OpenAI Codex** (CLI / App Server mode) – GPT-5-class models that frequently match or beat Claude on benchmarks like SWE-bench Pro and Terminal-Bench, often faster and more token-efficient.
-* **Cursor** – an IDE-integrated (rather than pure terminal) tool, and a commercial benchmark for multi-file repository indexing and plan-and-act task execution.
+* **Grok Build** (formerly **Cursor**) – an IDE-integrated (rather than pure terminal) tool, [renamed](https://cursor.com/) at the end of November 2026, and a commercial benchmark for multi-file repository indexing and plan-and-act task execution.
 * **Devin Desktop** – Cognition's agent-neutral IDE, formerly known as Windsurf; Cognition (maker of the Devin agent) acquired Windsurf in 2025 and rebranded it, positioning it as a host that can run Codex, Claude Agent, OpenCode, or Devin itself.
 
-Research Note: "Pi / Kilo CLI" and "Cursor & Windsurf (Devin Desktop)" originally appeared in this book as single, conflated bullets. Pi and Kilo CLI are two unrelated products from different teams that merely share the "minimalist terminal agent" category. Devin Desktop is not a footnote to Cursor and Windsurf — it is the current name of the standalone Windsurf IDE after its 2025 acquisition by Cognition (Devin's maker); Cursor (Anysphere) has no ownership tie to either.
+Research Note: "Pi / Kilo CLI" and "Cursor & Windsurf (Devin Desktop)" originally appeared in this book as single, conflated bullets. Pi and Kilo CLI are two unrelated products from different teams that merely share the "minimalist terminal agent" category. Devin Desktop is not a footnote to Cursor and Windsurf — it is the current name of the standalone Windsurf IDE after its 2025 acquisition by Cognition (Devin's maker). Cursor, now Grok Build, has no ownership tie to either: its vendor Anysphere was bought by SpaceX in 2026. The acquisition and the date of the rename are known from [press reports](https://thenewstack.io/spacex-cursor-grok-build/); the product's website confirms only the new name. Its cloud agents are described in [Security § Grok Build cloud agents](./security.md#grok-build-cloud-agents-formerly-cursor).
 
 Research Note: the "open-source" versus "commercial / managed" split above groups tools by model-vendor independence, not by the license of the client itself, so a reader who checks the repositories will find the boundary looser than the labels suggest. **OpenAI's Codex CLI** is itself open source (the `openai/codex` repository is Apache-2.0 licensed, originally TypeScript and later rewritten in Rust); it is nonetheless listed as vendor tooling because it only drives OpenAI's proprietary GPT-5-class models, authenticates through a paid ChatGPT plan or OpenAI API billing, and the wider Codex product it belongs to (the App Server / cloud mode, the IDE extension) is a proprietary managed service. **Google's Gemini CLI** (Apache-2.0) is the same situation — open client, but officially Gemini-only, authenticating via a Google account, a Gemini API key, or Vertex AI — and would sit in the same "commercial / managed" bucket for the same reason. **Alibaba's Qwen Code** (Apache-2.0) began as a fork of Gemini CLI v0.8.2 but has since diverged into independent development and is genuinely multi-protocol: it drives OpenAI-, Anthropic-, Gemini- and Qwen-compatible endpoints plus local models (Ollama / vLLM), switchable at runtime, and its optimization target — the Qwen models — ships as open weights, so it belongs with the model-agnostic open-source group rather than with Codex CLI and Gemini CLI. **Aider** (Apache-2.0) is correctly placed under open-source on the same criterion: it connects to almost any LLM including local models. Its documentation notes it performs best with specific commercial frontier models, and in practice it is most often paired with a commercial API — but that is a usage pattern, not a lock-in, and does not change the classification.
 
@@ -54,7 +54,7 @@ Research Note: the "open-source" versus "commercial / managed" split above group
 
 A terminal-first agent runs inside a terminal emulator, and the choice of terminal matters more than for ordinary shell work. Agents stream large volumes of output (diffs, test logs, file dumps). A slow renderer becomes the bottleneck and can stall the PTY, long autonomous runs generate huge scrollback, and running several agents at once needs many PTYs side by side.
 
-The three open-source terminals below are pure terminals: the agent CLI runs inside them, and they have no agent features of their own. [Warp](./security.md#warp-and-oz), in contrast, is a terminal with a built-in coding agent. None of them isolates the agent from the host; that is the task of a [sandbox](./security.md#workspace-containers).
+The three open-source terminals below are pure terminals: the agent CLI runs inside them, and they have no agent features of their own. [Warp](./security.md#warp-oz-and-warp-factories), in contrast, is a terminal with a built-in coding agent. None of them isolates the agent from the host; that is the task of a [sandbox](./security.md#workspace-containers).
 
 * **Ghostty** — Mitchell Hashimoto's terminal, released as 1.0 in December 2024 under MIT, written in Zig with native platform UI (Swift/AppKit on macOS, GTK4 on Linux) and GPU rendering. Explicitly a fast, standards-compliant, zero-config terminal with **no built-in AI, no account and no telemetry** — positioned against Warp on exactly that basis. Multiplexing is via panes/splits or an external tmux.
 * **Alacritty** — a minimal, OpenGL-accelerated, cross-platform terminal in Rust, configured only through a TOML file, with **no tabs or splits by design**; multiplexing is delegated to tmux. The goal is the fastest possible bare rendering surface.
@@ -82,13 +82,13 @@ In agentic coding, "harness" splits into two layers with very different owners: 
 | | Inner harness (Agent / Builder harness) | Outer harness (Work / User harness) |
 |---|---|---|
 | Definition | The core runtime loop built directly into the agent tool or shipped by the LLM vendor | The architectural layer, guardrails, and context wrapped around the tool |
-| Primary owner | The AI vendor (e.g. Anthropic, OpenAI, Cursor, GitHub) | The engineering team / enterprise using the agent |
+| Primary owner | The AI vendor (e.g. Anthropic, OpenAI, GitHub, or SpaceX with Grok Build) | The engineering team / enterprise using the agent |
 | Core functions | Tool execution loops, sandboxed environments, code parsing, token compaction | Organizational alignment, deterministic quality gates, compliance, business workflows |
 | Modifiability | Low to none — opaque/black-box to the end user | High — fully custom script injections, configs, and rules |
 
 ### Inner harness — the engine
 
-The inner harness is the optimized, low-level execution layer that keeps the model running: the Reasoning-and-Acting (ReAct) loop of taking a prompt, calling a tool, intercepting terminal output, and feeding the result back into the model's context window until a stopping condition is met. It manages spawning sandboxed shell environments, creating and editing workspace files, executing code, and baseline tool-calling mechanics — the native loops inside tools like Claude Code, Cursor, or open-source orchestration layers like Pydantic AI and LangGraph are all inner harnesses. Because it's a highly optimized, commodity layer, the common advice is that teams shouldn't try to rebuild it themselves — buy it from the AI provider instead.
+The inner harness is the optimized, low-level execution layer that keeps the model running: the Reasoning-and-Acting (ReAct) loop of taking a prompt, calling a tool, intercepting terminal output, and feeding the result back into the model's context window until a stopping condition is met. It manages spawning sandboxed shell environments, creating and editing workspace files, executing code, and baseline tool-calling mechanics — the native loops inside tools like Claude Code, Grok Build, or open-source orchestration layers like Pydantic AI and LangGraph are all inner harnesses. Because it's a highly optimized, commodity layer, the common advice is that teams shouldn't try to rebuild it themselves — buy it from the AI provider instead.
 
 ### Outer harness — the guardrails and context
 
@@ -303,7 +303,7 @@ flowchart LR
 
 **Local vs. cloud, one codebase.** Wrapping the spec in an MCP service satisfies both audiences from the same code:
 
-* *Local developer mode (stdio)* – a local IDE or CLI (Cursor, Claude Code, Windsurf) spins up the wrapper via standard I/O, pointed at a local dev endpoint:
+* *Local developer mode (stdio)* – a local IDE or CLI (Grok Build, Claude Code, Devin Desktop) spins up the wrapper via standard I/O, pointed at a local dev endpoint:
   ```json
   {
     "mcpServers": {
@@ -377,7 +377,7 @@ Since `.proto` files already define a strict, typed schema, gRPC backends are in
 
 **1. Code generation (best for Go/microservice stacks).** Treat protocol buffers as the single source of truth and compile them directly into an AI-native interface. [Redpanda's `protoc-gen-go-mcp`](https://www.redpanda.com/blog/turn-grpc-api-into-mcp-server) is a dedicated `protoc` compiler plugin that parses existing `.proto` files at build time and outputs JSON schemas for the input messages, alongside standard MCP tool-registration handlers.
 
-* *Local developers* can compile the generated code as a lightweight binary that communicates via stdio, usable natively from IDEs like Claude Desktop, Cursor, or Windsurf.
+* *Local developers* can compile the generated code as a lightweight binary that communicates via stdio, usable natively from applications like Claude Desktop, Grok Build, or Devin Desktop.
 * *Cloud services* can spin up the same generated codebase as an HTTP/SSE server or a high-performance native gRPC transport server inside a Kubernetes cluster.
 * Because it's a raw, standardized interface layer, it's completely LLM-agnostic — any MCP-supporting platform (Anthropic, OpenAI SDKs, LangChain, CrewAI) can query it.
 

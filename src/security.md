@@ -14,7 +14,7 @@ No single control is sufficient. A sandbox does not stop a prompt injection, and
 
 An autonomous coding agent has shell, network and file-write access. A **workspace container**, or **agent sandbox**, is the isolated boundary these actions run inside, so that a bad tool call or a prompt-injected instruction (see [Handling Prompt Injection](#handling-prompt-injection)) cannot reach the host. "Container" is used loosely here: the boundary can be anything from a syscall filter to a virtual machine.
 
-This section starts with the [threat model](#the-threat-model-is-exfiltration-not-kernel-escape) and the [controls](#what-a-coding-agent-sandbox-restricts) that follow from it. It then describes the [isolation technologies](#the-isolation-spectrum), what current agents [ship by default](#how-current-agents-sandbox-by-default), and the [limits](#where-the-container-does-not-help) of any sandbox. The product overview goes from light to heavy: [sandbox tools](#sandbox-tools-eclipse-enclave-and-comparable-tools) for a workstation, [sandbox primitives](#sandbox-primitives-e2b-daytona-modal) for building your own platform, and [orchestration platforms](#warp-and-oz) for a fleet of agents. The last part covers [gateways and proxies](#model-gateway-or-injecting-egress-proxy) that keep credentials outside the sandbox.
+This section starts with the [threat model](#the-threat-model-is-exfiltration-not-kernel-escape) and the [controls](#what-a-coding-agent-sandbox-restricts) that follow from it. It then describes the [isolation technologies](#the-isolation-spectrum), what current agents [ship by default](#how-current-agents-sandbox-by-default), and the [limits](#where-the-container-does-not-help) of any sandbox. The product overview goes from light to heavy: [sandbox tools](#sandbox-tools-eclipse-enclave-and-comparable-tools) for a workstation, [sandbox primitives](#sandbox-primitives-e2b-daytona-modal) for building your own platform, and [orchestration platforms](#orchestration-platforms) for a fleet of agents. The last part covers [gateways and proxies](#model-gateway-or-injecting-egress-proxy) that keep credentials outside the sandbox.
 
 ### The threat model is exfiltration, not kernel escape
 
@@ -73,12 +73,12 @@ flowchart LR
 * **Kata Containers** — an OCI-compatible runtime that boots a lightweight KVM VM (with its own guest kernel) per pod, at roughly 50–100 ms to boot the VM and 100–200 MiB overhead. The time until a container or pod is ready is longer: [1.9 s on bare metal](https://arxiv.org/pdf/2501.04580) in one vendor's test. Daytona's opt-in stronger-isolation mode; also selectable on Northflank.
 * **Firecracker / KVM micro-VMs** — a real VM boundary per agent, the strongest option. AWS's Firecracker boots to application code in under 125 ms with under 5 MiB of overhead per micro-VM ([USENIX NSDI '20](https://www.usenix.org/conference/nsdi20/presentation/agache)) and powers AWS Lambda; it is used by **E2B**, **Vercel Sandbox** and **Fly.io** (Machines and Sprites). Cloud Hypervisor is a similar Rust VMM with a richer device model.
 
-The products named here are described in the subsections on [sandbox tools](#sandbox-tools-eclipse-enclave-and-comparable-tools), [sandbox primitives](#sandbox-primitives-e2b-daytona-modal) and [the wider field](#the-wider-field).
+The products named here are described in the subsections on [sandbox tools](#sandbox-tools-eclipse-enclave-and-comparable-tools), [sandbox primitives](#sandbox-primitives-e2b-daytona-modal) and [orchestration platforms](#orchestration-platforms).
 
 Which level is sufficient depends mainly on whether a human reviews the agent's actions:
 
 * **Human-reviewed agent, self-hosted setup.** The practical baseline is a rootless devcontainer or Docker sandbox — non-root user, read-only mounts where possible — with an egress allow-list. At this trust level the dominant risk is [credential or data exfiltration rather than kernel escape](#the-threat-model-is-exfiltration-not-kernel-escape), so the egress control matters more than the isolation level.
-* **Unattended agent.** Move up to a gVisor or micro-VM boundary per agent (via E2B's self-hosted runtime, Fly Machines, Kata on Kubernetes, microsandbox or Arrakis), keep the egress allow-list, and keep ambient cloud credentials out of the sandbox environment. This applies especially to agents driven by a [local model](./local-models.md#agent-sandboxes), which has no provider-side moderation layer.
+* **Unattended agent.** Move up to a gVisor or micro-VM boundary per agent (via E2B's self-hosted runtime, Fly Machines, Kata on Kubernetes, or microsandbox), keep the egress allow-list, and keep ambient cloud credentials out of the sandbox environment. This applies especially to agents driven by a [local model](./local-models.md#agent-sandboxes), which has no provider-side moderation layer.
 
 ### How current agents sandbox by default
 
@@ -86,14 +86,14 @@ Which level is sufficient depends mainly on whether a human reviews the agent's 
 |---|---|---|---|
 | **Claude Code** | bubblewrap (Linux) / Seatbelt (macOS) around the Bash tool | default-deny allow-list via an out-of-sandbox proxy | no — opt-in configuration |
 | **OpenAI Codex CLI** | Landlock + seccomp (Linux) / Seatbelt (macOS) / AppContainer (Windows) | blocked in `workspace-write` mode | **yes** |
-| **GitHub Copilot coding agent** | ephemeral GitHub Actions VM | built-in agent firewall, recommended allow-list | **yes** (firewall default-on) |
-| **Devin / Google Jules / Cursor background agents** | one cloud VM per session | open (Jules keeps egress for dependency installs) | VM boundary only |
+| **GitHub Copilot cloud agent** | GitHub-hosted cloud sandbox or GitHub Actions runner | built-in agent firewall, recommended allow-list | **yes** (firewall default-on) |
+| **Devin / Grok Build (formerly Cursor) cloud agents** | one cloud machine per session | open by default, [can be restricted](#orchestration-platforms) | VM boundary only |
 | **OpenCode** | none; permission rules only | unrestricted | no — no built-in sandbox |
 | **Pi** | none; no permission system either | unrestricted | no — no built-in sandbox |
 
 * **Claude Code.** The sandboxed Bash tool scopes writes to the working directory and routes network access only through a Unix-domain socket to a proxy running *outside* the sandbox, which enforces an allowed-domain list ([Claude Code sandboxing docs](https://code.claude.com/docs/en/sandboxing)). Anthropic reports the sandbox removes roughly 84% of permission prompts. The reference devcontainer ships an `init-firewall.sh` that builds the `iptables`/`ipset` allow-list from GitHub's published ranges plus the package and model endpoints. `--dangerously-skip-permissions` ("YOLO mode") disables the permission prompts and is safe only inside a credential-less container.
 * **OpenAI Codex CLI.** Sandboxed by default — per Simon Willison's [November 2025 investigation](https://simonwillison.net/2025/Nov/9/codex-sandbox-investigation/), the only major coding agent that is. Modes are read-only, `workspace-write` (writes to the working directory, no network), and `danger-full-access`.
-* **GitHub Copilot coding agent.** The agent firewall is default-on "to help protect against prompt injection and data exfiltration", with a recommended allow-list of OS and container registries. Documented gap: [the firewall does not apply to MCP servers or configured setup steps](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-firewall).
+* **GitHub Copilot cloud agent (formerly "coding agent").** The agent firewall is default-on "to help protect against prompt injection and data exfiltration", with a recommended allow-list of OS and container registries. Documented gap: [the firewall does not apply to MCP servers or configured setup steps](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-firewall).
 * **OpenCode.** Its security policy states that OpenCode "does **not** sandbox the agent" and calls the permission system "a UX feature", not an isolation mechanism ([SECURITY.md](https://github.com/anomalyco/opencode/blob/dev/SECURITY.md)). The [default rules](https://opencode.ai/docs/permissions/) of version 2 are also permissive: only reading `.env` files triggers a prompt. Shell commands run with the user's full rights, and files outside the project can be read and edited without a prompt. Rules with the effect `ask` or `deny` can tighten this, but they do not replace a sandbox. For isolation, the project recommends a Docker container or a VM.
 * **Pi.** Pi "intentionally does not have a sandbox" ([SECURITY.md](https://github.com/earendil-works/pi/blob/main/SECURITY.md)), and it has no built-in permission system. It runs with the rights of the user who started it and does not ask before every tool call. Its *project trust* prompt controls only whether project settings, extensions and MCP servers are loaded from a folder, not what the agent can do afterwards ([security docs](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/security.md)). The project documents [four ways to isolate it](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/containerization.md): plain Docker, [Docker Sandboxes](#sandbox-tools-eclipse-enclave-and-comparable-tools), NVIDIA OpenShell, and the Gondolin extension. Gondolin runs only the built-in tools in a local micro-VM, while Pi itself and other extensions stay on the host.
 
@@ -173,7 +173,7 @@ sequenceDiagram
 | **agent-sandbox** | MIT, FOSS (early-stage) | Container / devcontainer | mitmproxy with method/path rules + iptables | Proxy-side injection | Request-level policy |
 | **Matchlock** | MIT, FOSS | Firecracker / Virtualization.framework micro-VM | Deny-by-default host allow-list | Placeholder bound to host | Micro-VM isolation on one machine |
 | **OpenSandbox** | Apache-2.0, FOSS | Container, gVisor, Kata, PeerPods, Firecracker | Per-sandbox outbound policy (not with gVisor) | Credential Vault (TLS injection; not with gVisor) | Self-hosted Kubernetes cluster, SDK-driven |
-| E2B, Daytona, Modal, Coder, Northflank | see [Sandbox primitives](#sandbox-primitives-e2b-daytona-modal) and [The wider field](#the-wider-field) | | | | Hosted or self-hosted fleets |
+| E2B, Daytona, Modal, Northflank, Coder, Warp Oz | see [Sandbox primitives](#sandbox-primitives-e2b-daytona-modal) and [Orchestration platforms](#orchestration-platforms) | | | | Hosted or self-hosted fleets |
 
 Choosing between them follows the guidance in [The isolation spectrum](#the-isolation-spectrum). When a human reviews the agent's output, the egress allow-list and the credentials-outside pattern matter more than the isolation rung, so a container-based tool (Enclave, Sandcat, agent-sandbox) is sufficient. When agents run unattended, especially with a non-moderated local model, choose a micro-VM tool (Docker Sandboxes, Matchlock, OpenSandbox with Firecracker or Kata). None of the tools removes the remaining limits from [Where the container does not help](#where-the-container-does-not-help). The allow-listed hosts remain an exfiltration channel. Supply-chain code runs with the agent's grants. Containment does not prevent prompt injection: Matchlock's author says that "the unsafe tool call/HTTP request problem probably needs to be solved at a different layer".
 
@@ -199,35 +199,192 @@ The tools above wrap an existing agent CLI. Teams that build their own agent pla
 
 * **Modal** is a general-purpose serverless compute platform (Python functions, cron jobs, GPU batch jobs); **Sandboxes are one primitive within it**, "secure containers for executing untrusted user or agent code." Modal Sandboxes are isolated with **gVisor**. The API is `Sandbox.create()` / `sandbox.exec()` with a default 5-minute lifetime configurable to 24 hours; sandboxes take Modal's code-defined Images, Volumes and Secrets, support inbound tunnels and egress filtering, and can request GPUs. **Filesystem snapshots** (stored as a diff, 30-day default TTL) and **experimental memory snapshots** (a full RAM + filesystem clone with running processes, 7-day TTL) support save-and-restore of agent state ([Modal Sandboxes guide](https://modal.com/docs/guide/sandboxes)). Modal is **cloud-only — there is no self-hosted or on-premise option** — and the Sandbox CPU and memory rates are roughly 3× Modal's base compute rate ([Modal pricing](https://modal.com/pricing)).
 
-### Warp and Oz
+The three primitives differ mainly in isolation strength and in where they can run:
 
-An **orchestration platform** provides the layer that a primitive leaves to the adopter. **Warp** is a Rust, GPU-accelerated terminal that has repositioned itself as an "agentic development environment" — a blocks-based UI with AI command suggestions and an in-terminal coding agent. **Oz**, launched 10 February 2026, is Warp's cloud platform for running, managing and governing hundreds of coding agents in parallel. Agents are launched interactively or programmatically, with scheduled and recurring workflows, and the team does not build its own sandboxing and tracking infrastructure.
+| Dimension | **E2B** | **Daytona** | **Modal Sandboxes** |
+|---|---|---|---|
+| Isolation per sandbox | Firecracker micro-VM | Container (Kata micro-VM opt-in) | gVisor |
+| Isolation strength | Strongest | Weak default / strong opt-in | Middle |
+| Self-hostable | Yes, single machine (E2B Embed); larger via E2B | Enterprise only, undocumented | No |
+| Model | Any | Any | Any (can also host the model on GPU) |
+| Open source | Yes (SDK + infra) | Partial; repo archived October 2026 | No |
+| Target user | Platform builders embedding code execution | Agent builders wanting fast cold start | Teams already on Modal |
 
-* **Execution model.** Each agent runs in its own **Docker container** in a cloud environment that bundles the container, the git repositories and startup commands; multi-repo environments allow cross-repo changes. Agents can also run locally via the CLI with automatic session tracking.
-* **Multi-harness.** Oz is marketed as a control plane that runs **Claude Code, OpenAI Codex and Warp's own agent side by side**, with cross-harness persistent memory.
-* **Deployment.** Cloud-hosted by default; **self-hosted for enterprise**; local via CLI. Using Oz with your own model depends on the pricing tier; see [Local Models § Sandbox platforms with a self-hosted model](./local-models.md#sandbox-platforms-with-a-self-hosted-model).
+Other products offer a comparable primitive:
 
-Compared with a primitive, Oz trades control and isolation strength for less build effort:
+* **[Vercel Sandbox](https://vercel.com/docs/sandbox)** — one Firecracker micro-VM per sandbox, priced on active CPU, hosted only. Outbound traffic is open by default; a firewall with domain and CIDR rules is available.
+* **[Cloudflare Sandboxes](https://developers.cloudflare.com/sandbox/)** — an SDK over Cloudflare Containers, hosted only. Each container instance runs in a micro-VM "with its own kernel and network" ([architecture](https://developers.cloudflare.com/containers/concepts/architecture/)). Cloudflare does not name the virtual machine monitor.
+* **[Fly.io Sprites](https://docs.fly.io/sprites/)** — persistent micro-VMs that cost no compute while idle, hosted only. A DNS-based egress allow-list is opt-in.
+* **[Blaxel](https://docs.blaxel.ai/llms.txt)** (part of Baseten since September 2026) and **[Koyeb](https://www.koyeb.com/docs/sandboxes)** (part of Mistral AI since February 2026) — hosted sandboxes; Blaxel adds an egress firewall and a secret-injecting proxy.
+* **[Northflank](https://northflank.com/product/sandboxes)** — an application platform with sandboxes that also runs in the customer's own cloud. On Northflank's cloud, micro-VMs (gVisor for GPU workloads) are used automatically. In the customer's cloud, the isolation runtime must be selected, and without it the workload runs in ordinary containers ([docs](https://northflank.com/docs/v1/application/sandboxes/sandboxes-in-your-own-cloud.md)).
+* **[microsandbox](https://github.com/superradcompany/microsandbox)** — an open-source (Apache-2.0) library that starts micro-VMs on a single Linux, macOS or Windows machine; still in beta.
+* **[AWS Bedrock AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)** — a broader platform for building agents of any kind. Its Runtime gives each session a dedicated micro-VM.
 
-| Dimension | **Warp Oz** | **E2B** | **Daytona** | **Modal Sandboxes** |
-|---|---|---|---|---|
-| Category | Orchestration platform | Sandbox primitive | Sandbox primitive | Serverless platform; Sandbox is one primitive |
-| Per-agent isolation | Docker container | Firecracker micro-VM | Container (Kata micro-VM opt-in) | gVisor |
-| Isolation strength | Weakest here | Strongest | Weak default / strong opt-in | Middle |
-| You build the orchestration? | No — provided | Yes | Yes | Yes |
-| Native multi-harness | Yes (+ cross-harness memory) | Harness-agnostic | Harness-agnostic | Harness-agnostic |
-| Self-hostable | Enterprise (K8s / Docker / direct exec) | Yes, single machine (E2B Embed); larger via E2B | Enterprise only, undocumented | No |
-| Bring your own model | Business tier (key); Enterprise (BYOLLM) | Model-agnostic | Model-agnostic | Model-agnostic (can also host the model on GPU) |
-| Open source | No | Yes (SDK + infra) | Partial; repo archived October 2026 | No |
-| Target user | Enterprise running an agent fleet | Platform builders embedding code execution | Agent builders wanting fast cold start | Teams already on Modal |
+Three products that appear in many older overviews are no longer a good choice. **Runloop** ended its support for existing customers on [13 November 2026](https://docs.runloop.ai/docs/transitions/overview). **Deno Deploy**, which includes Deno Sandbox, [shuts down](https://deno.com/blog/cloudflare) six months after 9 October 2026. The open-source **[Arrakis](https://github.com/abshkbh/arrakis)** has had no activity since June 2025.
 
-Oz's per-agent **Docker container is the weakest boundary of the four**, weaker than E2B's micro-VM or Modal's gVisor. Oz's value is the orchestration layer above the sandbox, not the sandbox itself. A security-conscious team can run Oz on a self-hosted cluster with a stronger runtime underneath.
+### Orchestration platforms
 
-### The wider field
+An **orchestration platform** provides the layer that a primitive leaves to the adopter. It starts coding agents from a chat, an issue, a schedule or an API call, gives each one an environment with the repositories, tracks the runs, and applies rules for access, secrets and cost. The team does not build its own sandboxing and tracking infrastructure. In return, it accepts the platform's decisions about isolation, egress and credentials.
 
-Beyond E2B, Daytona, Modal and Oz, the hosted-sandbox market includes **Vercel Sandbox** (a Firecracker-micro-VM primitive priced on active CPU, hosted-only), **Cloudflare Sandboxes** (an SDK over Cloudflare Containers driven from a Worker, GA April 2026, hosted-only), **Fly.io Sprites** (Firecracker VMs shaped specifically to isolate coding agents, scale-to-zero, hosted-only), **Runloop** and **Blaxel** (agent-tuned managed sandboxes), and **AWS Bedrock AgentCore**, **Koyeb** and **Deno Deploy** sandboxes. Two products stand out for genuine customer-infrastructure deployment: **[Northflank](https://northflank.com/)** offers self-serve bring-your-own-cloud down to bare-metal and on-premise, with per-workload choice of Kata, Firecracker or gVisor isolation, and **[Coder](https://coder.com/)** is a fully self-hosted (AGPL-3.0), Terraform-templated platform whose Coder Tasks feature runs each agent (Claude Code, Aider, Goose and others) in its own governed workspace on infrastructure the customer controls, including air-gapped. For a single machine or a lab, the open-source **microsandbox** (libkrun micro-VMs, boots in ~200 ms) and **Arrakis** (Cloud-Hypervisor micro-VMs with snapshot-based "backtracking") are self-hostable by design.
+Two questions separate the platforms. The first is **which agents they run**: some are neutral and run Claude Code, Codex and others side by side, while the platforms of the agent vendors run mainly their own agent. The second is **what "self-hosted" means**. In most cases, it covers only the execution of commands:
 
-Research Note: Cloudflare Sandboxes' isolation technology could not be corroborated — public sources split between a shared-kernel container and a Firecracker-like micro-VM, and Cloudflare has published no definitive statement. **hopx.ai** advertises Firecracker-grade sandboxes with a bring-your-own-cloud and on-premise option, which would make it unusual in the field, but the claim rests on the vendor's own site and one secondary round-up.
+```mermaid
+flowchart LR
+    subgraph A["Fully hosted"]
+      direction TB
+      A1["Vendor:<br/>control plane + model access"] --> A2["Vendor:<br/>sandbox"]
+    end
+    subgraph B["Self-hosted execution"]
+      direction TB
+      B1["Vendor:<br/>control plane"]
+      B2["Customer:<br/>worker + sandbox"] -->|"outbound connection,<br/>session content"| B1
+    end
+    subgraph C["Fully self-hosted"]
+      direction TB
+      C1["Customer:<br/>control plane"] --> C2["Customer:<br/>sandbox"]
+      C1 -.-> C3["Model API or<br/>local model"]
+    end
+    A ~~~ B ~~~ C
+```
+
+With self-hosted execution, the repository checkout stays in the customer's network, but session content such as prompts, file excerpts and command output normally still reaches the vendor. The customer also takes over the isolation and the egress control of the worker machines, because the vendor's own controls often do not apply there. Of the platforms below, only Coder, OpenHands and Tembo document a control plane on the customer's infrastructure.
+
+#### Warp Oz and Warp Factories
+
+**Warp** is a Rust, GPU-accelerated terminal that has repositioned itself as an "agentic development environment", with a blocks-based UI and an in-terminal coding agent. **Oz**, launched on 10 February 2026, is Warp's cloud platform for running, managing and governing many coding agents in parallel. In August 2026, Warp added [Warp Factories](https://docs.warp.dev/factories/), where a coordinating agent distributes work to configured worker agents. The workflow, including its human checkpoints, is defined in versioned YAML and Markdown files. Oz [remains available](https://docs.warp.dev/platform/transitioning-from-oz/) for standalone cloud-agent workflows; Warp directs new software factories to the new product.
+
+* **Execution and isolation.** An environment bundles the sandbox, the Git repositories and the startup commands. Runs start from schedules, Slack, Linear, Jira, GitHub, the API or the CLI. Warp's enterprise documentation states that hosted agents run in [isolated Docker containers](https://docs.warp.dev/enterprise/enterprise-features/architecture-and-deployment/), a weaker boundary than a micro-VM or gVisor.
+* **Harnesses and models.** Oz runs **Claude Code, OpenAI Codex, Pi and Warp's own agent** [side by side](https://docs.warp.dev/factories/harnesses/). Memory shared across harnesses is an Enterprise research preview. Using your own key or model depends on the plan; see [Local Models § Sandbox platforms with a self-hosted model](./local-models.md#sandbox-platforms-with-a-self-hosted-model).
+* **Deployment.** Cloud-hosted by default. On the Enterprise plan, an open-source worker runs the agents on the customer's Docker, Kubernetes or bare hosts. [The control plane stays with Warp](https://docs.warp.dev/factories/self-hosting/), and there is no offline mode. A stronger runtime can be used underneath the worker.
+* **Egress and credentials.** Egress is open until a [`networkPolicy`](https://docs.warp.dev/factories/factory-as-code/#networkpolicy) is declared. Some hosts always remain allowed, among them telemetry services and `storage.googleapis.com`. Because anyone can create a storage bucket there, it is a possible exfiltration path. The model key of Warp's own agent never enters the sandbox, but the keys for Claude Code, Codex and Pi [are delivered into it](https://docs.warp.dev/factories/security/).
+* **Licence and price.** The client is open source (AGPL-3.0) since April 2026; the server is proprietary. Factories start at $0 plus usage; third-party harnesses need the Scale plan (from $250 per month) or Enterprise ([pricing](https://www.warp.dev/pricing)).
+
+Research Note: the Docker statement comes from Warp's enterprise documentation. The newer Factories pages speak only of "isolated sandboxes", and [one page](https://docs.warp.dev/factories/preview-urls/) mentions a "Namespace sandbox", so part of the hosted fleet may use a different technology. That the server is proprietary is taken from a press report.
+
+#### Coder
+
+**[Coder](https://coder.com/)** is a self-hosted platform for development environments that are defined as Terraform templates. Its agent platform, **Coder Agents**, has been [generally available since 9 September 2026](https://coder.com/blog/coder-agents-ga). It replaces Coder Tasks, which [has been removed](https://coder.com/docs/coder-agents/tasks-to-chats-migration). Developers start agents in a chat interface, and scripts or CI jobs start them through an API. A built-in scheduler was not found in the documentation.
+
+* **Execution and isolation.** The agent loop runs in Coder's control plane, and the workspace only executes the tool calls. A workspace is whatever the template creates: a VM, a container or a Kubernetes pod. Isolation is therefore the template author's decision; the documentation describes [gVisor, Kata and VMs](https://coder.com/docs/templates/extending-templates/sandbox-agents) as options. Coder itself says that sandboxing is ["at an early stage"](https://coder.com/docs/coder-agents/platform-controls/agent-isolation).
+* **Harnesses and models.** Coder has its own agent. Claude Code, Codex and others can run as CLIs in a workspace or, experimentally, as [sub-agents](https://coder.com/docs/coder-agents/acp-subagents), whose permission requests are then approved automatically. Any OpenAI-compatible endpoint works, [including a self-hosted model](https://coder.com/docs/coder-agents/models).
+* **Deployment.** Self-hosted only: in a private cloud, on-premise or air-gapped. A separate feature, [Agent Relay](https://coder.com/docs/agent-relay), lets cloud-hosted Claude Code or Cursor sessions run their commands in Coder workspaces. In that mode, the agent vendor keeps the orchestration.
+* **Egress and credentials.** Model credentials exist [only in the control plane](https://coder.com/docs/coder-agents/architecture), so code in the workspace cannot steal them. Egress is controlled in the template, for example with a Kubernetes NetworkPolicy or a proxy. The older [Agent Firewall](https://coder.com/docs/ai-governance/agent-firewall) is being phased out. Agents act with the identity and permissions of the developer who started them.
+* **Licence and price.** The core is AGPL-3.0, and the enterprise features are commercial. Without the AI Premium licence, at most [five agents run at the same time](https://coder.com/docs/coder-agents/licensing-usage) in the whole deployment. The central gateway with audit and budgets belongs to the paid [AI Governance](https://coder.com/docs/ai-governance) features.
+
+#### OpenHands
+
+**[OpenHands](https://github.com/OpenHands/OpenHands)** is an open-source (MIT) agent platform. Its control centre, *Agent Canvas*, manages conversations and automations, and cron schedules and webhooks from GitHub, Slack or Linear start agents in [all editions](https://docs.openhands.dev/enterprise/enterprise-vs-oss.md). The commercial Enterprise edition adds single sign-on, roles, central audit logs and budgets.
+
+* **Execution and isolation.** The boundary depends on the configuration. A conversation can run as a process on the host without isolation, or in its own [hardened Docker container](https://docs.openhands.dev/openhands/usage/agent-canvas/backend-setup/docker-execution.md). If the server does not offer Docker, conversations run on the host. Enterprise uses [one Kubernetes pod per conversation](https://docs.openhands.dev/enterprise/architecture.md), optionally hardened with Sysbox. These are shared-kernel containers; micro-VM isolation needs an additional runtime.
+* **Harnesses and models.** Besides its own agent, OpenHands runs **[Claude Code, Codex, Gemini CLI, Pi and OpenCode](https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents.md)** through the Agent Client Protocol. Its own agent works with any model, including local ones.
+* **Deployment.** Self-hosted, including the control plane: Docker Compose on one VM for a trial, Helm on Kubernetes for production.
+* **Egress and credentials.** The Helm chart contains a NetworkPolicy that [must be switched on](https://docs.openhands.dev/enterprise/k8s-install/sandbox-network-access.md). An allow-list by host name needs your own proxy or firewall. Secrets are passed as [environment variables](https://docs.openhands.dev/sdk/guides/secrets.md), so a subverted agent can read them.
+* **Price.** The open-source edition is free; self-hosted Teams costs $500 per month including 10 users ([pricing](https://www.openhands.dev/pricing)).
+
+Research Note: OpenHands states that "nothing leaves your environment" with Enterprise, but no installation guide for air-gapped operation was found.
+
+#### Grok Build cloud agents (formerly Cursor)
+
+**Cursor** was [renamed Grok Build](https://cursor.com/) at the end of November 2026, after SpaceX had bought its vendor Anysphere. Its cloud agents run independently of the IDE. They start from the web, desktop and mobile apps, Slack, Teams, GitHub, Linear, Jira or the API, and [Automations](https://docs.grok.com/build/agents-window/cloud-agent/automations.md) add schedules and events.
+
+* **Execution and isolation.** Every agent has its own [Firecracker-based micro-VM](https://docs.grok.com/build/agents-window/cloud-agent/security.md), in an AWS account separate from the rest of the production system. The environment comes from a setup run, a snapshot or a Dockerfile and can contain several repositories.
+* **Harnesses and models.** Only the product's own agent, with a selection of models from several vendors.
+* **Deployment.** Hosted, or with [self-hosted machines](https://docs.grok.com/build/agents-window/cloud-agent/self-hosted.md) that execute the tool calls in the customer's network. The agent loop and the model access stay with the vendor, which receives file contents, terminal output and diffs.
+* **Egress and credentials.** Internet access is open by default and [can be restricted](https://docs.grok.com/build/agents-window/cloud-agent/security-network.md) to an allow-list, which Enterprise administrators can lock. These settings do not apply to self-hosted machines. *HTTP secrets* leave only a placeholder in the VM, and the egress proxy inserts the real value. The documentation states openly that agents run commands without approval and that prompt injection can lead to exfiltration.
+* **Price.** Cloud agents start with the $30 per month plan ([pricing](https://grok.com/pricing)); audit logs can be streamed to a SIEM on Enterprise. Closed source.
+
+Research Note: the acquisition and the date of the rename are known from press reports. The product's website confirms only the new name. Whether your own API keys work for cloud agents could not be confirmed.
+
+#### GitHub Copilot cloud agent
+
+The **Copilot cloud agent**, introduced as the Copilot coding agent in [May 2025](https://github.blog/changelog/2025-05-19-github-copilot-coding-agent-in-public-preview/), works directly where the code is hosted. An issue or a pull-request comment starts a session, and the result is a pull request. Sessions can also start from the IDE, the CLI, the API, Slack, Teams, Jira or Linear, and on a schedule.
+
+* **Execution and isolation.** By default, each session runs in a [GitHub-hosted cloud sandbox](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/about-cloud-sandboxes), described as "an isolated Linux environment" without naming the technology. GitHub Actions runners are the alternative.
+* **Harnesses and models.** Copilot's own agent, plus **Anthropic Claude and OpenAI Codex** as [third-party agents](https://docs.github.com/en/copilot/concepts/agent-capabilities/about-agents/about-third-party-coding-agents), both in public preview.
+* **Deployment.** Hosted. Execution can move to the customer's network with self-hosted Actions runners. The agent is not available on GitHub Enterprise Server.
+* **Egress and credentials.** This is one of the few platforms with an [egress firewall](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/customize-the-agent-firewall) that is on by default. It does not cover setup steps and most MCP servers, and GitHub warns that "sophisticated attacks may bypass the firewall".
+* **Governance and price.** [Audit events](https://docs.github.com/en/copilot/reference/agentic-audit-log-events) mark actions that were performed by an agent and carry a session ID, which helps with the attribution described in [Audit Logs](#audit-logs). Paid plans start at $10 per month ([plans](https://docs.github.com/en/copilot/get-started/plans)). Closed source.
+
+#### Claude Code cloud sessions
+
+Anthropic has offered **Claude Code cloud sessions** since [October 2025](https://claude.com/blog/claude-code-on-the-web). Developers start them from the web, mobile and desktop apps or the CLI. [Scheduled tasks](https://code.claude.com/docs/en/routines), a research preview, add schedules, API calls and GitHub events.
+
+* **Execution and isolation.** Each session gets a [fresh VM](https://code.claude.com/docs/en/cloud-environments.md) with about 4 vCPUs and 16 GB RAM. The hypervisor is not named.
+* **Harnesses and models.** Only Claude Code with Claude models.
+* **Deployment.** Hosted, or with [self-hosted environments](https://code.claude.com/docs/en/self-hosted-environments.md) (public beta for Team and Enterprise). Claude Code then runs on the customer's machines. Model requests can go through Amazon Bedrock or Google Cloud, but the control plane stays with Anthropic and receives the session content. Isolation and egress control become the customer's task.
+* **Egress and credentials.** The default access level allows only package registries, GitHub and cloud SDKs. The GitHub token stays outside the VM: a proxy exchanges a restricted credential for the real one. *Network secrets* are also inserted by a proxy after the request has left the VM, but they do not exist in self-hosted environments. Ordinary environment variables can be read by everyone who uses the environment.
+* **Limits and price.** Not available to organisations with [zero data retention](https://code.claude.com/docs/en/claude-code-on-the-web). Included from the $20 per month Pro plan ([pricing](https://claude.com/pricing)). Closed source.
+
+[Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) (beta) is a separate product: an API on which teams build their own agent platform, not a finished one.
+
+#### OpenAI Codex Cloud
+
+**Codex Cloud** started in [May 2025](https://openai.com/index/introducing-codex/) as a cloud agent that works on many tasks in parallel. The current version starts tasks from the web, desktop and mobile apps, Slack and Teams. An older version, *Codex Cloud (Legacy)*, still provides code review and the GitHub and Linear integrations, and OpenAI [plans to deprecate it](https://learn.chatgpt.com/docs/environments/cloud-environments.md).
+
+* **Execution and isolation.** [One VM per task](https://learn.chatgpt.com/docs/environments/cloud-environments.md) with 4 vCPUs and 16 GiB RAM on the paid plans examined (Pro, Business, Enterprise). Environments contain prepared repositories and tools. The hypervisor is not named.
+* **Harnesses and models.** Only Codex with OpenAI models.
+* **Deployment.** Hosted only. For agents in the customer's own AWS or Google Cloud account, OpenAI has **[Ona](https://ona.com/docs/ona/runners/overview)** (formerly Gitpod), whose acquisition it [announced in June 2026](https://openai.com/index/openai-to-acquire-ona/). Ona runs one VM per environment and now focuses on Codex.
+* **Egress and credentials.** Internet access is either restricted to a package-manager preset plus your own domains, or unrestricted. For *network secrets*, programs see a placeholder, and a proxy inserts the real value for the allowed HTTPS hosts.
+* **Governance and price.** Enterprise administrators set policies for the [whole workspace](https://learn.chatgpt.com/docs/enterprise/agent-security.md) and export audit data through a [Compliance API](https://learn.chatgpt.com/docs/enterprise/compliance-api.md). Included in ChatGPT plans. The Codex CLI is open source; the cloud service is not.
+
+#### Devin
+
+**Devin** from Cognition was [presented in March 2024](https://cognition.com/blog/introducing-devin) as an autonomous software engineer and is the oldest product in this list. Sessions start from the web, Slack, Teams, GitHub, Linear, Jira or the API, and from [schedules and events](https://docs.devin.ai/product-guides/automations). A session can start child sessions.
+
+* **Execution and isolation.** The agent loop always runs in Cognition's cloud, and the commands run on a separate machine. Each session has its [own isolated machine](https://docs.devin.ai/enterprise/deployment/overview); the technology is not named.
+* **Harnesses and models.** Only Devin's own agent. An option for your own model was not found in the documentation.
+* **Deployment.** Hosted, or as a dedicated private cloud that Cognition operates. With [Devin Outposts](https://docs.devin.ai/cloud/outposts/overview), the commands run on the customer's machines, which need only outbound HTTPS. Cognition makes the customer responsible for isolating these machines.
+* **Egress and credentials.** [Security Profiles](https://docs.devin.ai/product-guides/security-profiles) restrict the reachable hosts, the MCP servers and the Git permissions. An enterprise can make a minimum profile mandatory. The host list does not apply to MCP servers, which are permitted separately. [Secrets](https://docs.devin.ai/product-guides/secrets) are hidden in the output but available to the session.
+* **Price.** Free entry plan, Pro for $20 and Teams for $80 per month ([pricing](https://devin.ai/pricing)). Single sign-on, roles and budgets are available for organisations. Closed source.
+
+#### Factory
+
+**Factory** calls its agents *Droids*; they have been generally available since [May 2025](https://factory.com/news/factory-is-ga). Droids start from Slack, Teams, Linear, Jira, the API and the CLI, and from automations with schedules, events or webhooks.
+
+* **Execution and isolation.** Droids run on persistent hosted machines, in fresh sandboxes created from a snapshot, or on the user's own machine. The isolation technology of the hosted variants is not documented.
+* **Harnesses and models.** Only Factory's own agent, with models from several vendors. [Your own keys](https://docs.factory.com/model-independence/byok) work in the CLI and the desktop app, not in the hosted web app.
+* **Deployment.** Hosted. [Factory Private](https://docs.factory.com/enterprise/network-and-deployment) places the sandboxes in the customer's private cloud, but it is a private preview, and the control plane stays with Factory by default. [Air-gapped operation](https://docs.factory.com/enterprise/airgapped-deployment) is possible only for the CLI, without the orchestration functions.
+* **Egress and credentials.** Droid has its own [operating-system sandbox](https://docs.factory.com/autonomy-and-safety/sandbox), which restricts commands with bubblewrap or Seatbelt and allows network access only to listed domains. It must be enabled in the settings, and an organisation can enable it for everyone. Secrets become [environment variables](https://docs.factory.com/environments/prerequisites) at runtime, so the agent can read them.
+* **Price.** Pro costs $20 per month ([pricing](https://factory.com/pricing)); audit logs and single sign-on start with the Business plan. Closed source.
+
+#### Tembo
+
+**[Tembo](https://docs.tembo.io/llms.txt)** is the closest functional counterpart to Warp Oz: a neutral control plane that runs agents from different vendors in parallel. [Automations](https://docs.tembo.io/features/automations.md) react to schedules and to events from GitHub, Linear, Slack, Jira or Sentry.
+
+* **Execution and isolation.** Each session runs in a [dedicated Linux VM](https://docs.tembo.io/features/sandbox/overview.md). The hypervisor is not named.
+* **Harnesses and models.** **Claude Code, Codex, Cursor, Amp** and others, with [your own keys](https://docs.tembo.io/features/models.md) for the common model providers or with existing subscriptions.
+* **Deployment.** Hosted or, with an Enterprise licence, [self-hosted including the control plane](https://docs.tembo.io/features/self-hosted/kubernetes/overview.md) on Amazon EKS or Google GKE. The sessions then run in VMs on separate hosts, which need nested virtualization.
+* **Egress and credentials.** Secrets are passed to every session as [environment variables](https://docs.tembo.io/features/sandbox/environment-variables.md). A domain allow-list for the hosted service was not found.
+* **Price.** From $60 per month ([pricing](https://www.tembo.io/pricing)). Closed source.
+
+Research Note: how widely Tembo is used could not be corroborated; the customer numbers in secondary sources contradict each other. The claim of "full air-gap support" appears only on the [product page](https://www.tembo.io/self-hosted), without a technical guide.
+
+#### Other platforms
+
+Four further products are new or in transition. [Amp Orbs](https://ampcode.com/docs/orbs) runs Amp's own agent on hosted machines and offers [self-hosted execution](https://ampcode.com/docs/orbs/self-hosted) even on the free plan. Cosmos, formerly from Augment Code, [was bought by Harness](https://www.harness.io/press-and-news/harness-acquires-augment-code) in October 2026; its self-hosted variant runs tools [directly on the host](https://docs.augmentcode.com/cosmos/environments/daemons.md). [Antigravity Remote Agents](https://antigravity.google/docs/remote-agents/) is Google's successor to **Jules**, which [shuts down](https://jules.google/docs/changelog/) on 31 December 2026. [Kiro Web](https://kiro.dev/docs/web/) is the browser version of AWS's Kiro agent, with one sandbox per task.
+
+#### Comparison
+
+| Platform | Isolation per agent | Agents it runs | On customer infrastructure | Egress allow-list | Secrets kept outside the sandbox | Open source |
+|---|---|---|---|---|---|---|
+| **Warp Oz** | Docker container (see note above) | Warp, Claude Code, Codex, Pi | Execution only | Optional; some hosts always allowed | Only the model key of Warp's agent | Client only |
+| **Coder** | Set by the template, container to VM | Own; others as CLI or sub-agent | Everything, also air-gapped | Set up in the template | Model keys | Core |
+| **OpenHands** | None, container or pod | Own, Claude Code, Codex, Gemini CLI, Pi, OpenCode | Everything | Optional; host names need your own proxy | No | Yes; Enterprise parts commercial |
+| **Grok Build** | Firecracker micro-VM | Own | Execution only | Optional; not on self-hosted machines | Yes (HTTP secrets) | No |
+| **GitHub Copilot** | Isolated Linux environment | Own; Claude and Codex (preview) | Execution only (Actions runners) | **On by default**, with gaps | Not documented | No |
+| **Claude Code cloud** | VM | Claude Code | Execution only (beta) | **On by default** | Yes (GitHub token, network secrets) | No |
+| **Codex Cloud** | VM | Codex | No | Available | Yes (network secrets) | CLI only |
+| **Devin** | Own machine | Own | Execution only | Optional (Security Profiles) | No | No |
+| **Factory** | Not documented | Own | Execution only (private preview) | Optional (Droid's own sandbox) | No | No |
+| **Tembo** | VM | Claude Code, Codex, Cursor, Amp and others | Everything | Not found | No | No |
+
+For the threat model of this chapter, the last columns matter more than the isolation column. A VM per session protects the vendor's host and the other customers, but it does not stop a subverted agent from sending out a secret that it can read. The following rules help with the choice:
+
+* **Code must not leave your network:** Coder or OpenHands, combined with a [local model](./local-models.md#sandbox-platforms-with-a-self-hosted-model). Self-hosted execution alone is not enough, because the session content still reaches the vendor.
+* **Several agent products side by side:** Warp Oz, OpenHands or Tembo.
+* **One agent product, little operating effort:** the cloud service of its vendor. Restrict egress before the first unattended run, and store credentials as proxy-inserted secrets where the platform offers them.
+
+Research Note: all statements on isolation, egress and secrets in this section come from the vendors' own documentation (December 2026). No independent verification was found. "Not documented" and "not found" refer to the pages that were read. The selection of platforms is this book's own judgement, and the products change quickly, so check the linked pages before you decide.
 
 ### Model gateway or injecting egress proxy?
 

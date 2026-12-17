@@ -423,6 +423,9 @@ the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invoca
 #### Oracle (test oracle)
 the mechanism that decides whether a test's observed result is correct: a hard-coded expected value, a stated invariant (property-based testing), an implicit "must not crash" (fuzzing), a machine-checkable contract, or a reference implementation (differential testing). In agentic coding a strong oracle is one the agent cannot make pass by editing it to match the code (contrast the *test oracle problem* entry below). See [Quality § The oracle problem](./quality.md#the-oracle-problem).
 
+#### Orchestration platform
+a platform that starts, schedules, tracks and governs many coding agents in parallel and provides their environments, so that a team does not build this layer itself on top of a [sandbox primitive](#sandbox-primitive). Examples are Warp Oz, Coder, OpenHands and the cloud services of the agent vendors. See [Security § Orchestration platforms](./security.md#orchestration-platforms).
+
 #### Outer harness
 the architectural layer of guardrails and context an engineering team builds on top of an inner harness (guides like `CLAUDE.md`, quality gates, infrastructure ops) to make it follow the organization's standards; highly customizable. See [Agentic Coding Harnesses § Inner harness vs. outer harness](./agentic-coding-harnesses.md#inner-harness-vs-outer-harness).
 
@@ -516,6 +519,9 @@ the small gating network in a Mixture-of-Experts layer that, per token, selects 
 #### RPI (Research, Plan, Implement)
 Dex Horthy's (HumanLayer) three-phase agent workflow for brownfield codebases, and one instantiation of [frequent intentional compaction](#frequent-intentional-compaction). Each phase runs as its own session and emits a durable markdown artifact that seeds the next: **Research** documents how the code works today (files, data flow, `file:line` refs) and describes only — no proposals; **Plan** turns that into exact steps plus per-phase automated and manual verification, with no open questions left; **Implement** works through the plan phase by phase, checking items off in the plan file, with a human review gate after research and after the plan. Phase boundaries are deliberate context resets aimed at keeping window utilization in the 40–60% range. The name is Horthy's later retronym; the written "research, plan, implement" workflow predates it. For greenfield work Horthy points to spec-first workflows instead ([spec-driven development](#spec-driven-development-sdd)). Revised into [QRSPI](#qrspi) in early 2026. Same thesis as the [Leverage-Point Model](#leverage-point-model), one altitude down; layered on top of the bare [Ralph loop](#ralph-loop). See [SW Factories § Research, Plan, Implement](./sw-factories.md#research-plan-implement-rpi).
 
+#### Sandbox primitive
+an SDK plus an isolated runtime with a create, execute and snapshot API (E2B, Daytona, Modal), on which the adopter builds the orchestration. See [Security § Sandbox primitives](./security.md#sandbox-primitives-e2b-daytona-modal).
+
 #### Sandbox runtime (srt)
 Anthropic's Apache-2.0 OS-level sandbox (bubblewrap on Linux, Seatbelt on macOS, Windows in alpha) that runs Claude Code's Bash tool, published as a standalone CLI and library. It can wrap any process, including MCP servers, with default-deny network through a host proxy, write access limited to allow-listed paths, and masked or withheld credentials. Status: beta research preview. See [Security § Sandbox tools: Eclipse Enclave and comparable tools](./security.md#sandbox-tools-eclipse-enclave-and-comparable-tools).
 
@@ -539,6 +545,9 @@ the mechanism by which a model computes, for each token, how strongly it relates
 
 #### Self-healing tests
 end-to-end tests that, on failure, have an agent replay the failing steps, inspect the current UI for equivalent elements, and propose locator or timing patches, re-running until green (e.g. Playwright's Healer agent). Reduces flaky-locator maintenance, but an over-eager healer can "heal" a test into passing against a genuine regression, so its edits belong under human review. See [Quality § Integration and end-to-end testing with a browser in the loop](./quality.md#integration-and-end-to-end-testing-with-a-browser-in-the-loop).
+
+#### Self-hosted execution
+a deployment model of [orchestration platforms](#orchestration-platform) in which the agents' commands run on the customer's machines while the control plane stays with the vendor. Session content such as prompts and command output normally still reaches the vendor, and the customer is responsible for isolation and egress control. See [Security § Orchestration platforms](./security.md#orchestration-platforms).
 
 #### Session key (EIP-7702 / ERC-7715)
 a scoped, self-expiring, spend-capped signing credential an agent uses instead of a master treasury key — an application-layer pattern built on Ethereum's EIP-7702 (which itself grants only *persistent* smart-account delegation) combined with ERC-7715's permission-request standard, which supplies the actual time-boxing, spending caps, and contract/function allowlisting. Bounds the blast radius of a compromised agent key without exposing the treasury's master key. See [Public DLT leveraged SW Factories § Relevant protocols and standards](./special-use-cases/dlt-sw-factories.md#eip-7702-and-erc-7715-session-keys).
@@ -664,7 +673,7 @@ llama.cpp's vendor-neutral GPU compute backend, running on any GPU with a confor
 a set of sandboxes or sandbox resources prepared in advance, so that a new sandbox is handed out or restored instead of started from zero. Start-up figures measured with a warm pool are not comparable with cold-start figures. See [Self-Hosted Sandboxes with Proxmox § Proxmox or a dedicated micro-VM fleet?](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#proxmox-or-a-dedicated-micro-vm-fleet).
 
 #### Warp Oz
-Warp's cloud agent-orchestration platform (launched February 2026): runs many coding agents in parallel, each in its own container, across multiple harnesses (Claude Code, Codex, Warp Agent), cloud-hosted or self-hosted for enterprise. See [Security § Warp and Oz](./security.md#warp-and-oz).
+Warp's cloud [orchestration platform](#orchestration-platform) (launched February 2026): runs many coding agents in parallel across several harnesses (Claude Code, Codex, Pi, Warp's own agent). Execution can be self-hosted on the Enterprise plan; the control plane stays with Warp. Complemented since August 2026 by Warp Factories, which defines whole agent workflows as code. See [Security § Warp Oz and Warp Factories](./security.md#warp-oz-and-warp-factories).
 
 #### Workload identity federation
 exchanging a platform-native identity token (a GitHub Actions OIDC token, a Kubernetes service-account token, a cloud instance identity document) for a cloud credential with no long-lived secret stored anywhere; standard practice for CI and directly applicable to agents running in those environments. See [Security § Agent Identity](./security.md#agent-identity).
