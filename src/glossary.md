@@ -6,6 +6,12 @@ the semantic tree of a UI (element roles, names, states — ARIA on the web) tha
 #### Accumulative linear caching
 how agentic harnesses extend their prompt cache: since conversation history is append-only, the server simply grows the existing KV cache with each new turn instead of recomputing it. See [Basics § Prompt caching](./basics.md#prompt-caching---efficient-cloud-model-integration).
 
+#### Agent Client Protocol (ACP)
+an open JSON-RPC protocol between a client (an editor, an IDE or an orchestration platform) and a coding agent, so that one client can drive many agents without an integration per agent; local agents run as subprocesses over stdio, remote transport is still in progress. Governed jointly by Zed and JetBrains, not by the Agentic AI Foundation; its registry lists 45 agents (December 2026). See [Agentic Coding Harnesses § Agent Client Protocol (ACP)](./agentic-coding-harnesses.md#agent-client-protocol-acp).
+
+#### Agentic AI Foundation (AAIF)
+a Linux Foundation body founded on 9 December 2025 that hosts open agent standards and tools, among them MCP, AGENTS.md, A2A, Agent Skills, Open Responses, agentgateway, Agent Router, goose, OpenEnv and OpenSandbox. See [Vendor-Neutral Toolchains § The Agentic AI Foundation](./vendor-neutral-toolchains.md#the-agentic-ai-foundation).
+
 #### Agentic Business Workflows
 the general, single-project pattern for a software factory's human stakeholders — owners who want a financial/throughput view, contractors who need a task queue of exactly what's paused waiting on them, and the customer who wants a roadmap — tied together by a financial ledger separating compute from contractor cost and durable human-in-the-loop gates. See [SW Factories § Agentic Business Workflows](./sw-factories.md#agentic-business-workflows).
 
@@ -18,11 +24,20 @@ a security-operations center where named AI agents (detection building, triage, 
 #### Agentic Software Factory
 an organizational architecture in which AI agents autonomously execute the actual SDLC work (planning, coding, testing, reviewing) rather than a pipeline merely automating steps humans still perform by hand; per Addy Osmani, "not a bigger agent; it is an org chart made of loops." See [SW Factories § Agentic SW Factories](./sw-factories.md#agentic-sw-factories).
 
+#### Agent Plugins
+an open packaging format (`plugin.json` with skills, MCP servers and hooks) steered by Amazon, Cursor, Microsoft, OpenAI and Vercel; Claude Code uses its own, separate plugin format. See [Vendor-Neutral Toolchains § What each standard makes replaceable](./vendor-neutral-toolchains.md#what-each-standard-makes-replaceable).
+
+#### AGENTS.md
+a plain Markdown file in a repository with instructions for coding agents, read by most harnesses and stewarded by the Agentic AI Foundation; Claude Code reads it when no `CLAUDE.md` exists. See [Vendor-Neutral Toolchains § What each standard makes replaceable](./vendor-neutral-toolchains.md#what-each-standard-makes-replaceable).
+
 #### Agent sandbox
 an isolated boundary (in-process syscall restriction, a container, or a Firecracker-style micro-VM) that an autonomous agent's shell, network and file-write actions run inside, so a bad tool call or a prompt-injected instruction cannot reach the host. See [Security § The isolation spectrum](./security.md#the-isolation-spectrum).
 
 #### Agent scaffold
 the harness (system prompt, tool set, control loop, step budget) wrapped around a model to run a benchmark like SWE-bench, which only grades the resulting patch. The same model scores very differently across scaffolds (mini-SWE-agent, OpenHands, Claude Code), so a benchmark number is a property of *(model × scaffold × settings)*, not the model alone. See [Local Models § Benchmarks](./local-models.md#benchmarks).
+
+#### Agent Skills (`SKILL.md`)
+an open format for packaged procedural knowledge: a folder with a `SKILL.md` file whose frontmatter names and describes the skill, loaded by the agent only when needed; an Agentic AI Foundation project since October 2026. Vendor-specific frontmatter extensions are not portable. See [Vendor-Neutral Toolchains § What each standard makes replaceable](./vendor-neutral-toolchains.md#what-each-standard-makes-replaceable).
 
 #### Aider polyglot
 a benchmark of the 225 hardest Exercism exercises across six languages that scores both whether the model solves the problem (after one retry) and whether it emits a diff the harness can apply — i.e. it tests editing existing code, not just writing it. See [Local Models § Benchmarks](./local-models.md#benchmarks).
@@ -105,6 +120,9 @@ deliberately managing what occupies an LLM's context window at each turn — wha
 #### Context window explosion
 the failure mode where dumping a large, self-describing schema (a full GraphQL schema or an OpenAPI spec with 50+ endpoints) directly into an LLM's context exhausts the context window and inflates token cost; mitigated by exposing only curated operations or a filtered/searchable subset of endpoints. See [Agentic Coding Harnesses § GraphQL](./agentic-coding-harnesses.md#graphql).
 
+#### Control plane (agentic coding)
+the management layer that decides which agents, models, tools and sandboxes are used, starts and tracks agent sessions, and enforces policies, as opposed to the execution layer where commands run. Whether it runs on the customer's infrastructure determines where session content goes. See [Vendor-Neutral Toolchains § Three kinds of control plane](./vendor-neutral-toolchains.md#three-kinds-of-control-plane).
+
 #### Copy-on-write (memory sharing)
 requests sharing an identical prompt prefix (e.g. the same system prompt) point at the same physical KV cache blocks until one of them diverges, only then cloning the block. See [Basics § PagedAttention (vLLM)](./basics.md#pagedattention-vllm).
 
@@ -180,6 +198,9 @@ OWASP LLM06: giving an agent more permissions, autonomy, or tools than its task 
 #### Expert offloading
 running a Mixture-of-Experts model larger than VRAM by keeping attention, the KV cache, the router and the shared experts on the GPU while pushing the routed-expert FFN weights to CPU RAM (e.g. llama.cpp's `--n-cpu-moe`, KTransformers); effective because routed experts fire rarely but are the bulk of the parameters. See [Local Models § Mixture of Experts Modells](./local-models.md#mixture-of-experts-modells).
 
+#### Fail-closed routing
+a routing rule that rejects a request when the permitted target is unavailable, instead of falling back to another target; required for data-classification routing, because a fail-open fallback can send confidential requests to a cloud model. See [Vendor-Neutral Toolchains § Routing per project must fail closed](./vendor-neutral-toolchains.md#routing-per-project-must-fail-closed).
+
 #### Feature flag (progressive delivery)
 a runtime switch that decouples deploy from release, so agent-generated code can be merged continuously while exposure is ramped 1% → 5% → 25% → 100% with automatic rollback on regression; bounds the blast radius of an under-reviewed change to the rollout percentage. See [Quality § Feature flags and progressive delivery as a throughput safety net](./quality.md#feature-flags-and-progressive-delivery-as-a-throughput-safety-net).
 
@@ -254,6 +275,9 @@ getting a model to violate its own safety training. Distinct from [prompt inject
 
 #### Januscape / Zapscape
 two 2026 guest-to-host escape vulnerabilities in KVM/x86's shadow MMU (CVE-2026-53359, disclosed July 2026, and CVE-2026-64561), exploitable by root in a guest VM that has nested virtualization exposed; the reason that enabling nesting for agent VMs widens the hypervisor host's attack surface. See [Self-Hosted Sandboxes with Proxmox § Security cost: Januscape and Zapscape](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#security-cost-januscape-and-zapscape).
+
+#### JetBrains Air Governance
+JetBrains' hosted console (formerly JetBrains Central, generally available since October 2026) for approving agents, model providers and MCP servers and setting credit limits across vendors, per group of users. See [Vendor-Neutral Toolchains § Governance consoles and gateways](./vendor-neutral-toolchains.md#governance-consoles-and-gateways).
 
 #### Just-in-time (JIT) context sourcing
 keeping only lightweight references (file paths, symbol structures) in context and reading or greping specific files/lines only when a step actually needs them, instead of loading an entire codebase up front. See [Basics § multi-turn loops and Loop engineering](./basics.md#multi-turn-loops-and-loop-engineering).
@@ -408,6 +432,9 @@ a request credential that names both the agent (a stable non-human identity) and
 #### Open WebUI
 a self-hosted, ChatGPT-style web frontend that ships no models of its own and connects to Ollama or any OpenAI-compatible backend; a chat and admin surface, not a coding agent. Licensed BSD-3-Clause plus a branding-protection clause (removable only for deployments of ≤50 users). See [Local Models § Open-WebUI](./local-models.md#open-webui).
 
+#### Open Responses
+an open specification, based on the OpenAI Responses API, for a model API that several providers implement, with acceptance tests; an Agentic AI Foundation project. Anthropic and Google are not listed as implementers. See [Vendor-Neutral Toolchains § What each standard makes replaceable](./vendor-neutral-toolchains.md#what-each-standard-makes-replaceable).
+
 #### OpenRouter
 a cloud aggregation API exposing 500+ models behind one OpenAI-compatible (and Anthropic-compatible) endpoint with automatic provider routing and failover; no markup on inference, a percentage fee on credit purchases, and per-request privacy controls including `zdr: true`. See [Local Models § Open Router](./local-models.md#open-router).
 
@@ -418,13 +445,13 @@ an Apache-2.0 sandbox platform for AI agents (Agentic AI Foundation project, fro
 NVIDIA's local or remote sandbox for agents, with policies for filesystem, process, network, credential and inference access. One of the isolation methods documented by the Pi coding agent. See [Security § How current agents sandbox by default](./security.md#how-current-agents-sandbox-by-default).
 
 #### OpenTelemetry GenAI semantic conventions
-the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invocations, model generations, tool calls, and guardrail checks, with prompt and response **content capture as a separate opt-in mechanism** (structured log events correlated to the span) so it can be filtered or dropped at the collector without changing application code. See [Security § Audit Logs](./security.md#audit-logs).
+the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invocations, model generations, tool calls, and guardrail checks, with prompt and response **content capture as a separate opt-in mechanism** (structured log events correlated to the span) so it can be filtered or dropped at the collector without changing application code. Still at Development status (first release v0.1.0, November 2026). See [Security § Audit Logs](./security.md#audit-logs).
 
 #### Oracle (test oracle)
 the mechanism that decides whether a test's observed result is correct: a hard-coded expected value, a stated invariant (property-based testing), an implicit "must not crash" (fuzzing), a machine-checkable contract, or a reference implementation (differential testing). In agentic coding a strong oracle is one the agent cannot make pass by editing it to match the code (contrast the *test oracle problem* entry below). See [Quality § The oracle problem](./quality.md#the-oracle-problem).
 
 #### Orchestration platform
-a platform that starts, schedules, tracks and governs many coding agents in parallel and provides their environments, so that a team does not build this layer itself on top of a [sandbox primitive](#sandbox-primitive). Examples are Warp Oz, Coder, OpenHands and the cloud services of the agent vendors. See [Security § Orchestration platforms](./security.md#orchestration-platforms).
+a platform that starts, schedules, tracks and governs many coding agents in parallel and provides their environments, so that a team does not build this layer itself on top of a [sandbox primitive](#sandbox-primitive). Examples are Warp Oz, Coder, OpenHands and the cloud services of the agent vendors. See [Security § Orchestration platforms](./security.md#orchestration-platforms) and [Vendor-Neutral Toolchains](./vendor-neutral-toolchains.md).
 
 #### Outer harness
 the architectural layer of guardrails and context an engineering team builds on top of an inner harness (guides like `CLAUDE.md`, quality gates, infrastructure ops) to make it follow the organization's standards; highly customizable. See [Agentic Coding Harnesses § Inner harness vs. outer harness](./agentic-coding-harnesses.md#inner-harness-vs-outer-harness).

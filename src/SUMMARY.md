@@ -13,6 +13,7 @@
 * [Quality](./quality.md)
 * [Security](./security.md)
 * [Cost Control](./cost-control.md)
+* [Vendor-Neutral Toolchains](./vendor-neutral-toolchains.md)
 // [Spec Driven Development (SDD)](./spec-driven-development.md)
 * [Special Use Cases](./special-use-cases/README.md)
   * [AI driven codebase rewrites](./special-use-cases/ai-driven-codebase-rewrites.md)

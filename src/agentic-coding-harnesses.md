@@ -1,6 +1,6 @@
 # Agentic Coding Harnesses
 
-This chapter looks at the tools that wrap an LLM into a working coding agent. It starts with what separates agentic coding from single-shot AI completion, surveys the landscape of both terminal-first dev agents and server-side agent orchestrators, then breaks a [harness](./basics.md#harnesses) down into its actual building blocks — including how responsibility splits between the AI vendor's inner harness and the team's outer harness — before looking at how specific harnesses (OpenCode, Claude Code, Hermes) implement those blocks differently, including whether they talk to a model over its native CLI or through MCP.
+This chapter looks at the tools that wrap an LLM into a working coding agent. It starts with what separates agentic coding from single-shot AI completion, surveys the landscape of both terminal-first dev agents and server-side agent orchestrators, then breaks a [harness](./basics.md#harnesses) down into its actual building blocks — including how responsibility splits between the AI vendor's inner harness and the team's outer harness — before looking at how specific harnesses (OpenCode, Claude Code, Hermes) implement those blocks differently, including whether they talk to a model over its native CLI or through MCP, and how the Agent Client Protocol (ACP) lets editors and orchestration platforms drive different harnesses through one interface.
 
 ## Standard Coding vs. Agentic Coding
 
@@ -179,7 +179,7 @@ flowchart LR
 * **Cross-file refactoring** – renaming a symbol across a repository uses the LSP's structural Abstract Syntax Tree, so every reference gets updated reliably instead of accidentally touching unrelated text.
 * **Real-time diagnostics** – the agent receives exact compiler/linter errors straight from the server, letting it self-correct syntax before attempting a build or test run.
 
-An agent typically reaches an LSP server through tools wrapped via [MCP](#mcp-vs-cli) — common LSP calls it relies on are `textDocument/definition`, `textDocument/references`, `textDocument/rename`, and `textDocument/publishDiagnostics`. A related but distinct protocol worth knowing about is **ACP** (Agent Client Protocol): where LSP connects editors/agents to language backends, ACP connects code editors to the AI agents themselves.
+An agent typically reaches an LSP server through tools wrapped via [MCP](#mcp-vs-cli) — common LSP calls it relies on are `textDocument/definition`, `textDocument/references`, `textDocument/rename`, and `textDocument/publishDiagnostics`. A related but distinct protocol worth knowing about is **ACP** (Agent Client Protocol): where LSP connects editors/agents to language backends, ACP connects code editors and orchestration platforms to the AI agents themselves (see [Agent Client Protocol (ACP)](#agent-client-protocol-acp)).
 
 ### Tool Registry & Dispatcher
 
@@ -459,6 +459,25 @@ and the output pipes natively into ordinary shell scripts, e.g. `mcpli call-tool
 |---|---|
 | A pre-existing legacy CLI tool already exists | Bridge it into MCP with a sidecar proxy (Strategy A) to get agent support fast, without touching the core code |
 | Building a new service from scratch | Build the MCP server first as the interface layer, then generate the human-facing CLI from it (Strategy B) |
+
+## Agent Client Protocol (ACP)
+
+The **[Agent Client Protocol (ACP)](https://agentclientprotocol.com/)** standardises the connection between a *client* — an editor, an IDE or an orchestration platform — and a coding agent. MCP connects an agent to its tools; ACP connects a user interface to the agent itself. It plays the role for agents that [LSP](#language-server-protocol-lsp) plays for language servers: a client that speaks ACP can drive any agent that speaks ACP, without an integration per agent.
+
+```mermaid
+flowchart LR
+    C["Client<br/>Zed, JetBrains IDEs, Neovim,<br/>OpenHands, Coder,<br/>JetBrains Air"] -->|"ACP<br/>JSON-RPC over stdio"| A["Agent<br/>Claude Code, Codex, Gemini CLI,<br/>OpenCode, Junie, …"]
+    A -->|"MCP"| T["Tools and data"]
+    A --> M["Model API"]
+```
+
+* **Transport.** A local agent runs as a subprocess of the client and exchanges JSON-RPC messages over stdio. Remote agents over HTTP or WebSocket are planned, but "full remote-agent support is still a work in progress" ([agentclientprotocol.com](https://agentclientprotocol.com/)).
+* **Adapters.** Agents that do not speak ACP natively are connected through adapters. For example, OpenHands starts Claude Code with `npx -y @agentclientprotocol/claude-agent-acp` and Codex with `npx -y @zed-industries/codex-acp`; Gemini CLI has an `--acp` flag ([OpenHands ACP agents](https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents.md)).
+* **Registry.** Zed and JetBrains launched an [ACP registry](https://zed.dev/blog/acp-registry) on 28 January 2026. On 19 December 2026, the [registry file](https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json) listed 45 distinct agents, among them Claude Agent, Codex, GitHub Copilot, Gemini CLI, Grok Build, Cursor, Devin, Junie, Kiro CLI, GitLab Duo, goose, OpenCode and Mistral Vibe. Several adapters are maintained together with the agent vendors, for example the Claude adapter by Anthropic, Zed and JetBrains.
+* **Clients.** Besides Zed and the JetBrains IDEs, [clients](https://agentclientprotocol.com/get-started/clients.md) include Emacs, Neovim, Qt Creator and VS Code extensions. Orchestration platforms such as OpenHands, Coder and JetBrains Air use ACP to run other vendors' agents (see [Vendor-Neutral Toolchains](./vendor-neutral-toolchains.md)).
+* **Governance.** ACP is governed jointly by Zed and JetBrains under an [interim model](https://agentclientprotocol.com/community/governance.md), with the stated aim of moving it to an independent foundation. Unlike MCP and AGENTS.md, it is not a project of the Linux Foundation's Agentic AI Foundation.
+
+ACP makes the harness replaceable under one interface, but not everything around it: each agent keeps its own login, configuration, permission model and way of loading MCP servers. An orchestrator that runs an agent through ACP therefore does not automatically apply its own model and MCP policies to that agent.
 
 ## Context Window Quality Factors
 
