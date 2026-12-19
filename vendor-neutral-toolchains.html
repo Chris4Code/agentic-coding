@@ -1,0 +1,503 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Vendor-Neutral Toolchains - Agentic Coding Background Knowledge</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="AI rewrite of study notes on deep diving into agentic coding">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="additional-e52f40c1.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-123ee218.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-6cdb917e.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Agentic Coding Background Knowledge</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="vendor-neutral-toolchains"><a class="header" href="#vendor-neutral-toolchains">Vendor-Neutral Toolchains</a></h1>
+<p>This book describes many tools for agentic coding: harnesses, model gateways, sandboxes, orchestration platforms and quality tools. Some are open source and some are commercial services; some run on premises and some only in a vendor’s cloud. A team that uses several of them soon asks whether one management tool can combine them, so that each project can choose its own tools according to its requirements (privacy, data residency, compliance) without being locked in to one vendor.</p>
+<p>The short answer, as of December 2026, is <strong>no</strong>. No single product spans most of the software development lifecycle (SDLC), lets each project choose its harness, model, tools and sandbox freely, and runs its own control plane on the customer’s infrastructure. The market offers three kinds of partial control plane instead. Each covers one part of the problem. The rest of the gap can be closed with open standards and a layered architecture in which each layer can be replaced.</p>
+<p>This chapter describes:</p>
+<ul>
+<li><a href="#one-contract-per-tool">why the question arises</a> and what a solution would have to do,</li>
+<li><a href="#three-kinds-of-control-plane">the three kinds of control plane</a> that exist today,</li>
+<li><a href="#the-seams-open-standards">the open standards</a> that make individual layers replaceable,</li>
+<li><a href="#per-project-policy">how per-project requirements can be expressed and enforced</a>,</li>
+<li><a href="#a-reference-architecture">a reference architecture</a> built from these parts, with <a href="#example-gitlab-self-managed-as-the-control-plane">GitLab Self-Managed</a> as a worked example, and</li>
+<li><a href="#remaining-lock-in">the lock-in that remains</a> even with that architecture.</li>
+</ul>
+<p>Research Note: this chapter reflects one research pass from 19 December 2026. Nearly all product statements come from the vendors’ own documentation and announcements; no product was installed or tested. Products in this area are renamed, acquired or discontinued within months, so check the linked pages before you decide.</p>
+<h2 id="one-contract-per-tool"><a class="header" href="#one-contract-per-tool">One contract per tool</a></h2>
+<p>JetBrains described the problem from its own experience: <a href="https://blog.jetbrains.com/blog/2026/10/22/air-governance-manage-ai-agents-access-and-spend-throughout-your-organization/">“each tool comes with its own contract, dashboard, and admin settings”</a>, and its first usage report across all AI vendors “took four days to compile by hand”. The same fragmentation affects every other aspect of the toolchain: each harness has its own instruction files, its own policy format, its own plugin format and its own way of logging.</p>
+<p>A management tool that solves this must meet three requirements at the same time:</p>
+<ol>
+<li><strong>SDLC breadth.</strong> It covers most phases: requirements and specification, coding, review, testing, CI/CD, deployment and operation.</li>
+<li><strong>Open choice per project.</strong> Each project can select the harness (Claude Code, Codex, Gemini CLI, OpenCode, …), the model provider including self-hosted models, the MCP tools and the sandbox.</li>
+<li><strong>A control plane on your own infrastructure.</strong> For confidential or air-gapped projects, the platform that schedules agents and stores their sessions must run in the customer’s network. As <a href="./security.html#orchestration-platforms">Security § Orchestration platforms</a> shows, “self-hosted” often covers only the execution of commands, while prompts, file excerpts and command output still reach the vendor.</li>
+</ol>
+<h2 id="three-kinds-of-control-plane"><a class="header" href="#three-kinds-of-control-plane">Three kinds of control plane</a></h2>
+<p>The products that call themselves a control plane for coding agents fall into three groups. Each group meets at most two of the three requirements.</p>
+<pre class="mermaid">flowchart LR
+    subgraph S["SDLC suites"]
+      direction TB
+      S1["&lt;b&gt;Examples&lt;/b&gt;&lt;br/&gt;GitLab, GitHub,&lt;br/&gt;Atlassian Jira, Harness"]
+      S2["&lt;b&gt;Strength&lt;/b&gt;&lt;br/&gt;covers most of the SDLC"]
+      S3["&lt;b&gt;Limit&lt;/b&gt;&lt;br/&gt;short partner list;&lt;br/&gt;partner agents use&lt;br/&gt;their vendors' clouds"]
+      S1 ~~~ S2 ~~~ S3
+    end
+    subgraph N["Neutral orchestrators"]
+      direction TB
+      N1["&lt;b&gt;Examples&lt;/b&gt;&lt;br/&gt;OpenHands, Coder, Tembo,&lt;br/&gt;LiteLLM Agent&lt;br/&gt;Control Plane"]
+      N2["&lt;b&gt;Strength&lt;/b&gt;&lt;br/&gt;many harnesses,&lt;br/&gt;any model,&lt;br/&gt;mostly self-hostable"]
+      N3["&lt;b&gt;Limit&lt;/b&gt;&lt;br/&gt;coding loop only"]
+      N1 ~~~ N2 ~~~ N3
+    end
+    subgraph G["Consoles and gateways"]
+      direction TB
+      G1["&lt;b&gt;Examples&lt;/b&gt;&lt;br/&gt;JetBrains Air Governance,&lt;br/&gt;model and MCP gateways"]
+      G2["&lt;b&gt;Strength&lt;/b&gt;&lt;br/&gt;cross-vendor policies&lt;br/&gt;and budgets"]
+      G3["&lt;b&gt;Limit&lt;/b&gt;&lt;br/&gt;per group or team, not per&lt;br/&gt;project; no execution"]
+      G1 ~~~ G2 ~~~ G3
+    end
+    S ~~~ N ~~~ G
+</pre>
+
+<h3 id="sdlc-suites-with-agent-marketplaces"><a class="header" href="#sdlc-suites-with-agent-marketplaces">SDLC suites with agent marketplaces</a></h3>
+<p>The large DevOps platforms own the repository, the issue tracker or the pipeline, and therefore cover most of the lifecycle. They have opened up to agents from other vendors, but only to a short list of partners.</p>
+<ul>
+<li><strong>GitLab Duo Agent Platform</strong> (<a href="https://about.gitlab.com/press/releases/2026-01-15-gitlab-announces-duo-agent-platform-general-availability/">generally available since 15 January 2026</a>) comes closest to the requirements. <a href="https://docs.gitlab.com/user/duo_agent_platform/agents/external/">External agents</a> such as Claude Code and Codex run as CI/CD jobs, are started by mentions in issues and merge requests or by events such as “merge request created”, and are enabled <strong>per project</strong>; custom external agents are defined in YAML. GitLab’s own agents can use self-hosted models, even without any connection to GitLab’s cloud, and an AI Governance dashboard also collects the sessions of Claude Code, OpenCode, Cursor and Codex running on developers’ computers. Whether data stays in the customer’s network depends on the kind of agent; see <a href="#example-gitlab-self-managed-as-the-control-plane">Example: GitLab Self-Managed as the control plane</a>.</li>
+<li><strong>GitHub</strong> advertised Agent HQ as <a href="https://github.blog/news-insights/product-news/welcome-home-agents/">“Any agent, any way you work”</a>. In the current documentation, this means two <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/about-agents/about-third-party-coding-agents">third-party agents</a>, Claude and Codex, in public preview on GitHub.com. The agent policies do not apply to local agents in VS Code.</li>
+<li><strong>Atlassian</strong> calls Jira Automation <a href="https://www.atlassian.com/blog/development/scale-agent-impact-with-jira-automation">“an open control plane for AI coding agents”</a>. Jira can <a href="https://www.atlassian.com/software/jira/agents">assign work</a> to Claude, Grok Build (formerly Cursor), GitHub Copilot, Devin, its own Rovo Dev agent and others, and logs each invocation in its audit trail. The openness is at the issue-tracker level: each agent still runs in its own vendor’s cloud.</li>
+<li><strong>Harness</strong> bought the Cosmos agent platform from Augment Code in <a href="https://www.harness.io/press-and-news/harness-acquires-augment-code">October 2026</a> and connects it with its delivery, security-testing and cost agents. This covers the delivery half of the lifecycle. A self-managed Cosmos was not found.</li>
+</ul>
+<h3 id="neutral-agent-orchestrators"><a class="header" href="#neutral-agent-orchestrators">Neutral agent orchestrators</a></h3>
+<p>The neutral orchestrators are described in detail, including their isolation and handling of secrets, in <a href="./security.html#orchestration-platforms">Security § Orchestration platforms</a>. In this context, what matters is how they let a project choose its parts:</p>
+<ul>
+<li><strong><a href="https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents.md">OpenHands</a></strong> (MIT) runs its own agent and, through the <a href="./agentic-coding-harnesses.html#agent-client-protocol-acp">Agent Client Protocol</a>, Claude Code, Codex and Gemini CLI, plus Pi and OpenCode on local backends. The agent choice is stored per backend; repository-specific setup, skills and hooks live in a <a href="https://docs.openhands.dev/openhands/usage/customization/repository.md"><code>.openhands/</code> directory</a> in the repository. The whole platform can be self-hosted.</li>
+<li><strong><a href="https://coder.com/docs/coder-agents/platform-controls">Coder</a></strong> (AGPL core) defines each workspace type as a Terraform template, which also sets isolation and egress. Models and MCP servers are configured per organisation and enforced on the server: “A setting that a user can change is a preference, not a policy.” Coder runs air-gapped. Other vendors’ harnesses run as experimental <a href="https://coder.com/docs/coder-agents/acp-subagents">ACP sub-agents</a>, which use their own credentials and do not inherit the organisation’s MCP servers, so Coder’s policies do not bind them.</li>
+<li><strong><a href="https://docs.tembo.io/features/projects.md">Tembo</a></strong> (closed source) is “harness and model agnostic”. A <em>project</em> combines repositories, a setup script, environment variables and default instructions, and administrators can require that no session runs without one. The control plane can be self-hosted with an Enterprise licence.</li>
+<li>The <strong><a href="https://github.com/LiteLLM-Labs/litellm-agent-control-plane">LiteLLM Agent Control Plane</a></strong> (MIT, early stage) is a new open-source entrant from the LiteLLM team. It calls OpenCode, Hermes, Claude Managed Agents, the Cursor Agents API and Deep Agents through one API, with sessions, schedules and memory, and runs with Docker Compose.</li>
+</ul>
+<p>These products cover the coding loop well: an issue, a webhook or a schedule starts an agent, and the result is a pull request. They do not cover deployment or operation, and they reach the rest of the lifecycle only through triggers and MCP tools.</p>
+<h3 id="governance-consoles-and-gateways"><a class="header" href="#governance-consoles-and-gateways">Governance consoles and gateways</a></h3>
+<p>The third group manages access and spending across vendors without running the agents.</p>
+<ul>
+<li><strong>JetBrains Air Governance</strong> (formerly JetBrains Central, <a href="https://blog.jetbrains.com/blog/2026/10/22/air-governance-manage-ai-agents-access-and-spend-throughout-your-organization/">generally available since 22 October 2026</a>) matches the question most literally. Administrators define which agents are approved (Claude Agent, Codex, Gemini CLI, Junie and other ACP agents), manage model providers with central bring-your-own-key (JetBrains AI, OpenAI, Anthropic, Amazon Bedrock, Google Vertex AI), configure company-wide MCP servers, and set credit limits. Policies combine providers, models, agents and limits “for different groups of users”: per group, not per project. No on-premises version was found, and the scope is the development surfaces (IDE, CLI, web, mobile), not CI/CD or operation.</li>
+<li><strong>Model and MCP gateways</strong> such as <a href="./local-models.html#litellm--langfuse">LiteLLM</a>, agentgateway, Agent Router (formerly Envoy AI Gateway), Kong and TrueFoundry route requests and enforce allow-lists per team. Anthropic’s <a href="https://code.claude.com/docs/en/claude-apps-gateway">Claude apps gateway</a>, which ships inside the <code>claude</code> binary, maps identity-provider groups to model allow-lists, managed settings and upstream providers, but only for Claude. The security aspects of gateways are covered in <a href="./security.html#model-gateway-or-injecting-egress-proxy">Security § Model gateway or injecting egress proxy?</a>.</li>
+</ul>
+<h3 id="comparison"><a class="header" href="#comparison">Comparison</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Product</th><th>SDLC phases</th><th>Other vendors’ agents</th><th>Self-hosted models</th><th>Control plane on customer infrastructure</th><th>Licence</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>GitLab Duo Agent Platform</strong></td><td>plan, code, review, CI, security</td><td>Claude Code, Codex, Amazon Q, Gemini, custom YAML agents</td><td>own agents only</td><td>yes; offline possible for own agents</td><td>open core, Duo paid</td></tr>
+<tr><td><strong>GitHub Agent HQ</strong></td><td>issue → PR, review, security scan</td><td>Claude, Codex (preview)</td><td>no, for partner agents</td><td>no</td><td>closed</td></tr>
+<tr><td><strong>Atlassian Jira + Rovo Dev</strong></td><td>issue → cloud agent → PR</td><td>Claude, Grok Build, Copilot, Devin and others</td><td>not documented</td><td>not documented</td><td>closed</td></tr>
+<tr><td><strong>Harness + Cosmos</strong></td><td>code, CI/CD, security, cost</td><td>“other AI coding tools” alongside</td><td>not verified</td><td>Cosmos: not found</td><td>closed</td></tr>
+<tr><td><strong>JetBrains Air Governance</strong></td><td>development surfaces</td><td>Claude Agent, Codex, Gemini CLI, Junie, ACP agents</td><td>BYOK to cloud providers</td><td>not found</td><td>closed</td></tr>
+<tr><td><strong>OpenHands</strong></td><td>code, review, automations</td><td>Claude Code, Codex, Gemini CLI, Pi, OpenCode</td><td>yes</td><td>yes</td><td>MIT; Enterprise commercial</td></tr>
+<tr><td><strong>Coder</strong></td><td>code; chats started via API or CI</td><td>as CLIs or ACP sub-agents (experimental)</td><td>yes (OpenAI-compatible)</td><td>yes, also air-gapped</td><td>AGPL core</td></tr>
+<tr><td><strong>Tembo</strong></td><td>code, review, automations</td><td>Claude Code, Codex, Cursor, Amp, OpenCode, Pi and others</td><td>via BYOK to cloud providers</td><td>yes (Enterprise)</td><td>closed</td></tr>
+<tr><td><strong>LiteLLM Agent Control Plane</strong></td><td>agent runs and schedules</td><td>OpenCode, Hermes, Claude Managed Agents, Cursor Agents API, Deep Agents</td><td>via the LiteLLM gateway</td><td>yes</td><td>MIT</td></tr>
+</tbody>
+</table>
+</div>
+<p>Research Note: the Harness statement that other coding tools can be used alongside its agents comes from a single secondary source. Microsoft Foundry, Amazon Bedrock AgentCore and Google’s Gemini Enterprise Agent Platform were also examined; they are control planes for building enterprise agents on one hyperscaler, not for running coding harnesses per project, and are therefore not in the table. IBM watsonx Orchestrate and Red Hat’s offerings were not researched.</p>
+<h2 id="the-seams-open-standards"><a class="header" href="#the-seams-open-standards">The seams: open standards</a></h2>
+<p>A layered toolchain stays replaceable only where two layers meet through an open interface, a <em>seam</em>. Where the interface is vendor-specific, replacing either side means rewriting the integration.</p>
+<h3 id="the-agentic-ai-foundation"><a class="header" href="#the-agentic-ai-foundation">The Agentic AI Foundation</a></h3>
+<p>Most of these standards now have a common home. The Linux Foundation <a href="https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation">formed the <strong>Agentic AI Foundation (AAIF)</strong></a> on 9 December 2025 with three founding projects: MCP (from Anthropic), goose (from Block) and AGENTS.md (from OpenAI). As of <a href="https://aaif.io/news/agentic-ai-foundation-announces-four-new-projects">22 October 2026</a>, it hosts ten projects: A2A, Agent Router, agentgateway, AGENTS.md, goose, MCP, Agent Skills, Open Responses, OpenEnv and OpenSandbox.</p>
+<p>The <strong>Agent Client Protocol (ACP)</strong>, the standard that matters most for replacing a harness, is <strong>not</strong> an AAIF project. It is governed jointly by Zed and JetBrains under an <a href="https://agentclientprotocol.com/community/governance.md">interim model</a>, with the stated aim of moving to an independent foundation. See <a href="./agentic-coding-harnesses.html#agent-client-protocol-acp">Agentic Coding Harnesses § Agent Client Protocol (ACP)</a>.</p>
+<h3 id="what-each-standard-makes-replaceable"><a class="header" href="#what-each-standard-makes-replaceable">What each standard makes replaceable</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Standard</th><th>Seam</th><th>Steward</th><th>Status (December 2026)</th><th>What becomes replaceable</th><th>What stays vendor-specific</th></tr>
+</thead>
+<tbody>
+<tr><td><strong><a href="./agentic-coding-harnesses.html#what-is-mcp">MCP</a></strong></td><td>agent ↔ tools and data</td><td>AAIF</td><td>revision <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog.md">2026-07-28</a>; supported by all major harnesses</td><td>tool integrations</td><td>allow-lists and credentials per client or gateway</td></tr>
+<tr><td><strong>ACP</strong></td><td>client or orchestrator ↔ agent</td><td>Zed + JetBrains</td><td>protocol v1; <a href="https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json">registry</a> with 45 agents; remote transport “a work in progress”</td><td>the harness under one user interface or orchestrator</td><td>the harness’s configuration, login and permissions</td></tr>
+<tr><td><strong><a href="https://aaif.io/blog/a2a-joins-aaif">A2A</a></strong></td><td>agent ↔ agent</td><td>AAIF</td><td>v1.0 (March 2026)</td><td>delegation between agent frameworks</td><td>not used for selecting coding harnesses</td></tr>
+<tr><td><strong><a href="https://agents.md/">AGENTS.md</a></strong></td><td>instructions in the repository</td><td>AAIF</td><td>plain Markdown; “over 60k open-source projects”</td><td>one instruction file for most harnesses</td><td>precedence rules and rules directories</td></tr>
+<tr><td><strong><a href="https://agentskills.io/">Agent Skills</a></strong> (<code>SKILL.md</code>)</td><td>packaged procedures</td><td>AAIF</td><td>specification with six frontmatter fields</td><td>skill content</td><td>install paths and vendor extensions</td></tr>
+<tr><td><strong><a href="https://agent-plugins.org/">Agent Plugins</a></strong> (<code>plugin.json</code>)</td><td>bundle of skills, MCP servers and hooks</td><td>Amazon, Cursor, Microsoft, OpenAI, Vercel</td><td>1.0 (August 2026)</td><td>plugin packaging for its supporters</td><td>Claude Code has its own plugin format</td></tr>
+<tr><td><strong><a href="https://www.openresponses.org/">Open Responses</a></strong></td><td>client ↔ model API</td><td>AAIF</td><td>specification with acceptance tests</td><td>model provider, for its implementers</td><td>Anthropic and Google are not listed as implementers</td></tr>
+<tr><td><strong>OpenAI-compatible Chat Completions</strong></td><td>client ↔ model API</td><td>none (de facto)</td><td>de facto</td><td>model endpoint</td><td>differences in tool calling and reasoning fields</td></tr>
+<tr><td><strong><a href="https://github.com/open-telemetry/semantic-conventions-genai">OpenTelemetry GenAI semantic conventions</a></strong></td><td>telemetry of model, agent and tool calls</td><td>OpenTelemetry (CNCF)</td><td>Development; v0.1.0 (21 November 2026)</td><td>observability backend</td><td>attribute names can still change</td></tr>
+<tr><td><strong><a href="https://containers.dev/">Dev Container spec</a></strong>, OCI images</td><td>workspace definition</td><td>containers.dev; OCI</td><td>stable</td><td>environment definition</td><td>isolation, egress and secrets</td></tr>
+</tbody>
+</table>
+</div>
+<p>Three details in this table limit what the standards achieve today:</p>
+<ul>
+<li><strong>Instructions have converged, plugins have not.</strong> AGENTS.md is read by nearly all harnesses, and Claude Code <a href="https://code.claude.com/docs/en/memory">reads it natively since v2.1.277</a> when no <code>CLAUDE.md</code> exists; if both exist, it reads only <code>CLAUDE.md</code> by default. Skills share one format, although <a href="https://code.claude.com/docs/en/skills">Claude Code’s own extensions</a> work only in Claude Code. For plugins, Agent Plugins and Claude Code’s <a href="https://code.claude.com/docs/en/plugins-reference"><code>.claude-plugin/plugin.json</code></a> are two separate formats.</li>
+<li><strong>There is no single model API.</strong> Claude Code speaks the Anthropic Messages API, Codex the OpenAI Responses API, and many local servers the OpenAI Chat Completions API. A neutral model layer therefore still needs a translating gateway.</li>
+<li><strong>Replacing cloud agents is not standardised yet.</strong> ACP connects local agent processes. Because its remote transport is unfinished, orchestration of cloud agents across vendors still goes through vendor APIs (Claude Managed Agents, Cursor Agents API, assignment in GitHub or Jira).</li>
+</ul>
+<p>Research Note: the number of platforms that support Agent Skills differs widely between sources (“16+” in a third-party guide, “&gt;70” in <a href="https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation">Anthropic’s announcement</a>); only the vendor figure is primary.</p>
+<h2 id="per-project-policy"><a class="header" href="#per-project-policy">Per-project policy</a></h2>
+<p>Choosing tools per project only helps if the choice is enforced. A project’s requirements — for example “confidential, EU only, no cloud model, only these MCP servers” — must become configuration that the platform cannot silently ignore.</p>
+<h3 id="where-per-project-settings-live-today"><a class="header" href="#where-per-project-settings-live-today">Where per-project settings live today</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Layer</th><th>Mechanism</th><th>Granularity</th></tr>
+</thead>
+<tbody>
+<tr><td>Environment, isolation, egress</td><td>Coder Terraform template, <code>devcontainer.json</code>, OCI image</td><td>per template or repository</td></tr>
+<tr><td>Environment and instructions</td><td>Tembo project; <code>.openhands/</code> directory; AGENTS.md</td><td>per project or repository</td></tr>
+<tr><td>External agents</td><td>GitLab custom agent YAML, enabled per project</td><td>per project</td></tr>
+<tr><td>Approved agents</td><td>JetBrains Air Governance; GitHub agent policies</td><td>per group or organisation</td></tr>
+<tr><td>Allowed models and providers</td><td>Coder organisation settings; Claude apps gateway per identity-provider group; LiteLLM tags per team</td><td>per organisation, group or team</td></tr>
+<tr><td>Allowed MCP servers</td><td>Codex <code>requirements.toml</code>; Claude Code <code>managed-settings.json</code>; organisation-level MCP in Coder and Air Governance</td><td>per machine or organisation</td></tr>
+<tr><td>Single tool calls</td><td>Cedar policies in <a href="https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/">Amazon Bedrock AgentCore</a> (default-deny); Microsoft’s <a href="https://developer.microsoft.com/blog/securing-mcp-a-control-plane-for-agent-tool-execution/">Agent Governance Toolkit</a> (YAML, Rego or Cedar, preview)</td><td>per gateway or tool</td></tr>
+</tbody>
+</table>
+</div>
+<p>The table shows the main gap: <strong>there is no shared policy schema across harnesses</strong>. <a href="https://developers.openai.com/codex/enterprise/managed-configuration">Codex managed configuration</a> and <a href="https://code.claude.com/docs/en/settings">Claude Code managed settings</a> express similar concepts — allowed models, allowed MCP servers, sandbox and approval modes — in different files and formats. A neutral orchestrator would have to translate one project policy into each harness’s format, or enforce it outside the harness, at the gateway and in the sandbox. A research proposal, <a href="https://arxiv.org/abs/2612.03493">Agent Control as Code</a> (December 2026), describes one declaration compiled into several enforcement points such as Cedar rules, but no product implements this for coding harnesses yet.</p>
+<p>Two further gaps affect enforcement:</p>
+<ul>
+<li><strong>Agents that bypass the orchestrator.</strong> Coder’s ACP sub-agents use their own credentials and do not inherit Coder’s MCP servers. In OpenHands, a harness that is signed in to a personal subscription uses that login instead of an API key in the environment, so a corporate gateway configured through the API key is bypassed.</li>
+<li><strong>Fail-open defaults.</strong> See the next section.</li>
+</ul>
+<h3 id="routing-per-project-must-fail-closed"><a class="header" href="#routing-per-project-must-fail-closed">Routing per project must fail closed</a></h3>
+<p><a href="./hybrid-setups.html#data-classification-routing">Data-classification routing</a> sends confidential requests to a local model and others to the cloud. In LiteLLM, this is done with <a href="https://docs.litellm.ai/docs/proxy/tag_routing">tags</a> on deployments and requests; binding tags to teams is an Enterprise feature. The option <code>allow_fail_open</code> lets a request fall through to the default deployments when the tagged ones are unavailable, so “the ban is treated as advisory rather than failing the request”. For a confidential project, that default pool may be a cloud model.</p>
+<pre class="mermaid">flowchart LR
+    R["Request from&lt;br/&gt;confidential project"] --&gt; G{"Gateway"}
+    G --&gt;|"tag: confidential"| L["Local model"]
+    L -.-&gt;|"unavailable"| D{"Fail-open&lt;br/&gt;configured?"}
+    D --&gt;|"yes"| C["Default pool:&lt;br/&gt;cloud model ✗"]
+    D --&gt;|"no"| E["Error ✓"]
+</pre>
+
+<p>A per-project routing rule is only a policy if it fails closed: the project’s key must not reach any cloud deployment, <code>allow_fail_open</code> must not be set, and fallbacks must point only to other local deployments. The same consideration applies to harness policies. According to the Codex documentation, Codex continues without the managed requirements layer if no valid cached policy exists and the policy fetch fails.</p>
+<p>Research Note: the fail-open behaviour of Codex was seen only in a search snippet of the Codex documentation, and the precedence order of managed policy sources differs between versions of that documentation.</p>
+<h3 id="compliance-requirements"><a class="header" href="#compliance-requirements">Compliance requirements</a></h3>
+<p>Regulation pushes towards auditable, per-project records rather than towards specific tools:</p>
+<ul>
+<li><strong>EU AI Act.</strong> The Digital Omnibus on AI moved the obligations for high-risk systems to <a href="https://www.gibsondunn.com/eu-ai-act-omnibus-agreement"><strong>2 December 2027</strong> for Annex III systems and <strong>2 August 2028</strong> for Annex I systems</a>; the obligations for general-purpose AI models apply unchanged since 2 August 2025, and the AI literacy duty in Article 4 was softened to supporting AI literacy. For coding agents that build ordinary software, AI literacy is the immediately relevant duty; teams that build high-risk systems need the logging described in <a href="./security.html#audit-logs">Security § Audit Logs</a>. Platforms with exportable audit logs and OpenTelemetry telemetry make this easier.</li>
+<li><strong>NIST</strong> launched an <a href="https://www.nist.gov/caisi/ai-agent-standards-initiative">AI Agent Standards Initiative</a> on 17 February 2026, covering agent standards, interoperable protocols, and agent identity and authorization. Deliverables were not found yet.</li>
+<li><strong>Air gap.</strong> Of the platforms examined, only Coder (air-gapped) and GitLab Self-Managed with an offline licence (GitLab’s own agents only) document fully offline operation. Tembo and OpenHands claim it without an installation guide.</li>
+</ul>
+<p>Research Note: the Digital Omnibus dates are taken from law-firm publications that agree with each other; the text in the Official Journal of the EU was not checked.</p>
+<h2 id="a-reference-architecture"><a class="header" href="#a-reference-architecture">A reference architecture</a></h2>
+<p>Because no product meets all three requirements, the closest option is a composite. The following architecture is this book’s own synthesis; no source documents it as a whole.</p>
+<pre class="mermaid">flowchart TB
+    P["Per-project policy&lt;br/&gt;classification, residency,&lt;br/&gt;allowed agents, models, MCP servers"]
+    SDLC["SDLC triggers&lt;br/&gt;GitLab, GitHub, Jira, CI jobs"] --&gt; O
+    P --&gt; O["Self-hosted orchestrator&lt;br/&gt;OpenHands or Coder"]
+    O --&gt;|"ACP"| H["Harness&lt;br/&gt;Claude Code, Codex, Gemini CLI,&lt;br/&gt;OpenCode, Pi, …"]
+    H --&gt; SB["Sandbox per session&lt;br/&gt;OCI image, devcontainer.json,&lt;br/&gt;egress allow-list,&lt;br/&gt;proxy-inserted secrets"]
+    SB --&gt; GW["Gateway&lt;br/&gt;models + MCP,&lt;br/&gt;fail-closed per project"]
+    GW --&gt;|"confidential"| LM["Self-hosted models"]
+    GW --&gt;|"normal"| CM["Cloud models,&lt;br/&gt;EU regions where required"]
+    GW --&gt; MCP["Approved MCP servers"]
+    R["Repository&lt;br/&gt;AGENTS.md, SKILL.md, MCP lists"] -.-&gt; H
+    O -.-&gt;|"OTLP"| T["Telemetry and audit log"]
+    GW -.-&gt;|"OTLP"| T
+</pre>
+
+<p>With this architecture, the following parts can be replaced per project:</p>
+<ul>
+<li>the <strong>model</strong>, behind the gateway, through OpenAI-compatible or Open Responses endpoints;</li>
+<li>the <strong>tools</strong>, through MCP;</li>
+<li>the <strong>instructions and skills</strong>, through AGENTS.md and <code>SKILL.md</code>;</li>
+<li>the <strong>environment</strong>, through OCI images and <code>devcontainer.json</code>;</li>
+<li>the <strong>harness</strong>, through ACP.</li>
+</ul>
+<p>The enforcement points are the gateway and the sandbox with its egress control, both operated by the team itself. The orchestrator is a convenience that can be replaced, as long as everything project-specific is kept in open formats in the repository. A change of orchestrator or harness then costs reconfiguration, not a rewrite.</p>
+<p>For air-gapped or strictly confidential projects, the evidence supports only Coder or GitLab Self-Managed with an offline licence and GitLab’s own agents, in both cases combined with <a href="./local-models.html">local models</a>. OpenHands is a likely candidate, but without an air-gap guide. On GitLab, an open-source harness such as OpenCode could possibly run air-gapped as a <a href="#example-gitlab-self-managed-as-the-control-plane">custom external agent</a>, but this is not documented.</p>
+<p>Research Note: concentrating orchestration, model credentials and MCP credentials in one deployment enlarges the damage of a compromise. LiteLLM in particular had four vulnerabilities in CISA’s Known Exploited Vulnerabilities catalogue and two supply-chain compromises in 2026 (see <a href="./security.html#the-gateway-as-a-target">Security § The gateway as a target</a>).</p>
+<h3 id="example-gitlab-self-managed-as-the-control-plane"><a class="header" href="#example-gitlab-self-managed-as-the-control-plane">Example: GitLab Self-Managed as the control plane</a></h3>
+<p>Many teams already run GitLab on their own servers for repositories, issues and CI/CD. The obvious question is how far the same installation can serve as the control plane for coding agents. GitLab is the only product in this chapter that covers most of the SDLC and also documents fully offline operation, so it is a useful test of the reference architecture against a real product.</p>
+<p>Whether data stays in the customer’s network does not depend on GitLab itself but on the kind of agent. All three kinds run as CI/CD jobs on the customer’s runners and are started from issues, merge requests or events; they differ in which model they call:</p>
+<pre class="mermaid">flowchart LR
+    subgraph ON["Customer network"]
+      direction LR
+      GL["GitLab Self-Managed&lt;br/&gt;issue, merge request&lt;br/&gt;or event"]
+      A1["&lt;b&gt;Path 1&lt;/b&gt;&lt;br/&gt;GitLab's own agents"]
+      A2["&lt;b&gt;Path 2&lt;/b&gt;&lt;br/&gt;custom external agent,&lt;br/&gt;e.g. OpenCode"]
+      A3["&lt;b&gt;Path 3&lt;/b&gt;&lt;br/&gt;Claude Code or Codex&lt;br/&gt;as external agent"]
+      AG["Self-hosted&lt;br/&gt;AI Gateway"]
+      LM["Self-hosted model,&lt;br/&gt;e.g. vLLM"]
+    end
+    subgraph OFF["Internet"]
+      CP["Proxy on&lt;br/&gt;cloud.gitlab.com"]
+      VC["Anthropic or&lt;br/&gt;OpenAI"]
+    end
+    GL --&gt; A1
+    GL --&gt;|"feature flag"| A2
+    GL --&gt; A3
+    A1 --&gt;|"documented,&lt;br/&gt;offline possible"| AG --&gt; LM
+    A2 -.-&gt;|"possible,&lt;br/&gt;not documented"| LM
+    A3 --&gt;|"session content&lt;br/&gt;leaves the network"| CP --&gt; VC
+</pre>
+
+<ul>
+<li><strong>Path 1: GitLab’s own agents.</strong> They use <a href="https://docs.gitlab.com/administration/gitlab_duo_self_hosted/">self-hosted models</a> through a self-hosted AI Gateway. With an offline licence, GitLab documents <a href="https://docs.gitlab.com/administration/gitlab_duo_self_hosted/offline_deployment/">operation without any connection</a> to customers.gitlab.com, cloud.gitlab.com or GitLab’s agent service, from GitLab 18.9. The AI Gateway image, the flow executor image and the model server with its weights are copied into the network beforehand, and runners need no internet access.</li>
+<li><strong>Path 2: custom external agents.</strong> An administrator enables the feature flag <code>ai_catalog_create_third_party_flows</code>, which has been required since GitLab 18.8 and is disabled by default, in the Rails console with <code>Feature.enable(:ai_catalog_create_third_party_flows)</code>, optionally for one project only. Custom agents can be created only on Self-Managed (“On GitLab.com, you cannot create custom external agents”). A custom agent is defined by a container image, shell commands and the CI/CD variables it receives. GitLab’s AI Gateway is involved only when the definition sets <code>injectGatewayToken: true</code> for GitLab-managed credentials, which exist only for Claude and Codex. In principle, an image with OpenCode preinstalled can therefore call a self-hosted model in the same network.</li>
+<li><strong>Path 3: Claude Code and Codex as external agents.</strong> They call their vendors’ models; GitLab’s <a href="https://docs.gitlab.com/user/duo_agent_platform/agents/external_examples/">examples</a> route them through a proxy on <code>cloud.gitlab.com</code>. The <a href="https://docs.gitlab.com/user/duo_agent_platform/agents/external/">external agents page</a> states “Not available on GitLab Duo with self-hosted models”. Prompts, file excerpts and command output therefore leave the network, even though the job runs on the customer’s runner.</li>
+</ul>
+<p>The advantages and disadvantages, ordered by the layers of the reference architecture:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Aspect</th><th>Advantages</th><th>Disadvantages</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>SDLC coverage</strong></td><td>Issues, merge requests, CI/CD and security scanning in one installation; agents are started by mentions and events</td><td>Deployment and operation are GitLab features, not agent features</td></tr>
+<tr><td><strong>Agent choice</strong></td><td>Agents are enabled per project; custom agents can wrap any harness that runs in a container</td><td>Only Claude Code and Codex are integrated; custom agents depend on a feature flag that is off by default</td></tr>
+<tr><td><strong>Models</strong></td><td>GitLab’s own agents run on self-hosted models, also offline</td><td>Integrated external agents use their vendors’ clouds; whether the restriction also covers custom agents is not documented</td></tr>
+<tr><td><strong>Isolation</strong></td><td>Jobs run on the customer’s runners, in the customer’s network</td><td>GitLab states that its prompt-injection scanning “is not available for external agents” and that they do not have the same network isolation as GitLab’s own agents</td></tr>
+<tr><td><strong>Governance</strong></td><td>The <a href="https://docs.gitlab.com/user/ai-governance/externally-connected-agents/">AI Governance dashboard</a> also shows sessions of Claude Code, OpenCode, Cursor and Codex on developers’ computers</td><td>The dashboard for those sessions is in beta</td></tr>
+<tr><td><strong>Support and stability</strong></td><td>Paths 1 and 3 are documented features</td><td>GitLab <a href="https://docs.gitlab.com/administration/feature_flags/">warns</a> that problems caused by features disabled by default “aren’t covered by GitLab Support” and that such features “may change or be removed without notice”</td></tr>
+<tr><td><strong>Licensing</strong></td><td>Online licences are billed by usage</td><td>External agents need the Premium or Ultimate tier; offline operation needs the GitLab Duo Agent Platform Self-Hosted add-on under an Enterprise License Agreement</td></tr>
+<tr><td><strong>Lock-in</strong></td><td>Repository, issues and pipelines are already in GitLab for many teams</td><td>GitLab becomes the control plane: CI/CD definitions, AI Catalog entries and agent policies are GitLab-specific and cannot be moved to another orchestrator</td></tr>
+</tbody>
+</table>
+</div>
+<p>The result depends on the path:</p>
+<ul>
+<li><strong>GitLab with its own agents and self-hosted models</strong> is a supported option for air-gapped projects, comparable to Coder. The choice of harness is limited to GitLab’s agents.</li>
+<li><strong>GitLab with OpenCode or another open-source harness as a custom agent</strong> would combine an open harness, a self-hosted model and the GitLab integration, but it relies on an unsupported feature flag and on behaviour that GitLab does not document. Test it before relying on it.</li>
+<li><strong>GitLab with Claude Code or Codex</strong> is convenient, but in terms of data it is not an on-premises setup.</li>
+</ul>
+<p>If the custom-agent path does not work, OpenCode can still run against a self-hosted model as an ordinary CI/CD job. That needs neither a Duo licence nor the feature flag, but it loses the Duo integration: starting agents by mentions, the AI Catalog and the governance dashboard.</p>
+<p>Research Note: path 2 is this book’s inference from GitLab’s documentation, not a documented or tested setup. The documentation does not say whether the restriction “Not available on GitLab Duo with self-hosted models” applies to custom external agents or only to the integrated Claude Code and Codex agents. It also does not say whether custom external agents work on an instance with an offline licence, and its only examples (Claude Code and Codex) download tools from the internet at runtime. GitLab’s documentation states both that the feature flag for external agents is enabled by default and that the additional flag for creating custom agents is disabled by default. Operating effort, hardware sizing for the self-hosted AI Gateway and model server, and prices were not researched.</p>
+<h2 id="remaining-lock-in"><a class="header" href="#remaining-lock-in">Remaining lock-in</a></h2>
+<p>Even with open standards at every seam, these parts stay vendor-specific:</p>
+<ul>
+<li><strong>The orchestrator.</strong> Each orchestrator has its own model of projects, templates, policies and audit history. None of them can export these to another.</li>
+<li><strong>Harness policy and plugin formats.</strong> <code>managed-settings.json</code>, <code>requirements.toml</code> and the plugin formats are not interchangeable (see <a href="#per-project-policy">Per-project policy</a>).</li>
+<li><strong>Subscription terms.</strong> <a href="https://code.claude.com/docs/en/legal-and-compliance">Anthropic</a> allows an end user to sign in to the unmodified Claude Code binary with their own subscription, also where a platform hosts Claude Code, but does not allow third-party developers to offer Claude.ai login or to route requests through consumer-plan credentials. Another harness such as OpenCode or Pi therefore needs an API key or a cloud provider to use Claude models. OpenAI’s <a href="https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites">“Sign in with ChatGPT”</a> lets several ChatGPT plans be used in participating apps, and “supported open-source tools remain available to all ChatGPT users”. The choice of harness per project is therefore also a question of billing terms.</li>
+<li><strong>Cloud-agent features and memory.</strong> Proxy-inserted secrets, egress firewalls, snapshots, review bots and memory stores differ per vendor; no standard covers them.</li>
+<li><strong>Audit and evaluation data.</strong> Vendors export audit data in their own schemas, and the OpenTelemetry GenAI conventions are not yet stable.</li>
+<li><strong>Governance of the harness seam.</strong> MCP, AGENTS.md, Agent Skills, A2A and Open Responses are under the AAIF; ACP, the protocol for replacing the harness, is still governed by two vendors.</li>
+</ul>
+<p>Research Note: Tembo lets users connect Claude Code to a personal Claude subscription by copying an authentication code from Anthropic’s sign-in page into Tembo. Whether this fits Anthropic’s rule that third parties may not “collect, store, or intermediate Claude.ai credentials or session tokens” cannot be determined from public documents. A press report that Anthropic relaxed its rules for third-party use from June 2026 could not be confirmed from a primary source.</p>
+<p>The gap would close with a stable remote transport for ACP, a shared, harness-neutral policy schema, ACP under a neutral foundation, one plugin format, and stable OpenTelemetry GenAI conventions. Until then, the practical rule is: <strong>own the enforcement points</strong> (gateway, sandbox, egress), <strong>keep project-specific content in open formats</strong> in the repository, and <strong>treat the orchestrator as replaceable</strong>.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="cost-control.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="special-use-cases/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="cost-control.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="special-use-cases/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="additional-js/mermaid-eefea253.min.js"></script>
+        <script src="additional-js/mermaid-init-ccf746f1.js"></script>
+        <script src="additional-js/footer-a2886c2f.js"></script>
+        <script src="additional-js/right-sidebar-7ee5643a.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

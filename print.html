@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-33f8b422.js";
+            window.path_to_searchindex_js = "searchindex-123ee218.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-4b555544.js"></script>
+        <script src="toc-6cdb917e.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -431,7 +431,7 @@ Giving each agent its own identity and access rules in a small team’s network 
 <p>The trade-off is straightforward. Vision costs context tokens on every image and, for <a href="#multi-modal-modells">local models</a>, also costs VRAM for the vision encoder and shrinks the usable context ceiling. For pure code generation, refactoring, review, and terminal work, a strong text-only coding model is cheaper per turn and usually the right pick. Multimodal capability matters specifically for frontend work, closing a visual feedback loop, consuming visual specs, and browser/computer-use agents. For most users this is not actually a choice: every frontier proprietary coding model is already a VLM, so the capability comes for free. The decision only really arises in local / open-weight setups, where a text-only coder (Qwen3-Coder, Devstral, GLM) has no vision path at all and adding one means running a VLM backbone or a separate perception model — see the <a href="#multi-modal-modells">Local Models</a> chapter for those mechanics.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="agentic-coding-harnesses"><a class="header" href="#agentic-coding-harnesses">Agentic Coding Harnesses</a></h1>
-<p>This chapter looks at the tools that wrap an LLM into a working coding agent. It starts with what separates agentic coding from single-shot AI completion, surveys the landscape of both terminal-first dev agents and server-side agent orchestrators, then breaks a <a href="#harnesses">harness</a> down into its actual building blocks — including how responsibility splits between the AI vendor’s inner harness and the team’s outer harness — before looking at how specific harnesses (OpenCode, Claude Code, Hermes) implement those blocks differently, including whether they talk to a model over its native CLI or through MCP.</p>
+<p>This chapter looks at the tools that wrap an LLM into a working coding agent. It starts with what separates agentic coding from single-shot AI completion, surveys the landscape of both terminal-first dev agents and server-side agent orchestrators, then breaks a <a href="#harnesses">harness</a> down into its actual building blocks — including how responsibility splits between the AI vendor’s inner harness and the team’s outer harness — before looking at how specific harnesses (OpenCode, Claude Code, Hermes) implement those blocks differently, including whether they talk to a model over its native CLI or through MCP, and how the Agent Client Protocol (ACP) lets editors and orchestration platforms drive different harnesses through one interface.</p>
 <h2 id="standard-coding-vs-agentic-coding"><a class="header" href="#standard-coding-vs-agentic-coding">Standard Coding vs. Agentic Coding</a></h2>
 <p>Not every AI coding tool works the same way. Traditional AI code completion (“Copilot-style”) is a single request-response exchange — you get a suggestion for the current file, and that’s it. Agentic coding replaces that single exchange with a looped, self-correcting workflow, and the reason a harness exists at all is to run that loop: giving the model somewhere to plan, act, and observe results before answering.</p>
 <pre class="mermaid">flowchart LR
@@ -589,7 +589,7 @@ Giving each agent its own identity and access rules in a small team’s network 
 <li><strong>Cross-file refactoring</strong> – renaming a symbol across a repository uses the LSP’s structural Abstract Syntax Tree, so every reference gets updated reliably instead of accidentally touching unrelated text.</li>
 <li><strong>Real-time diagnostics</strong> – the agent receives exact compiler/linter errors straight from the server, letting it self-correct syntax before attempting a build or test run.</li>
 </ul>
-<p>An agent typically reaches an LSP server through tools wrapped via <a href="#mcp-vs-cli">MCP</a> — common LSP calls it relies on are <code>textDocument/definition</code>, <code>textDocument/references</code>, <code>textDocument/rename</code>, and <code>textDocument/publishDiagnostics</code>. A related but distinct protocol worth knowing about is <strong>ACP</strong> (Agent Client Protocol): where LSP connects editors/agents to language backends, ACP connects code editors to the AI agents themselves.</p>
+<p>An agent typically reaches an LSP server through tools wrapped via <a href="#mcp-vs-cli">MCP</a> — common LSP calls it relies on are <code>textDocument/definition</code>, <code>textDocument/references</code>, <code>textDocument/rename</code>, and <code>textDocument/publishDiagnostics</code>. A related but distinct protocol worth knowing about is <strong>ACP</strong> (Agent Client Protocol): where LSP connects editors/agents to language backends, ACP connects code editors and orchestration platforms to the AI agents themselves (see <a href="#agent-client-protocol-acp">Agent Client Protocol (ACP)</a>).</p>
 <h3 id="tool-registry--dispatcher"><a class="header" href="#tool-registry--dispatcher">Tool Registry &amp; Dispatcher</a></h3>
 <p>The registry registers callable functions, translates them into the JSON schemas an LLM expects for tool calling, and routes the LLM’s tool-call requests back to actual executable code. In Hermes, <code>model_tools.py</code> auto-generates JSON specs directly from plain Python functions, and <code>toolsets.py</code> groups them into isolated modules — file system access, sandboxed Docker terminal execution, and automated web browsing.</p>
 <h3 id="context--token-manager"><a class="header" href="#context--token-manager">Context &amp; Token Manager</a></h3>
@@ -838,6 +838,22 @@ The <code>--help</code> output, type casting, required-parameter validation, and
 </tbody>
 </table>
 </div>
+<h2 id="agent-client-protocol-acp"><a class="header" href="#agent-client-protocol-acp">Agent Client Protocol (ACP)</a></h2>
+<p>The <strong><a href="https://agentclientprotocol.com/">Agent Client Protocol (ACP)</a></strong> standardises the connection between a <em>client</em> — an editor, an IDE or an orchestration platform — and a coding agent. MCP connects an agent to its tools; ACP connects a user interface to the agent itself. It plays the role for agents that <a href="#language-server-protocol-lsp">LSP</a> plays for language servers: a client that speaks ACP can drive any agent that speaks ACP, without an integration per agent.</p>
+<pre class="mermaid">flowchart LR
+    C["Client&lt;br/&gt;Zed, JetBrains IDEs, Neovim,&lt;br/&gt;OpenHands, Coder,&lt;br/&gt;JetBrains Air"] --&gt;|"ACP&lt;br/&gt;JSON-RPC over stdio"| A["Agent&lt;br/&gt;Claude Code, Codex, Gemini CLI,&lt;br/&gt;OpenCode, Junie, …"]
+    A --&gt;|"MCP"| T["Tools and data"]
+    A --&gt; M["Model API"]
+</pre>
+
+<ul>
+<li><strong>Transport.</strong> A local agent runs as a subprocess of the client and exchanges JSON-RPC messages over stdio. Remote agents over HTTP or WebSocket are planned, but “full remote-agent support is still a work in progress” (<a href="https://agentclientprotocol.com/">agentclientprotocol.com</a>).</li>
+<li><strong>Adapters.</strong> Agents that do not speak ACP natively are connected through adapters. For example, OpenHands starts Claude Code with <code>npx -y @agentclientprotocol/claude-agent-acp</code> and Codex with <code>npx -y @zed-industries/codex-acp</code>; Gemini CLI has an <code>--acp</code> flag (<a href="https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents.md">OpenHands ACP agents</a>).</li>
+<li><strong>Registry.</strong> Zed and JetBrains launched an <a href="https://zed.dev/blog/acp-registry">ACP registry</a> on 28 January 2026. On 19 December 2026, the <a href="https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json">registry file</a> listed 45 distinct agents, among them Claude Agent, Codex, GitHub Copilot, Gemini CLI, Grok Build, Cursor, Devin, Junie, Kiro CLI, GitLab Duo, goose, OpenCode and Mistral Vibe. Several adapters are maintained together with the agent vendors, for example the Claude adapter by Anthropic, Zed and JetBrains.</li>
+<li><strong>Clients.</strong> Besides Zed and the JetBrains IDEs, <a href="https://agentclientprotocol.com/get-started/clients.md">clients</a> include Emacs, Neovim, Qt Creator and VS Code extensions. Orchestration platforms such as OpenHands, Coder and JetBrains Air use ACP to run other vendors’ agents (see <a href="#vendor-neutral-toolchains">Vendor-Neutral Toolchains</a>).</li>
+<li><strong>Governance.</strong> ACP is governed jointly by Zed and JetBrains under an <a href="https://agentclientprotocol.com/community/governance.md">interim model</a>, with the stated aim of moving it to an independent foundation. Unlike MCP and AGENTS.md, it is not a project of the Linux Foundation’s Agentic AI Foundation.</li>
+</ul>
+<p>ACP makes the harness replaceable under one interface, but not everything around it: each agent keeps its own login, configuration, permission model and way of loading MCP servers. An orchestrator that runs an agent through ACP therefore does not automatically apply its own model and MCP policies to that agent.</p>
 <h2 id="context-window-quality-factors"><a class="header" href="#context-window-quality-factors">Context Window Quality Factors</a></h2>
 <p>Everything above — the control loop, the token manager, LSP over grep, MCP tool design — exists to control one thing: what occupies the model’s context window on each turn. A stateless model’s output quality is a function of that window and nothing else, so it is worth being explicit about what “good context” means. Dex Horthy’s essay <a href="https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/ace-fca.md"><code>ace-fca.md</code></a> names four properties to optimize, in priority order:</p>
 <ol>
@@ -2651,7 +2667,7 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <p><strong><a href="https://coder.com/">Coder</a></strong> is a self-hosted platform for development environments that are defined as Terraform templates. Its agent platform, <strong>Coder Agents</strong>, has been <a href="https://coder.com/blog/coder-agents-ga">generally available since 9 September 2026</a>. It replaces Coder Tasks, which <a href="https://coder.com/docs/coder-agents/tasks-to-chats-migration">has been removed</a>. Developers start agents in a chat interface, and scripts or CI jobs start them through an API. A built-in scheduler was not found in the documentation.</p>
 <ul>
 <li><strong>Execution and isolation.</strong> The agent loop runs in Coder’s control plane, and the workspace only executes the tool calls. A workspace is whatever the template creates: a VM, a container or a Kubernetes pod. Isolation is therefore the template author’s decision; the documentation describes <a href="https://coder.com/docs/templates/extending-templates/sandbox-agents">gVisor, Kata and VMs</a> as options. Coder itself says that sandboxing is <a href="https://coder.com/docs/coder-agents/platform-controls/agent-isolation">“at an early stage”</a>.</li>
-<li><strong>Harnesses and models.</strong> Coder has its own agent. Claude Code, Codex and others can run as CLIs in a workspace or, experimentally, as <a href="https://coder.com/docs/coder-agents/acp-subagents">sub-agents</a>, whose permission requests are then approved automatically. Any OpenAI-compatible endpoint works, <a href="https://coder.com/docs/coder-agents/models">including a self-hosted model</a>.</li>
+<li><strong>Harnesses and models.</strong> Coder has its own agent. Claude Code, Codex and others can run as CLIs in a workspace or, experimentally, as <a href="https://coder.com/docs/coder-agents/acp-subagents">sub-agents</a>, whose permission requests are then approved automatically. Such sub-agents use “the harness’s credentials, independently of the providers configured for Coder Agents”, and they do not inherit the MCP servers of the chat, so Coder’s organisation-level model and MCP policy does not apply to them. Any OpenAI-compatible endpoint works, <a href="https://coder.com/docs/coder-agents/models">including a self-hosted model</a>.</li>
 <li><strong>Deployment.</strong> Self-hosted only: in a private cloud, on-premise or air-gapped. A separate feature, <a href="https://coder.com/docs/agent-relay">Agent Relay</a>, lets cloud-hosted Claude Code or Cursor sessions run their commands in Coder workspaces. In that mode, the agent vendor keeps the orchestration.</li>
 <li><strong>Egress and credentials.</strong> Model credentials exist <a href="https://coder.com/docs/coder-agents/architecture">only in the control plane</a>, so code in the workspace cannot steal them. Egress is controlled in the template, for example with a Kubernetes NetworkPolicy or a proxy. The older <a href="https://coder.com/docs/ai-governance/agent-firewall">Agent Firewall</a> is being phased out. Agents act with the identity and permissions of the developer who started them.</li>
 <li><strong>Licence and price.</strong> The core is AGPL-3.0, and the enterprise features are commercial. Without the AI Premium licence, at most <a href="https://coder.com/docs/coder-agents/licensing-usage">five agents run at the same time</a> in the whole deployment. The central gateway with audit and budgets belongs to the paid <a href="https://coder.com/docs/ai-governance">AI Governance</a> features.</li>
@@ -2660,7 +2676,7 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <p><strong><a href="https://github.com/OpenHands/OpenHands">OpenHands</a></strong> is an open-source (MIT) agent platform. Its control centre, <em>Agent Canvas</em>, manages conversations and automations, and cron schedules and webhooks from GitHub, Slack or Linear start agents in <a href="https://docs.openhands.dev/enterprise/enterprise-vs-oss.md">all editions</a>. The commercial Enterprise edition adds single sign-on, roles, central audit logs and budgets.</p>
 <ul>
 <li><strong>Execution and isolation.</strong> The boundary depends on the configuration. A conversation can run as a process on the host without isolation, or in its own <a href="https://docs.openhands.dev/openhands/usage/agent-canvas/backend-setup/docker-execution.md">hardened Docker container</a>. If the server does not offer Docker, conversations run on the host. Enterprise uses <a href="https://docs.openhands.dev/enterprise/architecture.md">one Kubernetes pod per conversation</a>, optionally hardened with Sysbox. These are shared-kernel containers; micro-VM isolation needs an additional runtime.</li>
-<li><strong>Harnesses and models.</strong> Besides its own agent, OpenHands runs <strong><a href="https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents.md">Claude Code, Codex, Gemini CLI, Pi and OpenCode</a></strong> through the Agent Client Protocol. Its own agent works with any model, including local ones.</li>
+<li><strong>Harnesses and models.</strong> Besides its own agent, OpenHands runs <strong><a href="https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents.md">Claude Code, Codex and Gemini CLI</a></strong> through the <a href="#agent-client-protocol-acp">Agent Client Protocol</a>; <strong>Pi and OpenCode</strong> are offered only on local backends, not in OpenHands Cloud. The agent choice is stored per backend. If a harness is signed in to a subscription, it uses that login and ignores an API key in the environment, which can bypass a company gateway that is configured through the key. Its own agent works with any model, including local ones.</li>
 <li><strong>Deployment.</strong> Self-hosted, including the control plane: Docker Compose on one VM for a trial, Helm on Kubernetes for production.</li>
 <li><strong>Egress and credentials.</strong> The Helm chart contains a NetworkPolicy that <a href="https://docs.openhands.dev/enterprise/k8s-install/sandbox-network-access.md">must be switched on</a>. An allow-list by host name needs your own proxy or firewall. Secrets are passed as <a href="https://docs.openhands.dev/sdk/guides/secrets.md">environment variables</a>, so a subverted agent can read them.</li>
 <li><strong>Price.</strong> The open-source edition is free; self-hosted Teams costs $500 per month including 10 users (<a href="https://www.openhands.dev/pricing">pricing</a>).</li>
@@ -2675,7 +2691,7 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <li><strong>Egress and credentials.</strong> Internet access is open by default and <a href="https://docs.grok.com/build/agents-window/cloud-agent/security-network.md">can be restricted</a> to an allow-list, which Enterprise administrators can lock. These settings do not apply to self-hosted machines. <em>HTTP secrets</em> leave only a placeholder in the VM, and the egress proxy inserts the real value. The documentation states openly that agents run commands without approval and that prompt injection can lead to exfiltration.</li>
 <li><strong>Price.</strong> Cloud agents start with the $30 per month plan (<a href="https://grok.com/pricing">pricing</a>); audit logs can be streamed to a SIEM on Enterprise. Closed source.</li>
 </ul>
-<p>Research Note: the acquisition and the date of the rename are known from press reports. The product’s website confirms only the new name. Whether your own API keys work for cloud agents could not be confirmed.</p>
+<p>Research Note: the acquisition and the date of the rename are known from press reports. The product’s website confirms only the new name, and the new name is independently confirmed by Atlassian’s <a href="https://www.atlassian.com/software/jira/agents">Jira agents page</a>, which lists “Grok Build (Cursor)”, and by the <a href="https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json">ACP registry</a>. Whether your own API keys work for cloud agents could not be confirmed.</p>
 <h4 id="github-copilot-cloud-agent"><a class="header" href="#github-copilot-cloud-agent">GitHub Copilot cloud agent</a></h4>
 <p>The <strong>Copilot cloud agent</strong>, introduced as the Copilot coding agent in <a href="https://github.blog/changelog/2025-05-19-github-copilot-coding-agent-in-public-preview/">May 2025</a>, works directly where the code is hosted. An issue or a pull-request comment starts a session, and the result is a pull request. Sessions can also start from the IDE, the CLI, the API, Slack, Teams, Jira or Linear, and on a schedule.</p>
 <ul>
@@ -2743,7 +2759,7 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <tbody>
 <tr><td><strong>Warp Oz</strong></td><td>Docker container (see note above)</td><td>Warp, Claude Code, Codex, Pi</td><td>Execution only</td><td>Optional; some hosts always allowed</td><td>Only the model key of Warp’s agent</td><td>Client only</td></tr>
 <tr><td><strong>Coder</strong></td><td>Set by the template, container to VM</td><td>Own; others as CLI or sub-agent</td><td>Everything, also air-gapped</td><td>Set up in the template</td><td>Model keys</td><td>Core</td></tr>
-<tr><td><strong>OpenHands</strong></td><td>None, container or pod</td><td>Own, Claude Code, Codex, Gemini CLI, Pi, OpenCode</td><td>Everything</td><td>Optional; host names need your own proxy</td><td>No</td><td>Yes; Enterprise parts commercial</td></tr>
+<tr><td><strong>OpenHands</strong></td><td>None, container or pod</td><td>Own, Claude Code, Codex, Gemini CLI; Pi, OpenCode on local backends</td><td>Everything</td><td>Optional; host names need your own proxy</td><td>No</td><td>Yes; Enterprise parts commercial</td></tr>
 <tr><td><strong>Grok Build</strong></td><td>Firecracker micro-VM</td><td>Own</td><td>Execution only</td><td>Optional; not on self-hosted machines</td><td>Yes (HTTP secrets)</td><td>No</td></tr>
 <tr><td><strong>GitHub Copilot</strong></td><td>Isolated Linux environment</td><td>Own; Claude and Codex (preview)</td><td>Execution only (Actions runners)</td><td><strong>On by default</strong>, with gaps</td><td>Not documented</td><td>No</td></tr>
 <tr><td><strong>Claude Code cloud</strong></td><td>VM</td><td>Claude Code</td><td>Execution only (beta)</td><td><strong>On by default</strong></td><td>Yes (GitHub token, network secrets)</td><td>No</td></tr>
@@ -2757,7 +2773,7 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <p>For the threat model of this chapter, the last columns matter more than the isolation column. A VM per session protects the vendor’s host and the other customers, but it does not stop a subverted agent from sending out a secret that it can read. The following rules help with the choice:</p>
 <ul>
 <li><strong>Code must not leave your network:</strong> Coder or OpenHands, combined with a <a href="#sandbox-platforms-with-a-self-hosted-model">local model</a>. Self-hosted execution alone is not enough, because the session content still reaches the vendor.</li>
-<li><strong>Several agent products side by side:</strong> Warp Oz, OpenHands or Tembo.</li>
+<li><strong>Several agent products side by side:</strong> Warp Oz, OpenHands or Tembo. JetBrains Air with <a href="#governance-consoles-and-gateways">Air Governance</a> and the <a href="#sdlc-suites-with-agent-marketplaces">external agents of GitLab Duo</a> also run agents from several vendors, and Coder does so experimentally through ACP sub-agents. How far these products avoid vendor lock-in is discussed in <a href="#vendor-neutral-toolchains">Vendor-Neutral Toolchains</a>.</li>
 <li><strong>One agent product, little operating effort:</strong> the cloud service of its vendor. Restrict egress before the first unattended run, and store credentials as proxy-inserted secrets where the platform offers them.</li>
 </ul>
 <p>Research Note: all statements on isolation, egress and secrets in this section come from the vendors’ own documentation (December 2026). No independent verification was found. “Not documented” and “not found” refer to the pages that were read. The selection of platforms is this book’s own judgement, and the products change quickly, so check the linked pages before you decide.</p>
@@ -3124,10 +3140,10 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 </ul>
 <h3 id="standards-and-compliance"><a class="header" href="#standards-and-compliance">Standards and compliance</a></h3>
 <ul>
-<li>The <strong>OpenTelemetry GenAI semantic conventions</strong> define typed spans for agent invocations, model generations, tool calls, and guardrail checks; prompt and response <strong>content capture is a separate, opt-in mechanism</strong> emitted as structured log events correlated to the span, so it can be filtered or dropped at the collector without touching application code.</li>
-<li><strong>EU AI Act Article 12</strong> requires high-risk AI systems to <strong>automatically</strong> record events over their lifetime, and <strong>Article 19</strong> requires providers to retain those logs — “automatically” meaning the system generates them itself; manual documentation does not satisfy it. <strong>SOC 2</strong> and <strong>ISO/IEC 42001</strong> impose parallel audit-trail expectations.</li>
+<li>The <strong>OpenTelemetry GenAI semantic conventions</strong> define typed spans for agent invocations, model generations, tool calls, and guardrail checks; prompt and response <strong>content capture is a separate, opt-in mechanism</strong> emitted as structured log events correlated to the span, so it can be filtered or dropped at the collector without touching application code. The conventions still have <strong>Development</strong> status, so attribute names can change. They have moved to a separate repository, <a href="https://github.com/open-telemetry/semantic-conventions-genai"><code>semantic-conventions-genai</code></a>, whose first release, v0.1.0, was published on 21 November 2026.</li>
+<li><strong>EU AI Act Article 12</strong> requires high-risk AI systems to <strong>automatically</strong> record events over their lifetime, and <strong>Article 19</strong> requires providers to retain those logs — “automatically” meaning the system generates them itself; manual documentation does not satisfy it. Under the Digital Omnibus on AI, the obligations for high-risk systems apply from <a href="https://www.gibsondunn.com/eu-ai-act-omnibus-agreement"><strong>2 December 2027</strong> for Annex III systems and from <strong>2 August 2028</strong> for Annex I systems</a>. <strong>SOC 2</strong> and <strong>ISO/IEC 42001</strong> impose parallel audit-trail expectations.</li>
 </ul>
-<p>Research Note: whether a given agentic coding workflow counts as “high-risk” under the EU AI Act is context-dependent and unsettled. Treat Articles 12 and 19 as the shape of a well-run audit log rather than as a confirmed obligation for every deployment.</p>
+<p>Research Note: whether a given agentic coding workflow counts as “high-risk” under the EU AI Act is context-dependent and unsettled. Treat Articles 12 and 19 as the shape of a well-run audit log rather than as a confirmed obligation for every deployment. The Digital Omnibus dates are taken from law-firm publications that agree with each other; the text in the Official Journal of the EU was not checked.</p>
 <h3 id="pii-in-the-log"><a class="header" href="#pii-in-the-log">PII in the log</a></h3>
 <p>The audit log now contains everything the agent saw — source code, secrets, customer data — so it inherits the sensitivity of its most sensitive entry. It needs the same redaction, encryption, access control (with its own access audit), and retention limits as any store of that data, which is the direct link to the next section.</p>
 <h2 id="privacy-gateways"><a class="header" href="#privacy-gateways">Privacy Gateways</a></h2>
@@ -3167,6 +3183,271 @@ This chapter focusses on how estabilshed QA methods need to be extended and auto
 <h1 id="cost-control"><a class="header" href="#cost-control">Cost Control</a></h1>
 <h2 id="cost-tracking-and-cost-desaster-prevention"><a class="header" href="#cost-tracking-and-cost-desaster-prevention">Cost tracking and cost desaster prevention</a></h2>
 <h2 id="productive-and-cost-effective-ai-usage"><a class="header" href="#productive-and-cost-effective-ai-usage">Productive and cost effective AI usage</a></h2>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="vendor-neutral-toolchains"><a class="header" href="#vendor-neutral-toolchains">Vendor-Neutral Toolchains</a></h1>
+<p>This book describes many tools for agentic coding: harnesses, model gateways, sandboxes, orchestration platforms and quality tools. Some are open source and some are commercial services; some run on premises and some only in a vendor’s cloud. A team that uses several of them soon asks whether one management tool can combine them, so that each project can choose its own tools according to its requirements (privacy, data residency, compliance) without being locked in to one vendor.</p>
+<p>The short answer, as of December 2026, is <strong>no</strong>. No single product spans most of the software development lifecycle (SDLC), lets each project choose its harness, model, tools and sandbox freely, and runs its own control plane on the customer’s infrastructure. The market offers three kinds of partial control plane instead. Each covers one part of the problem. The rest of the gap can be closed with open standards and a layered architecture in which each layer can be replaced.</p>
+<p>This chapter describes:</p>
+<ul>
+<li><a href="#one-contract-per-tool">why the question arises</a> and what a solution would have to do,</li>
+<li><a href="#three-kinds-of-control-plane">the three kinds of control plane</a> that exist today,</li>
+<li><a href="#the-seams-open-standards">the open standards</a> that make individual layers replaceable,</li>
+<li><a href="#per-project-policy">how per-project requirements can be expressed and enforced</a>,</li>
+<li><a href="#a-reference-architecture">a reference architecture</a> built from these parts, with <a href="#example-gitlab-self-managed-as-the-control-plane">GitLab Self-Managed</a> as a worked example, and</li>
+<li><a href="#remaining-lock-in">the lock-in that remains</a> even with that architecture.</li>
+</ul>
+<p>Research Note: this chapter reflects one research pass from 19 December 2026. Nearly all product statements come from the vendors’ own documentation and announcements; no product was installed or tested. Products in this area are renamed, acquired or discontinued within months, so check the linked pages before you decide.</p>
+<h2 id="one-contract-per-tool"><a class="header" href="#one-contract-per-tool">One contract per tool</a></h2>
+<p>JetBrains described the problem from its own experience: <a href="https://blog.jetbrains.com/blog/2026/10/22/air-governance-manage-ai-agents-access-and-spend-throughout-your-organization/">“each tool comes with its own contract, dashboard, and admin settings”</a>, and its first usage report across all AI vendors “took four days to compile by hand”. The same fragmentation affects every other aspect of the toolchain: each harness has its own instruction files, its own policy format, its own plugin format and its own way of logging.</p>
+<p>A management tool that solves this must meet three requirements at the same time:</p>
+<ol>
+<li><strong>SDLC breadth.</strong> It covers most phases: requirements and specification, coding, review, testing, CI/CD, deployment and operation.</li>
+<li><strong>Open choice per project.</strong> Each project can select the harness (Claude Code, Codex, Gemini CLI, OpenCode, …), the model provider including self-hosted models, the MCP tools and the sandbox.</li>
+<li><strong>A control plane on your own infrastructure.</strong> For confidential or air-gapped projects, the platform that schedules agents and stores their sessions must run in the customer’s network. As <a href="#orchestration-platforms">Security § Orchestration platforms</a> shows, “self-hosted” often covers only the execution of commands, while prompts, file excerpts and command output still reach the vendor.</li>
+</ol>
+<h2 id="three-kinds-of-control-plane"><a class="header" href="#three-kinds-of-control-plane">Three kinds of control plane</a></h2>
+<p>The products that call themselves a control plane for coding agents fall into three groups. Each group meets at most two of the three requirements.</p>
+<pre class="mermaid">flowchart LR
+    subgraph S["SDLC suites"]
+      direction TB
+      S1["&lt;b&gt;Examples&lt;/b&gt;&lt;br/&gt;GitLab, GitHub,&lt;br/&gt;Atlassian Jira, Harness"]
+      S2["&lt;b&gt;Strength&lt;/b&gt;&lt;br/&gt;covers most of the SDLC"]
+      S3["&lt;b&gt;Limit&lt;/b&gt;&lt;br/&gt;short partner list;&lt;br/&gt;partner agents use&lt;br/&gt;their vendors' clouds"]
+      S1 ~~~ S2 ~~~ S3
+    end
+    subgraph N["Neutral orchestrators"]
+      direction TB
+      N1["&lt;b&gt;Examples&lt;/b&gt;&lt;br/&gt;OpenHands, Coder, Tembo,&lt;br/&gt;LiteLLM Agent&lt;br/&gt;Control Plane"]
+      N2["&lt;b&gt;Strength&lt;/b&gt;&lt;br/&gt;many harnesses,&lt;br/&gt;any model,&lt;br/&gt;mostly self-hostable"]
+      N3["&lt;b&gt;Limit&lt;/b&gt;&lt;br/&gt;coding loop only"]
+      N1 ~~~ N2 ~~~ N3
+    end
+    subgraph G["Consoles and gateways"]
+      direction TB
+      G1["&lt;b&gt;Examples&lt;/b&gt;&lt;br/&gt;JetBrains Air Governance,&lt;br/&gt;model and MCP gateways"]
+      G2["&lt;b&gt;Strength&lt;/b&gt;&lt;br/&gt;cross-vendor policies&lt;br/&gt;and budgets"]
+      G3["&lt;b&gt;Limit&lt;/b&gt;&lt;br/&gt;per group or team, not per&lt;br/&gt;project; no execution"]
+      G1 ~~~ G2 ~~~ G3
+    end
+    S ~~~ N ~~~ G
+</pre>
+
+<h3 id="sdlc-suites-with-agent-marketplaces"><a class="header" href="#sdlc-suites-with-agent-marketplaces">SDLC suites with agent marketplaces</a></h3>
+<p>The large DevOps platforms own the repository, the issue tracker or the pipeline, and therefore cover most of the lifecycle. They have opened up to agents from other vendors, but only to a short list of partners.</p>
+<ul>
+<li><strong>GitLab Duo Agent Platform</strong> (<a href="https://about.gitlab.com/press/releases/2026-01-15-gitlab-announces-duo-agent-platform-general-availability/">generally available since 15 January 2026</a>) comes closest to the requirements. <a href="https://docs.gitlab.com/user/duo_agent_platform/agents/external/">External agents</a> such as Claude Code and Codex run as CI/CD jobs, are started by mentions in issues and merge requests or by events such as “merge request created”, and are enabled <strong>per project</strong>; custom external agents are defined in YAML. GitLab’s own agents can use self-hosted models, even without any connection to GitLab’s cloud, and an AI Governance dashboard also collects the sessions of Claude Code, OpenCode, Cursor and Codex running on developers’ computers. Whether data stays in the customer’s network depends on the kind of agent; see <a href="#example-gitlab-self-managed-as-the-control-plane">Example: GitLab Self-Managed as the control plane</a>.</li>
+<li><strong>GitHub</strong> advertised Agent HQ as <a href="https://github.blog/news-insights/product-news/welcome-home-agents/">“Any agent, any way you work”</a>. In the current documentation, this means two <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/about-agents/about-third-party-coding-agents">third-party agents</a>, Claude and Codex, in public preview on GitHub.com. The agent policies do not apply to local agents in VS Code.</li>
+<li><strong>Atlassian</strong> calls Jira Automation <a href="https://www.atlassian.com/blog/development/scale-agent-impact-with-jira-automation">“an open control plane for AI coding agents”</a>. Jira can <a href="https://www.atlassian.com/software/jira/agents">assign work</a> to Claude, Grok Build (formerly Cursor), GitHub Copilot, Devin, its own Rovo Dev agent and others, and logs each invocation in its audit trail. The openness is at the issue-tracker level: each agent still runs in its own vendor’s cloud.</li>
+<li><strong>Harness</strong> bought the Cosmos agent platform from Augment Code in <a href="https://www.harness.io/press-and-news/harness-acquires-augment-code">October 2026</a> and connects it with its delivery, security-testing and cost agents. This covers the delivery half of the lifecycle. A self-managed Cosmos was not found.</li>
+</ul>
+<h3 id="neutral-agent-orchestrators"><a class="header" href="#neutral-agent-orchestrators">Neutral agent orchestrators</a></h3>
+<p>The neutral orchestrators are described in detail, including their isolation and handling of secrets, in <a href="#orchestration-platforms">Security § Orchestration platforms</a>. In this context, what matters is how they let a project choose its parts:</p>
+<ul>
+<li><strong><a href="https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents.md">OpenHands</a></strong> (MIT) runs its own agent and, through the <a href="#agent-client-protocol-acp">Agent Client Protocol</a>, Claude Code, Codex and Gemini CLI, plus Pi and OpenCode on local backends. The agent choice is stored per backend; repository-specific setup, skills and hooks live in a <a href="https://docs.openhands.dev/openhands/usage/customization/repository.md"><code>.openhands/</code> directory</a> in the repository. The whole platform can be self-hosted.</li>
+<li><strong><a href="https://coder.com/docs/coder-agents/platform-controls">Coder</a></strong> (AGPL core) defines each workspace type as a Terraform template, which also sets isolation and egress. Models and MCP servers are configured per organisation and enforced on the server: “A setting that a user can change is a preference, not a policy.” Coder runs air-gapped. Other vendors’ harnesses run as experimental <a href="https://coder.com/docs/coder-agents/acp-subagents">ACP sub-agents</a>, which use their own credentials and do not inherit the organisation’s MCP servers, so Coder’s policies do not bind them.</li>
+<li><strong><a href="https://docs.tembo.io/features/projects.md">Tembo</a></strong> (closed source) is “harness and model agnostic”. A <em>project</em> combines repositories, a setup script, environment variables and default instructions, and administrators can require that no session runs without one. The control plane can be self-hosted with an Enterprise licence.</li>
+<li>The <strong><a href="https://github.com/LiteLLM-Labs/litellm-agent-control-plane">LiteLLM Agent Control Plane</a></strong> (MIT, early stage) is a new open-source entrant from the LiteLLM team. It calls OpenCode, Hermes, Claude Managed Agents, the Cursor Agents API and Deep Agents through one API, with sessions, schedules and memory, and runs with Docker Compose.</li>
+</ul>
+<p>These products cover the coding loop well: an issue, a webhook or a schedule starts an agent, and the result is a pull request. They do not cover deployment or operation, and they reach the rest of the lifecycle only through triggers and MCP tools.</p>
+<h3 id="governance-consoles-and-gateways"><a class="header" href="#governance-consoles-and-gateways">Governance consoles and gateways</a></h3>
+<p>The third group manages access and spending across vendors without running the agents.</p>
+<ul>
+<li><strong>JetBrains Air Governance</strong> (formerly JetBrains Central, <a href="https://blog.jetbrains.com/blog/2026/10/22/air-governance-manage-ai-agents-access-and-spend-throughout-your-organization/">generally available since 22 October 2026</a>) matches the question most literally. Administrators define which agents are approved (Claude Agent, Codex, Gemini CLI, Junie and other ACP agents), manage model providers with central bring-your-own-key (JetBrains AI, OpenAI, Anthropic, Amazon Bedrock, Google Vertex AI), configure company-wide MCP servers, and set credit limits. Policies combine providers, models, agents and limits “for different groups of users”: per group, not per project. No on-premises version was found, and the scope is the development surfaces (IDE, CLI, web, mobile), not CI/CD or operation.</li>
+<li><strong>Model and MCP gateways</strong> such as <a href="#litellm--langfuse">LiteLLM</a>, agentgateway, Agent Router (formerly Envoy AI Gateway), Kong and TrueFoundry route requests and enforce allow-lists per team. Anthropic’s <a href="https://code.claude.com/docs/en/claude-apps-gateway">Claude apps gateway</a>, which ships inside the <code>claude</code> binary, maps identity-provider groups to model allow-lists, managed settings and upstream providers, but only for Claude. The security aspects of gateways are covered in <a href="#model-gateway-or-injecting-egress-proxy">Security § Model gateway or injecting egress proxy?</a>.</li>
+</ul>
+<h3 id="comparison-1"><a class="header" href="#comparison-1">Comparison</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Product</th><th>SDLC phases</th><th>Other vendors’ agents</th><th>Self-hosted models</th><th>Control plane on customer infrastructure</th><th>Licence</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>GitLab Duo Agent Platform</strong></td><td>plan, code, review, CI, security</td><td>Claude Code, Codex, Amazon Q, Gemini, custom YAML agents</td><td>own agents only</td><td>yes; offline possible for own agents</td><td>open core, Duo paid</td></tr>
+<tr><td><strong>GitHub Agent HQ</strong></td><td>issue → PR, review, security scan</td><td>Claude, Codex (preview)</td><td>no, for partner agents</td><td>no</td><td>closed</td></tr>
+<tr><td><strong>Atlassian Jira + Rovo Dev</strong></td><td>issue → cloud agent → PR</td><td>Claude, Grok Build, Copilot, Devin and others</td><td>not documented</td><td>not documented</td><td>closed</td></tr>
+<tr><td><strong>Harness + Cosmos</strong></td><td>code, CI/CD, security, cost</td><td>“other AI coding tools” alongside</td><td>not verified</td><td>Cosmos: not found</td><td>closed</td></tr>
+<tr><td><strong>JetBrains Air Governance</strong></td><td>development surfaces</td><td>Claude Agent, Codex, Gemini CLI, Junie, ACP agents</td><td>BYOK to cloud providers</td><td>not found</td><td>closed</td></tr>
+<tr><td><strong>OpenHands</strong></td><td>code, review, automations</td><td>Claude Code, Codex, Gemini CLI, Pi, OpenCode</td><td>yes</td><td>yes</td><td>MIT; Enterprise commercial</td></tr>
+<tr><td><strong>Coder</strong></td><td>code; chats started via API or CI</td><td>as CLIs or ACP sub-agents (experimental)</td><td>yes (OpenAI-compatible)</td><td>yes, also air-gapped</td><td>AGPL core</td></tr>
+<tr><td><strong>Tembo</strong></td><td>code, review, automations</td><td>Claude Code, Codex, Cursor, Amp, OpenCode, Pi and others</td><td>via BYOK to cloud providers</td><td>yes (Enterprise)</td><td>closed</td></tr>
+<tr><td><strong>LiteLLM Agent Control Plane</strong></td><td>agent runs and schedules</td><td>OpenCode, Hermes, Claude Managed Agents, Cursor Agents API, Deep Agents</td><td>via the LiteLLM gateway</td><td>yes</td><td>MIT</td></tr>
+</tbody>
+</table>
+</div>
+<p>Research Note: the Harness statement that other coding tools can be used alongside its agents comes from a single secondary source. Microsoft Foundry, Amazon Bedrock AgentCore and Google’s Gemini Enterprise Agent Platform were also examined; they are control planes for building enterprise agents on one hyperscaler, not for running coding harnesses per project, and are therefore not in the table. IBM watsonx Orchestrate and Red Hat’s offerings were not researched.</p>
+<h2 id="the-seams-open-standards"><a class="header" href="#the-seams-open-standards">The seams: open standards</a></h2>
+<p>A layered toolchain stays replaceable only where two layers meet through an open interface, a <em>seam</em>. Where the interface is vendor-specific, replacing either side means rewriting the integration.</p>
+<h3 id="the-agentic-ai-foundation"><a class="header" href="#the-agentic-ai-foundation">The Agentic AI Foundation</a></h3>
+<p>Most of these standards now have a common home. The Linux Foundation <a href="https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation">formed the <strong>Agentic AI Foundation (AAIF)</strong></a> on 9 December 2025 with three founding projects: MCP (from Anthropic), goose (from Block) and AGENTS.md (from OpenAI). As of <a href="https://aaif.io/news/agentic-ai-foundation-announces-four-new-projects">22 October 2026</a>, it hosts ten projects: A2A, Agent Router, agentgateway, AGENTS.md, goose, MCP, Agent Skills, Open Responses, OpenEnv and OpenSandbox.</p>
+<p>The <strong>Agent Client Protocol (ACP)</strong>, the standard that matters most for replacing a harness, is <strong>not</strong> an AAIF project. It is governed jointly by Zed and JetBrains under an <a href="https://agentclientprotocol.com/community/governance.md">interim model</a>, with the stated aim of moving to an independent foundation. See <a href="#agent-client-protocol-acp">Agentic Coding Harnesses § Agent Client Protocol (ACP)</a>.</p>
+<h3 id="what-each-standard-makes-replaceable"><a class="header" href="#what-each-standard-makes-replaceable">What each standard makes replaceable</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Standard</th><th>Seam</th><th>Steward</th><th>Status (December 2026)</th><th>What becomes replaceable</th><th>What stays vendor-specific</th></tr>
+</thead>
+<tbody>
+<tr><td><strong><a href="#what-is-mcp">MCP</a></strong></td><td>agent ↔ tools and data</td><td>AAIF</td><td>revision <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog.md">2026-07-28</a>; supported by all major harnesses</td><td>tool integrations</td><td>allow-lists and credentials per client or gateway</td></tr>
+<tr><td><strong>ACP</strong></td><td>client or orchestrator ↔ agent</td><td>Zed + JetBrains</td><td>protocol v1; <a href="https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json">registry</a> with 45 agents; remote transport “a work in progress”</td><td>the harness under one user interface or orchestrator</td><td>the harness’s configuration, login and permissions</td></tr>
+<tr><td><strong><a href="https://aaif.io/blog/a2a-joins-aaif">A2A</a></strong></td><td>agent ↔ agent</td><td>AAIF</td><td>v1.0 (March 2026)</td><td>delegation between agent frameworks</td><td>not used for selecting coding harnesses</td></tr>
+<tr><td><strong><a href="https://agents.md/">AGENTS.md</a></strong></td><td>instructions in the repository</td><td>AAIF</td><td>plain Markdown; “over 60k open-source projects”</td><td>one instruction file for most harnesses</td><td>precedence rules and rules directories</td></tr>
+<tr><td><strong><a href="https://agentskills.io/">Agent Skills</a></strong> (<code>SKILL.md</code>)</td><td>packaged procedures</td><td>AAIF</td><td>specification with six frontmatter fields</td><td>skill content</td><td>install paths and vendor extensions</td></tr>
+<tr><td><strong><a href="https://agent-plugins.org/">Agent Plugins</a></strong> (<code>plugin.json</code>)</td><td>bundle of skills, MCP servers and hooks</td><td>Amazon, Cursor, Microsoft, OpenAI, Vercel</td><td>1.0 (August 2026)</td><td>plugin packaging for its supporters</td><td>Claude Code has its own plugin format</td></tr>
+<tr><td><strong><a href="https://www.openresponses.org/">Open Responses</a></strong></td><td>client ↔ model API</td><td>AAIF</td><td>specification with acceptance tests</td><td>model provider, for its implementers</td><td>Anthropic and Google are not listed as implementers</td></tr>
+<tr><td><strong>OpenAI-compatible Chat Completions</strong></td><td>client ↔ model API</td><td>none (de facto)</td><td>de facto</td><td>model endpoint</td><td>differences in tool calling and reasoning fields</td></tr>
+<tr><td><strong><a href="https://github.com/open-telemetry/semantic-conventions-genai">OpenTelemetry GenAI semantic conventions</a></strong></td><td>telemetry of model, agent and tool calls</td><td>OpenTelemetry (CNCF)</td><td>Development; v0.1.0 (21 November 2026)</td><td>observability backend</td><td>attribute names can still change</td></tr>
+<tr><td><strong><a href="https://containers.dev/">Dev Container spec</a></strong>, OCI images</td><td>workspace definition</td><td>containers.dev; OCI</td><td>stable</td><td>environment definition</td><td>isolation, egress and secrets</td></tr>
+</tbody>
+</table>
+</div>
+<p>Three details in this table limit what the standards achieve today:</p>
+<ul>
+<li><strong>Instructions have converged, plugins have not.</strong> AGENTS.md is read by nearly all harnesses, and Claude Code <a href="https://code.claude.com/docs/en/memory">reads it natively since v2.1.277</a> when no <code>CLAUDE.md</code> exists; if both exist, it reads only <code>CLAUDE.md</code> by default. Skills share one format, although <a href="https://code.claude.com/docs/en/skills">Claude Code’s own extensions</a> work only in Claude Code. For plugins, Agent Plugins and Claude Code’s <a href="https://code.claude.com/docs/en/plugins-reference"><code>.claude-plugin/plugin.json</code></a> are two separate formats.</li>
+<li><strong>There is no single model API.</strong> Claude Code speaks the Anthropic Messages API, Codex the OpenAI Responses API, and many local servers the OpenAI Chat Completions API. A neutral model layer therefore still needs a translating gateway.</li>
+<li><strong>Replacing cloud agents is not standardised yet.</strong> ACP connects local agent processes. Because its remote transport is unfinished, orchestration of cloud agents across vendors still goes through vendor APIs (Claude Managed Agents, Cursor Agents API, assignment in GitHub or Jira).</li>
+</ul>
+<p>Research Note: the number of platforms that support Agent Skills differs widely between sources (“16+” in a third-party guide, “&gt;70” in <a href="https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation">Anthropic’s announcement</a>); only the vendor figure is primary.</p>
+<h2 id="per-project-policy"><a class="header" href="#per-project-policy">Per-project policy</a></h2>
+<p>Choosing tools per project only helps if the choice is enforced. A project’s requirements — for example “confidential, EU only, no cloud model, only these MCP servers” — must become configuration that the platform cannot silently ignore.</p>
+<h3 id="where-per-project-settings-live-today"><a class="header" href="#where-per-project-settings-live-today">Where per-project settings live today</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Layer</th><th>Mechanism</th><th>Granularity</th></tr>
+</thead>
+<tbody>
+<tr><td>Environment, isolation, egress</td><td>Coder Terraform template, <code>devcontainer.json</code>, OCI image</td><td>per template or repository</td></tr>
+<tr><td>Environment and instructions</td><td>Tembo project; <code>.openhands/</code> directory; AGENTS.md</td><td>per project or repository</td></tr>
+<tr><td>External agents</td><td>GitLab custom agent YAML, enabled per project</td><td>per project</td></tr>
+<tr><td>Approved agents</td><td>JetBrains Air Governance; GitHub agent policies</td><td>per group or organisation</td></tr>
+<tr><td>Allowed models and providers</td><td>Coder organisation settings; Claude apps gateway per identity-provider group; LiteLLM tags per team</td><td>per organisation, group or team</td></tr>
+<tr><td>Allowed MCP servers</td><td>Codex <code>requirements.toml</code>; Claude Code <code>managed-settings.json</code>; organisation-level MCP in Coder and Air Governance</td><td>per machine or organisation</td></tr>
+<tr><td>Single tool calls</td><td>Cedar policies in <a href="https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/">Amazon Bedrock AgentCore</a> (default-deny); Microsoft’s <a href="https://developer.microsoft.com/blog/securing-mcp-a-control-plane-for-agent-tool-execution/">Agent Governance Toolkit</a> (YAML, Rego or Cedar, preview)</td><td>per gateway or tool</td></tr>
+</tbody>
+</table>
+</div>
+<p>The table shows the main gap: <strong>there is no shared policy schema across harnesses</strong>. <a href="https://developers.openai.com/codex/enterprise/managed-configuration">Codex managed configuration</a> and <a href="https://code.claude.com/docs/en/settings">Claude Code managed settings</a> express similar concepts — allowed models, allowed MCP servers, sandbox and approval modes — in different files and formats. A neutral orchestrator would have to translate one project policy into each harness’s format, or enforce it outside the harness, at the gateway and in the sandbox. A research proposal, <a href="https://arxiv.org/abs/2612.03493">Agent Control as Code</a> (December 2026), describes one declaration compiled into several enforcement points such as Cedar rules, but no product implements this for coding harnesses yet.</p>
+<p>Two further gaps affect enforcement:</p>
+<ul>
+<li><strong>Agents that bypass the orchestrator.</strong> Coder’s ACP sub-agents use their own credentials and do not inherit Coder’s MCP servers. In OpenHands, a harness that is signed in to a personal subscription uses that login instead of an API key in the environment, so a corporate gateway configured through the API key is bypassed.</li>
+<li><strong>Fail-open defaults.</strong> See the next section.</li>
+</ul>
+<h3 id="routing-per-project-must-fail-closed"><a class="header" href="#routing-per-project-must-fail-closed">Routing per project must fail closed</a></h3>
+<p><a href="#data-classification-routing">Data-classification routing</a> sends confidential requests to a local model and others to the cloud. In LiteLLM, this is done with <a href="https://docs.litellm.ai/docs/proxy/tag_routing">tags</a> on deployments and requests; binding tags to teams is an Enterprise feature. The option <code>allow_fail_open</code> lets a request fall through to the default deployments when the tagged ones are unavailable, so “the ban is treated as advisory rather than failing the request”. For a confidential project, that default pool may be a cloud model.</p>
+<pre class="mermaid">flowchart LR
+    R["Request from&lt;br/&gt;confidential project"] --&gt; G{"Gateway"}
+    G --&gt;|"tag: confidential"| L["Local model"]
+    L -.-&gt;|"unavailable"| D{"Fail-open&lt;br/&gt;configured?"}
+    D --&gt;|"yes"| C["Default pool:&lt;br/&gt;cloud model ✗"]
+    D --&gt;|"no"| E["Error ✓"]
+</pre>
+
+<p>A per-project routing rule is only a policy if it fails closed: the project’s key must not reach any cloud deployment, <code>allow_fail_open</code> must not be set, and fallbacks must point only to other local deployments. The same consideration applies to harness policies. According to the Codex documentation, Codex continues without the managed requirements layer if no valid cached policy exists and the policy fetch fails.</p>
+<p>Research Note: the fail-open behaviour of Codex was seen only in a search snippet of the Codex documentation, and the precedence order of managed policy sources differs between versions of that documentation.</p>
+<h3 id="compliance-requirements"><a class="header" href="#compliance-requirements">Compliance requirements</a></h3>
+<p>Regulation pushes towards auditable, per-project records rather than towards specific tools:</p>
+<ul>
+<li><strong>EU AI Act.</strong> The Digital Omnibus on AI moved the obligations for high-risk systems to <a href="https://www.gibsondunn.com/eu-ai-act-omnibus-agreement"><strong>2 December 2027</strong> for Annex III systems and <strong>2 August 2028</strong> for Annex I systems</a>; the obligations for general-purpose AI models apply unchanged since 2 August 2025, and the AI literacy duty in Article 4 was softened to supporting AI literacy. For coding agents that build ordinary software, AI literacy is the immediately relevant duty; teams that build high-risk systems need the logging described in <a href="#audit-logs">Security § Audit Logs</a>. Platforms with exportable audit logs and OpenTelemetry telemetry make this easier.</li>
+<li><strong>NIST</strong> launched an <a href="https://www.nist.gov/caisi/ai-agent-standards-initiative">AI Agent Standards Initiative</a> on 17 February 2026, covering agent standards, interoperable protocols, and agent identity and authorization. Deliverables were not found yet.</li>
+<li><strong>Air gap.</strong> Of the platforms examined, only Coder (air-gapped) and GitLab Self-Managed with an offline licence (GitLab’s own agents only) document fully offline operation. Tembo and OpenHands claim it without an installation guide.</li>
+</ul>
+<p>Research Note: the Digital Omnibus dates are taken from law-firm publications that agree with each other; the text in the Official Journal of the EU was not checked.</p>
+<h2 id="a-reference-architecture"><a class="header" href="#a-reference-architecture">A reference architecture</a></h2>
+<p>Because no product meets all three requirements, the closest option is a composite. The following architecture is this book’s own synthesis; no source documents it as a whole.</p>
+<pre class="mermaid">flowchart TB
+    P["Per-project policy&lt;br/&gt;classification, residency,&lt;br/&gt;allowed agents, models, MCP servers"]
+    SDLC["SDLC triggers&lt;br/&gt;GitLab, GitHub, Jira, CI jobs"] --&gt; O
+    P --&gt; O["Self-hosted orchestrator&lt;br/&gt;OpenHands or Coder"]
+    O --&gt;|"ACP"| H["Harness&lt;br/&gt;Claude Code, Codex, Gemini CLI,&lt;br/&gt;OpenCode, Pi, …"]
+    H --&gt; SB["Sandbox per session&lt;br/&gt;OCI image, devcontainer.json,&lt;br/&gt;egress allow-list,&lt;br/&gt;proxy-inserted secrets"]
+    SB --&gt; GW["Gateway&lt;br/&gt;models + MCP,&lt;br/&gt;fail-closed per project"]
+    GW --&gt;|"confidential"| LM["Self-hosted models"]
+    GW --&gt;|"normal"| CM["Cloud models,&lt;br/&gt;EU regions where required"]
+    GW --&gt; MCP["Approved MCP servers"]
+    R["Repository&lt;br/&gt;AGENTS.md, SKILL.md, MCP lists"] -.-&gt; H
+    O -.-&gt;|"OTLP"| T["Telemetry and audit log"]
+    GW -.-&gt;|"OTLP"| T
+</pre>
+
+<p>With this architecture, the following parts can be replaced per project:</p>
+<ul>
+<li>the <strong>model</strong>, behind the gateway, through OpenAI-compatible or Open Responses endpoints;</li>
+<li>the <strong>tools</strong>, through MCP;</li>
+<li>the <strong>instructions and skills</strong>, through AGENTS.md and <code>SKILL.md</code>;</li>
+<li>the <strong>environment</strong>, through OCI images and <code>devcontainer.json</code>;</li>
+<li>the <strong>harness</strong>, through ACP.</li>
+</ul>
+<p>The enforcement points are the gateway and the sandbox with its egress control, both operated by the team itself. The orchestrator is a convenience that can be replaced, as long as everything project-specific is kept in open formats in the repository. A change of orchestrator or harness then costs reconfiguration, not a rewrite.</p>
+<p>For air-gapped or strictly confidential projects, the evidence supports only Coder or GitLab Self-Managed with an offline licence and GitLab’s own agents, in both cases combined with <a href="#local-models-and-hybrid-cloud-usage">local models</a>. OpenHands is a likely candidate, but without an air-gap guide. On GitLab, an open-source harness such as OpenCode could possibly run air-gapped as a <a href="#example-gitlab-self-managed-as-the-control-plane">custom external agent</a>, but this is not documented.</p>
+<p>Research Note: concentrating orchestration, model credentials and MCP credentials in one deployment enlarges the damage of a compromise. LiteLLM in particular had four vulnerabilities in CISA’s Known Exploited Vulnerabilities catalogue and two supply-chain compromises in 2026 (see <a href="#the-gateway-as-a-target">Security § The gateway as a target</a>).</p>
+<h3 id="example-gitlab-self-managed-as-the-control-plane"><a class="header" href="#example-gitlab-self-managed-as-the-control-plane">Example: GitLab Self-Managed as the control plane</a></h3>
+<p>Many teams already run GitLab on their own servers for repositories, issues and CI/CD. The obvious question is how far the same installation can serve as the control plane for coding agents. GitLab is the only product in this chapter that covers most of the SDLC and also documents fully offline operation, so it is a useful test of the reference architecture against a real product.</p>
+<p>Whether data stays in the customer’s network does not depend on GitLab itself but on the kind of agent. All three kinds run as CI/CD jobs on the customer’s runners and are started from issues, merge requests or events; they differ in which model they call:</p>
+<pre class="mermaid">flowchart LR
+    subgraph ON["Customer network"]
+      direction LR
+      GL["GitLab Self-Managed&lt;br/&gt;issue, merge request&lt;br/&gt;or event"]
+      A1["&lt;b&gt;Path 1&lt;/b&gt;&lt;br/&gt;GitLab's own agents"]
+      A2["&lt;b&gt;Path 2&lt;/b&gt;&lt;br/&gt;custom external agent,&lt;br/&gt;e.g. OpenCode"]
+      A3["&lt;b&gt;Path 3&lt;/b&gt;&lt;br/&gt;Claude Code or Codex&lt;br/&gt;as external agent"]
+      AG["Self-hosted&lt;br/&gt;AI Gateway"]
+      LM["Self-hosted model,&lt;br/&gt;e.g. vLLM"]
+    end
+    subgraph OFF["Internet"]
+      CP["Proxy on&lt;br/&gt;cloud.gitlab.com"]
+      VC["Anthropic or&lt;br/&gt;OpenAI"]
+    end
+    GL --&gt; A1
+    GL --&gt;|"feature flag"| A2
+    GL --&gt; A3
+    A1 --&gt;|"documented,&lt;br/&gt;offline possible"| AG --&gt; LM
+    A2 -.-&gt;|"possible,&lt;br/&gt;not documented"| LM
+    A3 --&gt;|"session content&lt;br/&gt;leaves the network"| CP --&gt; VC
+</pre>
+
+<ul>
+<li><strong>Path 1: GitLab’s own agents.</strong> They use <a href="https://docs.gitlab.com/administration/gitlab_duo_self_hosted/">self-hosted models</a> through a self-hosted AI Gateway. With an offline licence, GitLab documents <a href="https://docs.gitlab.com/administration/gitlab_duo_self_hosted/offline_deployment/">operation without any connection</a> to customers.gitlab.com, cloud.gitlab.com or GitLab’s agent service, from GitLab 18.9. The AI Gateway image, the flow executor image and the model server with its weights are copied into the network beforehand, and runners need no internet access.</li>
+<li><strong>Path 2: custom external agents.</strong> An administrator enables the feature flag <code>ai_catalog_create_third_party_flows</code>, which has been required since GitLab 18.8 and is disabled by default, in the Rails console with <code>Feature.enable(:ai_catalog_create_third_party_flows)</code>, optionally for one project only. Custom agents can be created only on Self-Managed (“On GitLab.com, you cannot create custom external agents”). A custom agent is defined by a container image, shell commands and the CI/CD variables it receives. GitLab’s AI Gateway is involved only when the definition sets <code>injectGatewayToken: true</code> for GitLab-managed credentials, which exist only for Claude and Codex. In principle, an image with OpenCode preinstalled can therefore call a self-hosted model in the same network.</li>
+<li><strong>Path 3: Claude Code and Codex as external agents.</strong> They call their vendors’ models; GitLab’s <a href="https://docs.gitlab.com/user/duo_agent_platform/agents/external_examples/">examples</a> route them through a proxy on <code>cloud.gitlab.com</code>. The <a href="https://docs.gitlab.com/user/duo_agent_platform/agents/external/">external agents page</a> states “Not available on GitLab Duo with self-hosted models”. Prompts, file excerpts and command output therefore leave the network, even though the job runs on the customer’s runner.</li>
+</ul>
+<p>The advantages and disadvantages, ordered by the layers of the reference architecture:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Aspect</th><th>Advantages</th><th>Disadvantages</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>SDLC coverage</strong></td><td>Issues, merge requests, CI/CD and security scanning in one installation; agents are started by mentions and events</td><td>Deployment and operation are GitLab features, not agent features</td></tr>
+<tr><td><strong>Agent choice</strong></td><td>Agents are enabled per project; custom agents can wrap any harness that runs in a container</td><td>Only Claude Code and Codex are integrated; custom agents depend on a feature flag that is off by default</td></tr>
+<tr><td><strong>Models</strong></td><td>GitLab’s own agents run on self-hosted models, also offline</td><td>Integrated external agents use their vendors’ clouds; whether the restriction also covers custom agents is not documented</td></tr>
+<tr><td><strong>Isolation</strong></td><td>Jobs run on the customer’s runners, in the customer’s network</td><td>GitLab states that its prompt-injection scanning “is not available for external agents” and that they do not have the same network isolation as GitLab’s own agents</td></tr>
+<tr><td><strong>Governance</strong></td><td>The <a href="https://docs.gitlab.com/user/ai-governance/externally-connected-agents/">AI Governance dashboard</a> also shows sessions of Claude Code, OpenCode, Cursor and Codex on developers’ computers</td><td>The dashboard for those sessions is in beta</td></tr>
+<tr><td><strong>Support and stability</strong></td><td>Paths 1 and 3 are documented features</td><td>GitLab <a href="https://docs.gitlab.com/administration/feature_flags/">warns</a> that problems caused by features disabled by default “aren’t covered by GitLab Support” and that such features “may change or be removed without notice”</td></tr>
+<tr><td><strong>Licensing</strong></td><td>Online licences are billed by usage</td><td>External agents need the Premium or Ultimate tier; offline operation needs the GitLab Duo Agent Platform Self-Hosted add-on under an Enterprise License Agreement</td></tr>
+<tr><td><strong>Lock-in</strong></td><td>Repository, issues and pipelines are already in GitLab for many teams</td><td>GitLab becomes the control plane: CI/CD definitions, AI Catalog entries and agent policies are GitLab-specific and cannot be moved to another orchestrator</td></tr>
+</tbody>
+</table>
+</div>
+<p>The result depends on the path:</p>
+<ul>
+<li><strong>GitLab with its own agents and self-hosted models</strong> is a supported option for air-gapped projects, comparable to Coder. The choice of harness is limited to GitLab’s agents.</li>
+<li><strong>GitLab with OpenCode or another open-source harness as a custom agent</strong> would combine an open harness, a self-hosted model and the GitLab integration, but it relies on an unsupported feature flag and on behaviour that GitLab does not document. Test it before relying on it.</li>
+<li><strong>GitLab with Claude Code or Codex</strong> is convenient, but in terms of data it is not an on-premises setup.</li>
+</ul>
+<p>If the custom-agent path does not work, OpenCode can still run against a self-hosted model as an ordinary CI/CD job. That needs neither a Duo licence nor the feature flag, but it loses the Duo integration: starting agents by mentions, the AI Catalog and the governance dashboard.</p>
+<p>Research Note: path 2 is this book’s inference from GitLab’s documentation, not a documented or tested setup. The documentation does not say whether the restriction “Not available on GitLab Duo with self-hosted models” applies to custom external agents or only to the integrated Claude Code and Codex agents. It also does not say whether custom external agents work on an instance with an offline licence, and its only examples (Claude Code and Codex) download tools from the internet at runtime. GitLab’s documentation states both that the feature flag for external agents is enabled by default and that the additional flag for creating custom agents is disabled by default. Operating effort, hardware sizing for the self-hosted AI Gateway and model server, and prices were not researched.</p>
+<h2 id="remaining-lock-in"><a class="header" href="#remaining-lock-in">Remaining lock-in</a></h2>
+<p>Even with open standards at every seam, these parts stay vendor-specific:</p>
+<ul>
+<li><strong>The orchestrator.</strong> Each orchestrator has its own model of projects, templates, policies and audit history. None of them can export these to another.</li>
+<li><strong>Harness policy and plugin formats.</strong> <code>managed-settings.json</code>, <code>requirements.toml</code> and the plugin formats are not interchangeable (see <a href="#per-project-policy">Per-project policy</a>).</li>
+<li><strong>Subscription terms.</strong> <a href="https://code.claude.com/docs/en/legal-and-compliance">Anthropic</a> allows an end user to sign in to the unmodified Claude Code binary with their own subscription, also where a platform hosts Claude Code, but does not allow third-party developers to offer Claude.ai login or to route requests through consumer-plan credentials. Another harness such as OpenCode or Pi therefore needs an API key or a cloud provider to use Claude models. OpenAI’s <a href="https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites">“Sign in with ChatGPT”</a> lets several ChatGPT plans be used in participating apps, and “supported open-source tools remain available to all ChatGPT users”. The choice of harness per project is therefore also a question of billing terms.</li>
+<li><strong>Cloud-agent features and memory.</strong> Proxy-inserted secrets, egress firewalls, snapshots, review bots and memory stores differ per vendor; no standard covers them.</li>
+<li><strong>Audit and evaluation data.</strong> Vendors export audit data in their own schemas, and the OpenTelemetry GenAI conventions are not yet stable.</li>
+<li><strong>Governance of the harness seam.</strong> MCP, AGENTS.md, Agent Skills, A2A and Open Responses are under the AAIF; ACP, the protocol for replacing the harness, is still governed by two vendors.</li>
+</ul>
+<p>Research Note: Tembo lets users connect Claude Code to a personal Claude subscription by copying an authentication code from Anthropic’s sign-in page into Tembo. Whether this fits Anthropic’s rule that third parties may not “collect, store, or intermediate Claude.ai credentials or session tokens” cannot be determined from public documents. A press report that Anthropic relaxed its rules for third-party use from June 2026 could not be confirmed from a primary source.</p>
+<p>The gap would close with a stable remote transport for ACP, a shared, harness-neutral policy schema, ACP under a neutral foundation, one plugin format, and stable OpenTelemetry GenAI conventions. Until then, the practical rule is: <strong>own the enforcement points</strong> (gateway, sandbox, egress), <strong>keep project-specific content in open formats</strong> in the repository, and <strong>treat the orchestrator as replaceable</strong>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="special-use-cases"><a class="header" href="#special-use-cases">Special Use Cases</a></h1>
 <p>This chapter is a container for several sub chapters discussing special use cases or in other word, topics that are usually not relevant for SW developer, using agentic coding, in general.</p>
@@ -3658,7 +3939,7 @@ Giving each agent its own identity and access rules in a small team’s network 
 <li><strong>The right runtime.</strong> Sandboxes that use gVisor cannot use OpenSandbox’s egress policy or Credential Vault (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md">runtime matrix</a>). Because egress control is the most important control in this book’s threat model, use Kata or Fast Sandbox instead.</li>
 <li><strong>Tolerance for a young project.</strong> OpenSandbox was published in March 2026 and releases often. Its server runs as a single replica: “General multi-replica Server HA is not yet supported” (<a href="https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/deployment/index.md">deployment</a>). The README also states a “signing and provenance gap” in current releases.</li>
 </ul>
-<h3 id="comparison-1"><a class="header" href="#comparison-1">Comparison</a></h3>
+<h3 id="comparison-2"><a class="header" href="#comparison-2">Comparison</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -3885,6 +4166,10 @@ steps:
 <p>the semantic tree of a UI (element roles, names, states — ARIA on the web) that a browser exposes for assistive technology; browser-automation agents drive and assert against it instead of screenshots or CSS selectors because it is deterministic, cheap (~200–400 tokens per snapshot), and survives visual refactors. Contrast pixel-based <a href="#computer-use--browser-use">computer use</a>. See <a href="#integration-and-end-to-end-testing-with-a-browser-in-the-loop">Quality § Integration and end-to-end testing with a browser in the loop</a>.</p>
 <h4 id="accumulative-linear-caching"><a class="header" href="#accumulative-linear-caching">Accumulative linear caching</a></h4>
 <p>how agentic harnesses extend their prompt cache: since conversation history is append-only, the server simply grows the existing KV cache with each new turn instead of recomputing it. See <a href="#prompt-caching---efficient-cloud-model-integration">Basics § Prompt caching</a>.</p>
+<h4 id="agent-client-protocol-acp-1"><a class="header" href="#agent-client-protocol-acp-1">Agent Client Protocol (ACP)</a></h4>
+<p>an open JSON-RPC protocol between a client (an editor, an IDE or an orchestration platform) and a coding agent, so that one client can drive many agents without an integration per agent; local agents run as subprocesses over stdio, remote transport is still in progress. Governed jointly by Zed and JetBrains, not by the Agentic AI Foundation; its registry lists 45 agents (December 2026). See <a href="#agent-client-protocol-acp">Agentic Coding Harnesses § Agent Client Protocol (ACP)</a>.</p>
+<h4 id="agentic-ai-foundation-aaif"><a class="header" href="#agentic-ai-foundation-aaif">Agentic AI Foundation (AAIF)</a></h4>
+<p>a Linux Foundation body founded on 9 December 2025 that hosts open agent standards and tools, among them MCP, AGENTS.md, A2A, Agent Skills, Open Responses, agentgateway, Agent Router, goose, OpenEnv and OpenSandbox. See <a href="#the-agentic-ai-foundation">Vendor-Neutral Toolchains § The Agentic AI Foundation</a>.</p>
 <h4 id="agentic-business-workflows-1"><a class="header" href="#agentic-business-workflows-1">Agentic Business Workflows</a></h4>
 <p>the general, single-project pattern for a software factory’s human stakeholders — owners who want a financial/throughput view, contractors who need a task queue of exactly what’s paused waiting on them, and the customer who wants a roadmap — tied together by a financial ledger separating compute from contractor cost and durable human-in-the-loop gates. See <a href="#agentic-business-workflows">SW Factories § Agentic Business Workflows</a>.</p>
 <h4 id="agentic-rag"><a class="header" href="#agentic-rag">Agentic RAG</a></h4>
@@ -3893,10 +4178,16 @@ steps:
 <p>a security-operations center where named AI agents (detection building, triage, threat hunting, guided response) handle discrete SOC tasks, with autonomy typically bounded by an approval gate on actions outside a pre-defined permitted set — an industry-wide term (Splunk, CrowdStrike, Palo Alto Networks all use it) that mirrors the bounded-delegation autonomy models this book describes for coding agents. See <a href="#agentic-soc-autonomy-levels-applied-to-security-operations">Splunk § Agentic SOC</a> and <a href="#agentic-soc-governing-agents-with-agents">Security § Agentic SOC: governing agents with agents</a>.</p>
 <h4 id="agentic-software-factory"><a class="header" href="#agentic-software-factory">Agentic Software Factory</a></h4>
 <p>an organizational architecture in which AI agents autonomously execute the actual SDLC work (planning, coding, testing, reviewing) rather than a pipeline merely automating steps humans still perform by hand; per Addy Osmani, “not a bigger agent; it is an org chart made of loops.” See <a href="#agentic-sw-factories">SW Factories § Agentic SW Factories</a>.</p>
+<h4 id="agent-plugins"><a class="header" href="#agent-plugins">Agent Plugins</a></h4>
+<p>an open packaging format (<code>plugin.json</code> with skills, MCP servers and hooks) steered by Amazon, Cursor, Microsoft, OpenAI and Vercel; Claude Code uses its own, separate plugin format. See <a href="#what-each-standard-makes-replaceable">Vendor-Neutral Toolchains § What each standard makes replaceable</a>.</p>
+<h4 id="agentsmd"><a class="header" href="#agentsmd">AGENTS.md</a></h4>
+<p>a plain Markdown file in a repository with instructions for coding agents, read by most harnesses and stewarded by the Agentic AI Foundation; Claude Code reads it when no <code>CLAUDE.md</code> exists. See <a href="#what-each-standard-makes-replaceable">Vendor-Neutral Toolchains § What each standard makes replaceable</a>.</p>
 <h4 id="agent-sandbox"><a class="header" href="#agent-sandbox">Agent sandbox</a></h4>
 <p>an isolated boundary (in-process syscall restriction, a container, or a Firecracker-style micro-VM) that an autonomous agent’s shell, network and file-write actions run inside, so a bad tool call or a prompt-injected instruction cannot reach the host. See <a href="#the-isolation-spectrum">Security § The isolation spectrum</a>.</p>
 <h4 id="agent-scaffold"><a class="header" href="#agent-scaffold">Agent scaffold</a></h4>
 <p>the harness (system prompt, tool set, control loop, step budget) wrapped around a model to run a benchmark like SWE-bench, which only grades the resulting patch. The same model scores very differently across scaffolds (mini-SWE-agent, OpenHands, Claude Code), so a benchmark number is a property of <em>(model × scaffold × settings)</em>, not the model alone. See <a href="#benchmarks">Local Models § Benchmarks</a>.</p>
+<h4 id="agent-skills-skillmd"><a class="header" href="#agent-skills-skillmd">Agent Skills (<code>SKILL.md</code>)</a></h4>
+<p>an open format for packaged procedural knowledge: a folder with a <code>SKILL.md</code> file whose frontmatter names and describes the skill, loaded by the agent only when needed; an Agentic AI Foundation project since October 2026. Vendor-specific frontmatter extensions are not portable. See <a href="#what-each-standard-makes-replaceable">Vendor-Neutral Toolchains § What each standard makes replaceable</a>.</p>
 <h4 id="aider-polyglot"><a class="header" href="#aider-polyglot">Aider polyglot</a></h4>
 <p>a benchmark of the 225 hardest Exercism exercises across six languages that scores both whether the model solves the problem (after one retry) and whether it emits a diff the harness can apply — i.e. it tests editing existing code, not just writing it. See <a href="#benchmarks">Local Models § Benchmarks</a>.</p>
 <h4 id="aperture"><a class="header" href="#aperture">Aperture</a></h4>
@@ -3951,6 +4242,8 @@ steps:
 <p>deliberately managing what occupies an LLM’s context window at each turn — what’s included, left out, summarized, or repositioned — instead of letting a conversation’s context grow unmanaged. See <a href="#context-engineering">Basics § Context engineering</a>.</p>
 <h4 id="context-window-explosion"><a class="header" href="#context-window-explosion">Context window explosion</a></h4>
 <p>the failure mode where dumping a large, self-describing schema (a full GraphQL schema or an OpenAPI spec with 50+ endpoints) directly into an LLM’s context exhausts the context window and inflates token cost; mitigated by exposing only curated operations or a filtered/searchable subset of endpoints. See <a href="#graphql">Agentic Coding Harnesses § GraphQL</a>.</p>
+<h4 id="control-plane-agentic-coding"><a class="header" href="#control-plane-agentic-coding">Control plane (agentic coding)</a></h4>
+<p>the management layer that decides which agents, models, tools and sandboxes are used, starts and tracks agent sessions, and enforces policies, as opposed to the execution layer where commands run. Whether it runs on the customer’s infrastructure determines where session content goes. See <a href="#three-kinds-of-control-plane">Vendor-Neutral Toolchains § Three kinds of control plane</a>.</p>
 <h4 id="copy-on-write-memory-sharing"><a class="header" href="#copy-on-write-memory-sharing">Copy-on-write (memory sharing)</a></h4>
 <p>requests sharing an identical prompt prefix (e.g. the same system prompt) point at the same physical KV cache blocks until one of them diverges, only then cloning the block. See <a href="#pagedattention-vllm">Basics § PagedAttention (vLLM)</a>.</p>
 <h4 id="coverage-guided-fuzzing"><a class="header" href="#coverage-guided-fuzzing">Coverage-guided fuzzing</a></h4>
@@ -4001,6 +4294,8 @@ steps:
 <p>OWASP LLM06: giving an agent more permissions, autonomy, or tools than its task needs, widening the damage a prompt injection or model error can cause. See <a href="#prompt-injection-and-excessive-agency">Local Models § Prompt injection and excessive agency</a>.</p>
 <h4 id="expert-offloading"><a class="header" href="#expert-offloading">Expert offloading</a></h4>
 <p>running a Mixture-of-Experts model larger than VRAM by keeping attention, the KV cache, the router and the shared experts on the GPU while pushing the routed-expert FFN weights to CPU RAM (e.g. llama.cpp’s <code>--n-cpu-moe</code>, KTransformers); effective because routed experts fire rarely but are the bulk of the parameters. See <a href="#mixture-of-experts-modells">Local Models § Mixture of Experts Modells</a>.</p>
+<h4 id="fail-closed-routing"><a class="header" href="#fail-closed-routing">Fail-closed routing</a></h4>
+<p>a routing rule that rejects a request when the permitted target is unavailable, instead of falling back to another target; required for data-classification routing, because a fail-open fallback can send confidential requests to a cloud model. See <a href="#routing-per-project-must-fail-closed">Vendor-Neutral Toolchains § Routing per project must fail closed</a>.</p>
 <h4 id="feature-flag-progressive-delivery"><a class="header" href="#feature-flag-progressive-delivery">Feature flag (progressive delivery)</a></h4>
 <p>a runtime switch that decouples deploy from release, so agent-generated code can be merged continuously while exposure is ramped 1% → 5% → 25% → 100% with automatic rollback on regression; bounds the blast radius of an under-reviewed change to the rollout percentage. See <a href="#feature-flags-and-progressive-delivery-as-a-throughput-safety-net">Quality § Feature flags and progressive delivery as a throughput safety net</a>.</p>
 <h4 id="fill-in-the-middle-fim"><a class="header" href="#fill-in-the-middle-fim">Fill-in-the-middle (FIM)</a></h4>
@@ -4051,6 +4346,8 @@ steps:
 <p>getting a model to violate its own safety training. Distinct from <a href="#prompt-injection">prompt injection</a>, which is getting a model to disregard the <em>developer’s</em> instructions in favour of instructions in untrusted data — a coding agent can be perfectly aligned and still be prompt-injected. See <a href="#handling-prompt-injection">Security § Handling Prompt Injection</a>.</p>
 <h4 id="januscape--zapscape"><a class="header" href="#januscape--zapscape">Januscape / Zapscape</a></h4>
 <p>two 2026 guest-to-host escape vulnerabilities in KVM/x86’s shadow MMU (CVE-2026-53359, disclosed July 2026, and CVE-2026-64561), exploitable by root in a guest VM that has nested virtualization exposed; the reason that enabling nesting for agent VMs widens the hypervisor host’s attack surface. See <a href="#security-cost-januscape-and-zapscape">Self-Hosted Sandboxes with Proxmox § Security cost: Januscape and Zapscape</a>.</p>
+<h4 id="jetbrains-air-governance"><a class="header" href="#jetbrains-air-governance">JetBrains Air Governance</a></h4>
+<p>JetBrains’ hosted console (formerly JetBrains Central, generally available since October 2026) for approving agents, model providers and MCP servers and setting credit limits across vendors, per group of users. See <a href="#governance-consoles-and-gateways">Vendor-Neutral Toolchains § Governance consoles and gateways</a>.</p>
 <h4 id="just-in-time-jit-context-sourcing"><a class="header" href="#just-in-time-jit-context-sourcing">Just-in-time (JIT) context sourcing</a></h4>
 <p>keeping only lightweight references (file paths, symbol structures) in context and reading or greping specific files/lines only when a step actually needs them, instead of loading an entire codebase up front. See <a href="#multi-turn-loops-and-loop-engineering">Basics § multi-turn loops and Loop engineering</a>.</p>
 <h4 id="just-in-time-jit-privilege-elevation"><a class="header" href="#just-in-time-jit-privilege-elevation">Just-in-time (JIT) privilege elevation</a></h4>
@@ -4058,7 +4355,7 @@ steps:
 <h4 id="kata-containers"><a class="header" href="#kata-containers">Kata Containers</a></h4>
 <p>an OCI-compatible container runtime that transparently boots a lightweight KVM virtual machine (with its own guest kernel) per pod, at roughly 50–100 ms to boot the VM (a ready pod takes seconds) and 100–200 MiB overhead; VMM backends include QEMU, Firecracker and Cloud Hypervisor. Daytona’s opt-in stronger-isolation mode. See <a href="#the-isolation-spectrum">Security § The isolation spectrum</a>.</p>
 <h4 id="kernel-samepage-merging-ksm"><a class="header" href="#kernel-samepage-merging-ksm">Kernel Samepage Merging (KSM)</a></h4>
-<p>a Linux kernel feature that merges identical memory pages across processes or VMs, so that many similar VMs need less RAM. Enabled by default in Proxmox VE, but a documented side channel between VMs; it can be switched off per VM. See <a href="#comparison-1">Self-Hosted Sandboxes with Proxmox § Comparison</a>.</p>
+<p>a Linux kernel feature that merges identical memory pages across processes or VMs, so that many similar VMs need less RAM. Enabled by default in Proxmox VE, but a documented side channel between VMs; it can be switched off per VM. See <a href="#comparison-2">Self-Hosted Sandboxes with Proxmox § Comparison</a>.</p>
 <h4 id="k-quant--i-quant"><a class="header" href="#k-quant--i-quant">K-quant / i-quant</a></h4>
 <p>llama.cpp’s two families of GGUF weight quantization: K-quants (<code>Q2_K</code>–<code>Q6_K</code>, with <code>_S</code>/<code>_M</code>/<code>_L</code> mixes) spend more bits on the tensors that matter most; i-quants (<code>IQ1</code>–<code>IQ4</code>) use codebook quantization for very low bit rates but need an importance matrix to hold quality. <code>Q4_K_M</code> and <code>Q5_K_M</code> are the common sweet spots. See <a href="#quantization">Local Models § Quantization</a>.</p>
 <h4 id="kv-cache-key-value-cache--token-cache"><a class="header" href="#kv-cache-key-value-cache--token-cache">KV cache (Key-Value cache / token cache)</a></h4>
@@ -4153,6 +4450,8 @@ steps:
 <p>a request credential that names both the agent (a stable non-human identity) and the human principal who invoked it, so the resource server can authorise the action as the <strong>intersection</strong> of the two parties’ permissions rather than their union — closing the confused-deputy path where an agent acts with more authority than its user. See <a href="#agent-identity">Security § Agent Identity</a>.</p>
 <h4 id="open-webui-1"><a class="header" href="#open-webui-1">Open WebUI</a></h4>
 <p>a self-hosted, ChatGPT-style web frontend that ships no models of its own and connects to Ollama or any OpenAI-compatible backend; a chat and admin surface, not a coding agent. Licensed BSD-3-Clause plus a branding-protection clause (removable only for deployments of ≤50 users). See <a href="#open-webui">Local Models § Open-WebUI</a>.</p>
+<h4 id="open-responses"><a class="header" href="#open-responses">Open Responses</a></h4>
+<p>an open specification, based on the OpenAI Responses API, for a model API that several providers implement, with acceptance tests; an Agentic AI Foundation project. Anthropic and Google are not listed as implementers. See <a href="#what-each-standard-makes-replaceable">Vendor-Neutral Toolchains § What each standard makes replaceable</a>.</p>
 <h4 id="openrouter"><a class="header" href="#openrouter">OpenRouter</a></h4>
 <p>a cloud aggregation API exposing 500+ models behind one OpenAI-compatible (and Anthropic-compatible) endpoint with automatic provider routing and failover; no markup on inference, a percentage fee on credit purchases, and per-request privacy controls including <code>zdr: true</code>. See <a href="#open-router">Local Models § Open Router</a>.</p>
 <h4 id="opensandbox"><a class="header" href="#opensandbox">OpenSandbox</a></h4>
@@ -4160,11 +4459,11 @@ steps:
 <h4 id="openshell"><a class="header" href="#openshell">OpenShell</a></h4>
 <p>NVIDIA’s local or remote sandbox for agents, with policies for filesystem, process, network, credential and inference access. One of the isolation methods documented by the Pi coding agent. See <a href="#how-current-agents-sandbox-by-default">Security § How current agents sandbox by default</a>.</p>
 <h4 id="opentelemetry-genai-semantic-conventions"><a class="header" href="#opentelemetry-genai-semantic-conventions">OpenTelemetry GenAI semantic conventions</a></h4>
-<p>the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invocations, model generations, tool calls, and guardrail checks, with prompt and response <strong>content capture as a separate opt-in mechanism</strong> (structured log events correlated to the span) so it can be filtered or dropped at the collector without changing application code. See <a href="#audit-logs">Security § Audit Logs</a>.</p>
+<p>the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invocations, model generations, tool calls, and guardrail checks, with prompt and response <strong>content capture as a separate opt-in mechanism</strong> (structured log events correlated to the span) so it can be filtered or dropped at the collector without changing application code. Still at Development status (first release v0.1.0, November 2026). See <a href="#audit-logs">Security § Audit Logs</a>.</p>
 <h4 id="oracle-test-oracle"><a class="header" href="#oracle-test-oracle">Oracle (test oracle)</a></h4>
 <p>the mechanism that decides whether a test’s observed result is correct: a hard-coded expected value, a stated invariant (property-based testing), an implicit “must not crash” (fuzzing), a machine-checkable contract, or a reference implementation (differential testing). In agentic coding a strong oracle is one the agent cannot make pass by editing it to match the code (contrast the <em>test oracle problem</em> entry below). See <a href="#the-oracle-problem">Quality § The oracle problem</a>.</p>
 <h4 id="orchestration-platform"><a class="header" href="#orchestration-platform">Orchestration platform</a></h4>
-<p>a platform that starts, schedules, tracks and governs many coding agents in parallel and provides their environments, so that a team does not build this layer itself on top of a <a href="#sandbox-primitive">sandbox primitive</a>. Examples are Warp Oz, Coder, OpenHands and the cloud services of the agent vendors. See <a href="#orchestration-platforms">Security § Orchestration platforms</a>.</p>
+<p>a platform that starts, schedules, tracks and governs many coding agents in parallel and provides their environments, so that a team does not build this layer itself on top of a <a href="#sandbox-primitive">sandbox primitive</a>. Examples are Warp Oz, Coder, OpenHands and the cloud services of the agent vendors. See <a href="#orchestration-platforms">Security § Orchestration platforms</a> and <a href="#vendor-neutral-toolchains">Vendor-Neutral Toolchains</a>.</p>
 <h4 id="outer-harness"><a class="header" href="#outer-harness">Outer harness</a></h4>
 <p>the architectural layer of guardrails and context an engineering team builds on top of an inner harness (guides like <code>CLAUDE.md</code>, quality gates, infrastructure ops) to make it follow the organization’s standards; highly customizable. See <a href="#inner-harness-vs-outer-harness">Agentic Coding Harnesses § Inner harness vs. outer harness</a>.</p>
 <h4 id="pagedattention"><a class="header" href="#pagedattention">PagedAttention</a></h4>
