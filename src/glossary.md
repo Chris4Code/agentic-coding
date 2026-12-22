@@ -270,6 +270,9 @@ the core runtime loop built directly into an agent tool and shipped by its AI ve
 #### Intent Thinking
 the human competency BCG Platinion pairs with harness engineering in an agentic software factory: translating business needs into precise, testable descriptions of desired outcomes, since humans no longer write or review the code itself. See [SW Factories § Agentic SW Factories](./sw-factories.md#agentic-sw-factories).
 
+#### Issue-tracker trigger
+starting a coding agent from an issue tracker (Linear, Jira, GitHub Issues) by assigning or delegating an issue to it, mentioning it in a comment, or through a triage rule. The issue text and comments become part of the agent's prompt, so anyone who can write them, including external senders whose emails or support tickets become issues, can attempt an [indirect prompt injection](#indirect-prompt-injection). See [Security § Issue trackers as a trigger surface](./security.md#issue-trackers-as-a-trigger-surface).
+
 #### Jailbreaking
 getting a model to violate its own safety training. Distinct from [prompt injection](#prompt-injection), which is getting a model to disregard the *developer's* instructions in favour of instructions in untrusted data — a coding agent can be perfectly aligned and still be prompt-injected. See [Security § Handling Prompt Injection](./security.md#handling-prompt-injection).
 
@@ -317,6 +320,9 @@ a family of overlapping numbered taxonomies (Dan Shapiro's five, Steve Yegge's e
 
 #### Leverage-Point Model
 a software factory model that retains full human review but compresses and front-loads it via a staged pre-planning process (e.g. product → architecture → program design → vertical slices, each gated by explicit human sign-off), so review becomes fast confirmation of already-agreed decisions rather than open-ended discovery. See [SW Factories § Leverage-Point Model](./sw-factories.md#leverage-point-model).
+
+#### Linear Code
+the cloud coding agent built into the Linear issue tracker (December 2026; coding sessions since June 2026). It runs Claude Code or Codex in Linear-managed sandboxes with configurable environments, secrets, spending limits and model controls, which makes Linear an [orchestration platform](#orchestration-platform) for its own agent; third-party agents are only dispatched from Linear and tracked in its *Workbench* view. See [Security § Linear](./security.md#linear).
 
 #### Linked clone
 a Proxmox VM created from a read-only template whose disk is shared copy-on-write, so creation is nearly instantaneous and initially uses no extra space; requires snapshot-capable storage (ZFS, LVM-thin, Ceph RBD, qcow2). The basis of the VM-per-agent sandbox pattern. See [Self-Hosted Sandboxes with Proxmox § Option 1: One Proxmox VM per agent](./special-use-cases/self-hosted-sandboxes-with-proxmox.md#option-1-one-proxmox-vm-per-agent).
@@ -451,7 +457,7 @@ the OpenTelemetry standard for agent/LLM telemetry: typed spans for agent invoca
 the mechanism that decides whether a test's observed result is correct: a hard-coded expected value, a stated invariant (property-based testing), an implicit "must not crash" (fuzzing), a machine-checkable contract, or a reference implementation (differential testing). In agentic coding a strong oracle is one the agent cannot make pass by editing it to match the code (contrast the *test oracle problem* entry below). See [Quality § The oracle problem](./quality.md#the-oracle-problem).
 
 #### Orchestration platform
-a platform that starts, schedules, tracks and governs many coding agents in parallel and provides their environments, so that a team does not build this layer itself on top of a [sandbox primitive](#sandbox-primitive). Examples are Warp Oz, Coder, OpenHands and the cloud services of the agent vendors. See [Security § Orchestration platforms](./security.md#orchestration-platforms) and [Vendor-Neutral Toolchains](./vendor-neutral-toolchains.md).
+a platform that starts, schedules, tracks and governs many coding agents in parallel and provides their environments, so that a team does not build this layer itself on top of a [sandbox primitive](#sandbox-primitive). Examples are Warp Oz, Coder, OpenHands, the cloud services of the agent vendors, and Linear for its own coding agent ([Linear Code](#linear-code)). See [Security § Orchestration platforms](./security.md#orchestration-platforms) and [Vendor-Neutral Toolchains](./vendor-neutral-toolchains.md).
 
 #### Outer harness
 the architectural layer of guardrails and context an engineering team builds on top of an inner harness (guides like `CLAUDE.md`, quality gates, infrastructure ops) to make it follow the organization's standards; highly customizable. See [Agentic Coding Harnesses § Inner harness vs. outer harness](./agentic-coding-harnesses.md#inner-harness-vs-outer-harness).
@@ -659,6 +665,9 @@ Splunk's term for real-time LLM token-spend attribution (by team, employee, and 
 
 #### Tool poisoning
 an [indirect prompt injection](#indirect-prompt-injection) carried in the *description* of a tool an agent loads (most often an MCP tool), so attacker instructions reach the model before the tool is ever called. Related: *rug-pull*, where a tool's definition changes after the user approved it. See [Security § Zero-Trust for AI Agents](./security.md#zero-trust-for-ai-agents).
+
+#### Toxic agent flow
+Invariant Labs' term (May 2025) for an [indirect prompt injection](#indirect-prompt-injection) that makes an agent run a harmful sequence of legitimate tool calls; their example is a malicious public GitHub issue that leads an agent to copy private-repository data into a public pull request. Classified as an architectural problem of the agent system, not a bug in a single tool. See [Security § Issue trackers as a trigger surface](./security.md#issue-trackers-as-a-trigger-surface).
 
 #### Unified memory
 a single pool of RAM shared by CPU and GPU with no PCIe copy and no separate VRAM to size, as on Apple Silicon and AMD "Strix Halo" / NVIDIA DGX Spark machines; trades a large model capacity for memory bandwidth well below a discrete GPU's. See [Local Models § AI-Workstations](./local-models.md#ai-workstations).

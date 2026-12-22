@@ -281,7 +281,7 @@ Research Note: the Docker statement comes from Warp's enterprise documentation. 
 * **Egress and credentials.** The Helm chart contains a NetworkPolicy that [must be switched on](https://docs.openhands.dev/enterprise/k8s-install/sandbox-network-access.md). An allow-list by host name needs your own proxy or firewall. Secrets are passed as [environment variables](https://docs.openhands.dev/sdk/guides/secrets.md), so a subverted agent can read them.
 * **Price.** The open-source edition is free; self-hosted Teams costs $500 per month including 10 users ([pricing](https://www.openhands.dev/pricing)).
 
-Research Note: OpenHands states that "nothing leaves your environment" with Enterprise, but no installation guide for air-gapped operation was found.
+Research Note: OpenHands states that "nothing leaves your environment" with Enterprise, but no installation guide for air-gapped operation was found. Its own [Linear integration page](https://docs.openhands.dev/openhands/usage/cloud/project-management/linear-integration.md) is still marked "Coming soon" (December 2026); the integration uses a Linear API key and a webhook rather than Linear's Agent API.
 
 #### Grok Build cloud agents (formerly Cursor)
 
@@ -359,6 +359,18 @@ Anthropic has offered **Claude Code cloud sessions** since [October 2025](https:
 
 Research Note: how widely Tembo is used could not be corroborated; the customer numbers in secondary sources contradict each other. The claim of "full air-gap support" appears only on the [product page](https://www.tembo.io/self-hosted), without a technical guide.
 
+#### Linear
+
+**[Linear](https://linear.app/)** is an issue tracker, and most platforms above use it as a trigger source. In 2026, it also became a platform for its own coding agent. *Linear Agent* [started in March 2026](https://linear.app/changelog/2026-03-24-introducing-linear-agent) as an assistant for issues and roadmaps. With [coding sessions](https://linear.app/changelog/2026-06-11-coding-sessions) in June 2026, it began to write code, with Claude Code and Codex as harnesses. The [December 2026 release](https://linear.app/changelog/2026-12-17-orbit-launches) calls this cloud coding agent **Linear Code** and adds **Workbench** (beta), a view in which users start, track and review agent runs. For its own agent, Linear meets the definition at the start of this section. For agents from other vendors, it only dispatches the work and displays the status; see [Vendor-Neutral Toolchains § SDLC suites with agent marketplaces](./vendor-neutral-toolchains.md#sdlc-suites-with-agent-marketplaces).
+
+* **Execution and isolation.** Each session runs in a cloud sandbox that Linear manages. An [environment](https://linear.app/docs/linear-cloud-coding-agent) has one primary repository, runtime versions, a prepare script and a CPU and memory size. Sessions start from Workbench, from an issue delegated to Linear, from a comment or a Slack thread, and from [Automations](https://linear.app/docs/automations), which react to schedules, triage events, GitHub events and inbound webhooks. The isolation technology is not documented.
+* **Harnesses and models.** Linear's agent uses Claude Code or Codex. Administrators choose which models are available, including open-weight models ([September 2026](https://linear.app/changelog/2026-09-24-new-controls-for-linear-coding-agent)). With [bring your own key](https://linear.app/changelog/2026-11-12-bring-your-own-key), model requests go to the customer's provider account or to a gateway that offers the OpenAI Responses or Anthropic Messages API. Workbench also lists the sessions of third-party cloud agents, "Codex, Cursor, Devin, or an agent you built" ([Workbench](https://linear.app/workbench)). These agents run in their vendors' clouds, and Workbench shows only what they report. In local mode, Workbench runs Codex or Claude Code on the user's own computer.
+* **Deployment.** Hosted only. A region setting can restrict EU workspaces to the EU.
+* **Egress and credentials.** Environment secrets are available only while the sandbox is prepared, for example to fetch private dependencies, and not while the agent runs. A value that the agent needs at runtime must be stored as a normal variable, which the agent can read. Secrets are visible to everyone who can run a session in the environment. Previews use the services and credentials configured in the environment, so Linear advises development data and scoped credentials. A general egress policy is not documented. What ships is still decided by the repository: pushing needs write access, and branch protection and required reviews apply.
+* **Governance and price.** An administrator enables the agent; then any member with a linked GitHub account can delegate work to it. Spending limits apply per workspace and per user. Model tokens are billed at the provider's rates without markup, plus sandbox runtime ([August 2026](https://linear.app/changelog/2026-08-20-coding-environments)); with your own key, the provider bills the tokens directly. Linear's [audit log](https://linear.app/docs/audit-log) (Enterprise) records access and settings events; it does not describe a record of what agents do in a session. Closed source.
+
+Research Note: the isolation technology of the sandboxes, their egress policy and an audit trail of session actions are not documented. The billing unit for sandbox runtime is inconsistent: the August 2026 changelog names "$0.25 per 20-minute block", while the current documentation bills in 5-minute increments.
+
 #### Other platforms
 
 Four further products are new or in transition. [Amp Orbs](https://ampcode.com/docs/orbs) runs Amp's own agent on hosted machines and offers [self-hosted execution](https://ampcode.com/docs/orbs/self-hosted) even on the free plan. Cosmos, formerly from Augment Code, [was bought by Harness](https://www.harness.io/press-and-news/harness-acquires-augment-code) in October 2026; its self-hosted variant runs tools [directly on the host](https://docs.augmentcode.com/cosmos/environments/daemons.md). [Antigravity Remote Agents](https://antigravity.google/docs/remote-agents/) is Google's successor to **Jules**, which [shuts down](https://jules.google/docs/changelog/) on 31 December 2026. [Kiro Web](https://kiro.dev/docs/web/) is the browser version of AWS's Kiro agent, with one sandbox per task.
@@ -377,6 +389,7 @@ Four further products are new or in transition. [Amp Orbs](https://ampcode.com/d
 | **Devin** | Own machine | Own | Execution only | Optional (Security Profiles) | No | No |
 | **Factory** | Not documented | Own | Execution only (private preview) | Optional (Droid's own sandbox) | No | No |
 | **Tembo** | VM | Claude Code, Codex, Cursor, Amp and others | Everything | Not found | No | No |
+| **Linear** | Not documented | Own agent on Claude Code or Codex; third-party agents only dispatched | No | Not documented | Partly (secrets only during setup) | No |
 
 For the threat model of this chapter, the last columns matter more than the isolation column. A VM per session protects the vendor's host and the other customers, but it does not stop a subverted agent from sending out a secret that it can read. The following rules help with the choice:
 
@@ -717,7 +730,7 @@ flowchart TD
 **Prompt injection** is untrusted input causing an LLM to follow instructions it was not meant to follow, because the model processes instructions and data in one undifferentiated token stream. The term is Simon Willison's, by analogy with SQL injection. It is distinct from **jailbreaking** — getting a model to violate its own safety training; a coding agent can be perfectly "aligned" and still be prompt-injected.
 
 * **Direct** injection: the attacker is the user, typing the malicious instruction.
-* **Indirect** injection: the instruction arrives inside content the agent ingests while working. For a coding agent that surface is wide — a dependency's README or package description, a GitHub issue or PR comment, a docstring or code comment, CI and build logs, a web page the agent browsed, an `AGENTS.md` or rules file in a cloned repository, and the *descriptions* of the MCP tools it loads.
+* **Indirect** injection: the instruction arrives inside content the agent ingests while working. For a coding agent that surface is wide — a dependency's README or package description, a GitHub issue or PR comment (see [Issue trackers as a trigger surface](#issue-trackers-as-a-trigger-surface)), a docstring or code comment, CI and build logs, a web page the agent browsed, an `AGENTS.md` or rules file in a cloned repository, and the *descriptions* of the MCP tools it loads.
 
 The [OWASP Top 10 for LLM Applications](https://genai.owasp.org/resource/owasp-top-10-for-llm-applications-2025/) ranks this **LLM01**. The local-model angle — no provider-side filter between an injected instruction and `rm -rf` — is in [Local Models § Prompt injection and excessive agency](./local-models.md#prompt-injection-and-excessive-agency).
 
@@ -784,6 +797,33 @@ The containment layer applies zero-trust principles per *tool call*, not per ses
 This is also where **MCP** needs care. The [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) (current revision: 2026-07-28) makes the server an OAuth 2.1 resource server, requires PKCE, and uses **Resource Indicators ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707))** to bind a token to one audience so it cannot be replayed elsewhere. An MCP server must not pass the token it received from the client on to another service. The 2026-07-28 revision also deprecates dynamic client registration in favour of Client ID Metadata Documents. The MCP-specific attacks the runtime must assume: **tool poisoning** (a hidden instruction inside a tool's description), **rug-pull** (a tool's definition changes after the user approved it), **confused-deputy** proxy flows, and hidden-text concealment in tool metadata the approval UI does not render. NSA and CISA published MCP-security guidance in 2026.
 
 Research Note: government guidance for agentic AI is still early. CISA and its Five Eyes partners published agentic-AI security guidance in May 2026, and NIST launched an AI-agent standards initiative in February 2026 — but the latter is an initiative announcement, not a finished framework, and both were read here through secondary summaries rather than the primary documents.
+
+### Issue trackers as a trigger surface
+
+Most [orchestration platforms](#orchestration-platforms) start agents from an issue tracker: someone assigns or delegates an issue to the agent, or mentions the agent in a comment. The issue text and its comments then become part of the agent's prompt. Whoever can write that text can attempt an [indirect prompt injection](#what-it-is), and the agent that reads it usually has write access to a repository.
+
+That text often comes from outside the team. Linear is a well-documented example. [Linear Asks](https://linear.app/docs/linear-asks) creates an issue from every incoming email; a restriction on the sender is not documented. Customer requests from support tools and Slack threads also flow into issues, and Linear's coding agent [uses them as context](https://linear.app/changelog/2026-06-11-coding-sessions). Triage rules can [delegate new issues to an agent](https://linear.app/docs/assigning-issues.md) automatically, and Linear's own agent can start working on an issue as soon as it enters triage ([Automations](https://linear.app/docs/automations)). Together, these steps form a path from an external email to an agent with repository write access, and no human has to read the text first. The path contains all three legs of the [lethal trifecta](#why-it-cannot-simply-be-prevented): the repository and workspace data (private data), the email text (untrusted content), and the pull request, comments and connected tools (outward communication).
+
+```mermaid
+flowchart LR
+    E["External sender<br/>email, support ticket,<br/>Slack thread"] --> I["New issue<br/>in triage"]
+    I -->|"triage rule<br/>delegates automatically"| A["Coding agent"]
+    R["Private repository,<br/>workspace data"] --> A
+    A --> O["Pull request,<br/>comments, MCP tools"]
+    O -.->|"possible exfiltration"| E
+```
+
+A comparable attack has been demonstrated on GitHub. In [May 2025](https://invariantlabs.ai/blog/mcp-github-vulnerability), Invariant Labs showed that a malicious issue in a public repository could take over an agent that used the official GitHub MCP server; the agent then copied data from a private repository into a public pull request. The authors call this a **toxic agent flow** and classify it as an architectural problem of the agent system, not as a bug in the server. They recommend giving an agent only the repositories it needs, ideally one repository per session.
+
+The controls follow from the trigger path:
+
+* **Decide who may trigger a run.** Linear's Automations have *trusted trigger sources*: whether an issue may start a run depends on its source and on who submitted it, and external sources such as email and Slack must be enabled explicitly. GitHub's [Copilot integration for Linear](https://docs.github.com/en/copilot/how-tos/copilot-integrations/integrate-cloud-agent-with-linear) accepts triggers only from users with write access to the repository, but comments by other users still become context.
+* **Know whose identity the run uses.** When a triage rule delegates an issue to Codex, Codex runs "under the account of the issue creator" ([OpenAI](https://learn.chatgpt.com/docs/third-party/linear)). The permissions of the run follow the author of the issue, not the administrator who wrote the rule.
+* **Restrict what the agent can read.** Linear's [OAuth scopes](https://linear.app/developers/oauth-2-0-authentication) are coarse; there is nothing narrower than `read`. The main restriction is the set of teams chosen when an administrator installs the agent. The [Linear MCP server](https://linear.app/docs/mcp) can be limited to teams since December 2026, but workspace-level data remains readable.
+* **Read frozen input.** Linear's [developer guidelines](https://linear.app/developers/agent-best-practices) warn that comments can be edited and recommend that agents read *agent activities*, which are snapshots of the user input. Otherwise, someone can change the text between the moment a human looks at it and the moment the agent reads it.
+* **Keep external intake away from write access.** Issues created from email or customer channels should not be delegated automatically to an agent that can push code. Route them to a human, or to an agent that only reads and comments.
+
+Research Note: Linear publishes no guidance on prompt injection, and no incident involving Linear issues was found. Demonstrations of injections through Linear issues come only from a security vendor's marketing post and from automated audits of agent skills. The default setting of the trusted trigger sources is not documented, nor whether it also applies to triage rules that delegate to third-party agents. Whether guests in a Linear workspace can trigger agents is not stated explicitly; guests can generally take the same actions as members in their teams.
 
 ### Agentic SOC: governing agents with agents
 
