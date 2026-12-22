@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-123ee218.js";
+            window.path_to_searchindex_js = "searchindex-93d866e2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-6cdb917e.js"></script>
@@ -201,9 +201,9 @@
 <pre class="mermaid">flowchart LR
     subgraph S["SDLC suites"]
       direction TB
-      S1["&lt;b&gt;Examples&lt;/b&gt;&lt;br/&gt;GitLab, GitHub,&lt;br/&gt;Atlassian Jira, Harness"]
+      S1["&lt;b&gt;Examples&lt;/b&gt;&lt;br/&gt;GitLab, GitHub,&lt;br/&gt;Atlassian Jira, Linear,&lt;br/&gt;Harness"]
       S2["&lt;b&gt;Strength&lt;/b&gt;&lt;br/&gt;covers most of the SDLC"]
-      S3["&lt;b&gt;Limit&lt;/b&gt;&lt;br/&gt;short partner list;&lt;br/&gt;partner agents use&lt;br/&gt;their vendors' clouds"]
+      S3["&lt;b&gt;Limit&lt;/b&gt;&lt;br/&gt;mostly short partner lists;&lt;br/&gt;partner agents use&lt;br/&gt;their vendors' clouds"]
       S1 ~~~ S2 ~~~ S3
     end
     subgraph N["Neutral orchestrators"]
@@ -224,11 +224,12 @@
 </pre>
 
 <h3 id="sdlc-suites-with-agent-marketplaces"><a class="header" href="#sdlc-suites-with-agent-marketplaces">SDLC suites with agent marketplaces</a></h3>
-<p>The large DevOps platforms own the repository, the issue tracker or the pipeline, and therefore cover most of the lifecycle. They have opened up to agents from other vendors, but only to a short list of partners.</p>
+<p>The large DevOps platforms own the repository, the issue tracker or the pipeline, and therefore cover most of the lifecycle. They have opened up to agents from other vendors, but mostly only to a short list of partners. Linear, with an open Agent API, is the exception.</p>
 <ul>
 <li><strong>GitLab Duo Agent Platform</strong> (<a href="https://about.gitlab.com/press/releases/2026-01-15-gitlab-announces-duo-agent-platform-general-availability/">generally available since 15 January 2026</a>) comes closest to the requirements. <a href="https://docs.gitlab.com/user/duo_agent_platform/agents/external/">External agents</a> such as Claude Code and Codex run as CI/CD jobs, are started by mentions in issues and merge requests or by events such as “merge request created”, and are enabled <strong>per project</strong>; custom external agents are defined in YAML. GitLab’s own agents can use self-hosted models, even without any connection to GitLab’s cloud, and an AI Governance dashboard also collects the sessions of Claude Code, OpenCode, Cursor and Codex running on developers’ computers. Whether data stays in the customer’s network depends on the kind of agent; see <a href="#example-gitlab-self-managed-as-the-control-plane">Example: GitLab Self-Managed as the control plane</a>.</li>
 <li><strong>GitHub</strong> advertised Agent HQ as <a href="https://github.blog/news-insights/product-news/welcome-home-agents/">“Any agent, any way you work”</a>. In the current documentation, this means two <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/about-agents/about-third-party-coding-agents">third-party agents</a>, Claude and Codex, in public preview on GitHub.com. The agent policies do not apply to local agents in VS Code.</li>
 <li><strong>Atlassian</strong> calls Jira Automation <a href="https://www.atlassian.com/blog/development/scale-agent-impact-with-jira-automation">“an open control plane for AI coding agents”</a>. Jira can <a href="https://www.atlassian.com/software/jira/agents">assign work</a> to Claude, Grok Build (formerly Cursor), GitHub Copilot, Devin, its own Rovo Dev agent and others, and logs each invocation in its audit trail. The openness is at the issue-tracker level: each agent still runs in its own vendor’s cloud.</li>
+<li><strong>Linear</strong> opened its issue tracker to agents with an <a href="https://linear.app/developers/agents">Agent API</a> in <a href="https://linear.app/changelog/2025-05-20-linear-for-agents">May 2025</a>. An administrator installs an agent as an app user and chooses the teams it can access. When an issue is delegated to an agent, the agent becomes the issue’s <em>delegate</em>, and the human assignee <a href="https://linear.app/docs/assigning-issues.md">stays responsible</a>. Linear’s directory lists <a href="https://linear.app/integrations/agents">44 agent integrations</a> (December 2026), among them Codex, Grok Build (still listed as Cursor), GitHub Copilot, Devin, Factory, Warp and Tembo. Triage rules can route issues to a specific agent per team. Since December 2026, <a href="https://linear.app/workbench">Workbench</a> shows the sessions of all these agents in one view. As with Jira, each third-party agent still runs in its own vendor’s cloud. Like Atlassian with Rovo Dev, Linear also runs a coding agent of its own; see <a href="./security.html#linear">Security § Linear</a>.</li>
 <li><strong>Harness</strong> bought the Cosmos agent platform from Augment Code in <a href="https://www.harness.io/press-and-news/harness-acquires-augment-code">October 2026</a> and connects it with its delivery, security-testing and cost agents. This covers the delivery half of the lifecycle. A self-managed Cosmos was not found.</li>
 </ul>
 <h3 id="neutral-agent-orchestrators"><a class="header" href="#neutral-agent-orchestrators">Neutral agent orchestrators</a></h3>
@@ -256,6 +257,7 @@
 <tr><td><strong>GitLab Duo Agent Platform</strong></td><td>plan, code, review, CI, security</td><td>Claude Code, Codex, Amazon Q, Gemini, custom YAML agents</td><td>own agents only</td><td>yes; offline possible for own agents</td><td>open core, Duo paid</td></tr>
 <tr><td><strong>GitHub Agent HQ</strong></td><td>issue → PR, review, security scan</td><td>Claude, Codex (preview)</td><td>no, for partner agents</td><td>no</td><td>closed</td></tr>
 <tr><td><strong>Atlassian Jira + Rovo Dev</strong></td><td>issue → cloud agent → PR</td><td>Claude, Grok Build, Copilot, Devin and others</td><td>not documented</td><td>not documented</td><td>closed</td></tr>
+<tr><td><strong>Linear + Linear Code</strong></td><td>issue → cloud agent → PR, review</td><td>Codex, Grok Build, Copilot, Devin, Factory, Warp, Tembo and others</td><td>not documented; own agent with BYOK to providers or a gateway</td><td>no</td><td>closed</td></tr>
 <tr><td><strong>Harness + Cosmos</strong></td><td>code, CI/CD, security, cost</td><td>“other AI coding tools” alongside</td><td>not verified</td><td>Cosmos: not found</td><td>closed</td></tr>
 <tr><td><strong>JetBrains Air Governance</strong></td><td>development surfaces</td><td>Claude Agent, Codex, Gemini CLI, Junie, ACP agents</td><td>BYOK to cloud providers</td><td>not found</td><td>closed</td></tr>
 <tr><td><strong>OpenHands</strong></td><td>code, review, automations</td><td>Claude Code, Codex, Gemini CLI, Pi, OpenCode</td><td>yes</td><td>yes</td><td>MIT; Enterprise commercial</td></tr>
